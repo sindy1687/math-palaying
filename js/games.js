@@ -502,7 +502,6 @@ function bindBlocks(q) {
   CUR.blk = Object.assign({ h: 0, t: 0, o: 0 }, q.start || {}); CUR.blkFixed = q.start ? Object.assign({ h: 0, t: 0, o: 0 }, q.start) : null;
   WSQ('[data-badd]').forEach(b => { const fn = () => { if (CUR.busy) return; const v = +b.dataset.badd, B = CUR.blk; if (!v) { Object.assign(B, CUR.blkFixed || { h: 0, t: 0, o: 0 }); } else if (B.h + B.t + B.o < 60) { if (v === 100) B.h++; else if (v === 10) B.t++; else B.o++; sfx('coin'); } blocksDraw(); }; dragTo(b, '#btray', fn); });
   blocksDraw();
-  if (typeof mdBindStandalone === 'function') mdBindStandalone($('#btray').closest('.bmat'), 'base10', () => [blocksVal()]);
 }
 
 /* ---------- 平分 / 分裝 工作台 ---------- */
@@ -528,10 +527,6 @@ function bindShare(q) {
     S.pile--; sfx('coin'); draw();
   };
   draw();
-  if (typeof mdBindStandalone === 'function') mdBindStandalone($('#pile').closest('.share'), 'share', () => {
-    const result = readShare(q).val;
-    return result == null ? [] : S.pile ? [result, S.pile] : [result];
-  });
 }
 function readShare(q) {
   const S = CUR.sh;
@@ -549,7 +544,6 @@ function bindGroups(t) {
   const draw = () => { $('#gplates').innerHTML = [...Array(CUR.grp)].map((_, i) => `<div class="gp"><div>${t.e === '🧒' && typeof girlImg === 'function' ? Array.from({ length: t.k }, (_, j) => girlImg(i * t.k + j, 34)).join('') : Array(t.k).fill(t.e || '🍎').join('')}</div><small>${i + 1}</small></div>`).join('') || `<span class="empty">按「＋1 ${gPN(t)}」，一${gPN(t)}有 ${t.k} ${t.e === '🧒' ? '位' : '個'}</span>`; const st = $('#svbox'); if (st) st.innerHTML = `${CUR.grp} ${gPN(t)}，一${gPN(t)} ${t.k} 個`; };
   WSQ('[data-gadd]').forEach(b => b.onclick = () => { if (CUR.busy) return; CUR.grp = Math.max(0, Math.min(10, CUR.grp + +b.dataset.gadd)); sfx('tap'); draw(); });
   draw();
-  if (typeof mdBindStandalone === 'function') mdBindStandalone($('#gplates').closest('.groups'), 'array', () => [CUR.grp * t.k]);
 }
 
 /* ---------- 拖曳小幫手（HTML 版）：拖到目標放開 = 觸發；沒拖動 = 點一下 ---------- */
@@ -788,8 +782,7 @@ G2_MAP.splice(G2_MAP.indexOf('g2L4') + 1, 0, 'g2gJ');
 /* ---------- 松鼠數字樹洞：把數字牌放到橡果上 ---------- */
 function placeTool(q) {
   const box = document.querySelector('.scene-box'); if (!box || !document.getElementById('acorn0')) return;
-  let t = document.getElementById('ptool'); if (!t) { t = document.createElement('div'); t.id = 'ptool'; t.className = 'ptool'; }
-  const tref = box.querySelector(':scope > #mxroot, :scope > #tbx'); if (tref) box.insertBefore(t, tref); else if (t.parentElement !== box) box.appendChild(t);
+  let t = document.getElementById('ptool'); if (!t) { t = document.createElement('div'); t.id = 'ptool'; t.className = 'ptool'; box.appendChild(t); }
   CUR.psel = null;
   t.innerHTML = `<div class="pth">👆 把數字牌拖到橡果上，或先點橡果、再點數字（會自動跳到右邊下一顆）</div><div class="pdig">${[...'0123456789'].map(d => `<button class="pd" data-pd="${d}">${d}</button>`).join('')}<button class="pd clr" data-pd="">⌫</button></div><div class="pdig2"><button class="btn sm" id="pclr">🧹 全部清空</button>${q.kind === 'num' ? '<button class="btn sm main" id="pfill">📥 把橡果上的數填入答案</button>' : ''}</div>`;
   const setD = (p, d) => { const el = document.getElementById('dig' + p); if (!el) return; el.textContent = d === '' ? '·' : d; el.setAttribute('opacity', d === '' ? 0.35 : 1);

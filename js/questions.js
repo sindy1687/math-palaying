@@ -297,126 +297,6 @@ const G1 = {
   wp(src, text, e, unit, x) { const a = G1.calc(e); return G1.nm(src, text, a, `${G1.pretty(e)} ＝ <b>${a}</b> ${unit}`, Object.assign({ post: unit }, x || {})); }
 };
 const withHint = (h, qs) => qs.map(q => Object.assign(q, { hint: q.hint || h }));
-/* 人名依年齡由小到大排列，gaps 是相鄰兩人的年齡差。 */
-function ageSumQuestions(src, names, gaps, total) {
-  const offsets = [0];
-  gaps.forEach(gap => offsets.push(offsets.at(-1) + gap));
-  const differences = gaps.map((gap, i) => `${names[i + 1]}比${names[i]}大 ${gap} 歲`).reverse();
-  const given = `${differences.join('，')}，${'零一二三四五六七八九'[names.length] || names.length}人年齡和 ${total} 歲`;
-  return names.map((name, target) => {
-    const relative = offsets.map(offset => offset - offsets[target]);
-    const sum = relative.reduce((a, b) => a + b, 0);
-    const answer = (total - sum) / names.length;
-    const operand = delta => delta === 0 ? '□' : `（□ ${delta > 0 ? '＋' : '－'} ${Math.abs(delta)}）`;
-    const combined = `${names.length} × □${sum ? ` ${sum > 0 ? '＋' : '－'} ${Math.abs(sum)}` : ''}`;
-    const balance = sum ? `<br>等式兩邊同時${sum > 0 ? '減' : '加'} ${Math.abs(sum)}，得到 ${names.length} × □ ＝ ${total - sum}。` : '';
-    const explain = `把${name}的年齡當作 □。<br>${names.map((person, i) => `${person}是 ${operand(relative[i])}`).join('，')}。<br>${operand(relative[0])}${relative.slice(1).map(delta => ' ＋ ' + operand(delta)).join('')} ＝ ${total}，合併後得到 ${combined} ＝ ${total}。${balance}<br>等式兩邊同時除以 ${names.length}，得到 □ ＝ ${total - sum} ÷ ${names.length} ＝ <b>${answer}</b> 歲。`;
-    return G1.nm(target ? `${src}（${target + 1}）` : src, `${given}，${name}幾歲？`, answer, explain, {
-      pre: name,
-      post: '歲',
-      ageSum: { names, offsets, total, target }
-    });
-  });
-}
-function tableSeatingPicture(count) {
-  const seat = label => `<button type="button" class="seat-dot" aria-label="${label}" aria-pressed="false"></button>`;
-  const tables = Array.from({ length: count }, (_, i) =>
-    `<div class="seat-table"><div>${seat(`桌 ${i + 1} 上方左邊`)}${seat(`桌 ${i + 1} 上方右邊`)}</div><span class="rail-tabletop">桌 ${i + 1}</span>
-      <div>${seat(`桌 ${i + 1} 下方左邊`)}${seat(`桌 ${i + 1} 下方右邊`)}</div></div>`).join('');
-  return `<div class="seat-example" role="group" aria-label="${count} 張桌子">
-    <strong>${count} 張桌子</strong><div class="seat-layout">${seat('整排左端')}${tables}${seat('整排右端')}</div>
-    <output class="seat-count" aria-live="polite">已畫 0 個座位</output></div>`;
-}
-const TABLE_SEATING_QUESTION = '1 張桌子坐 6 人，2 張併排坐 10 人，10 張併排坐幾人？';
-/* 每列依序為人物、等長份數與題目已知的量。圖上保留要求的量。 */
-const AGE_BAR_QUESTIONS = [
-  ['小博 6 歲，小家 15 歲', '比較幾年前的年齡', [['小博', 1], ['小家', 4]], '小家多出的 3 份，等於現在的年齡差 15 − 6 歲。'],
-  ['小家 15 歲、爸爸 39 歲', '比較幾年前的年齡', [['小家', 1], ['爸爸', 3]], '爸爸多出的 2 份，等於現在的年齡差 39 − 15 歲。'],
-  ['小博和媽媽相差 24 歲', '比較幾年前的年齡', [['小博', 1], ['媽媽', 3]], '媽媽多出的 2 份，合計 24 歲。'],
-  ['爺爺今年 64 歲', '比較 4 年前的年齡', [['小丸子', 1], ['爺爺', 5, '64 − 4 歲']], '先找 4 年前小丸子的年齡，再加回這 4 年。'],
-  ['爸爸今年 48 歲，是小明的 4 倍', '比較今年的年齡', [['小明', 1], ['爸爸', 4, '48 歲']], '先看小明今年是一份多少歲，再往回推 7 年。'],
-  ['小家和小幼相差 18 歲', '年齡差 18 歲', [['小幼', 1], ['小家', 4]], '小家多出的 3 份合計 18 歲。'],
-  ['小家和爸爸相差 30 歲', '年齡差 30 歲', [['小家', 1], ['爸爸', 2]], '爸爸多出的 1 份是 30 歲。'],
-  ['姑姑是小華的 3 倍', '年齡和 60 歲', [['小華', 1], ['姑姑', 3]], '兩條線段合起來是 60 歲。'],
-  ['爸爸和小同年齡和 50 歲', '年齡和 50 歲', [['小同', 1], ['爸爸', 4]], '兩條線段合起來是 50 歲。'],
-  ['哥哥 18 歲、妹妹 12 歲', '兩人增加的年數相同', [['哥哥', 3, '現在 18 歲', '＋？年'], ['妹妹', 2, '現在 12 歲', '＋？年']], '加上相同的年數後，兩人年齡和是 50 歲。'],
-  ['爸爸的年齡是小家的 2 倍多 3 歲', '比較現在的年齡', [['小家', 1, '25 歲'], ['爸爸', 2, '', '＋3 歲']]],
-  ['老師是小家的 2 倍多 6 歲', '比較現在的年齡', [['小家', 1], ['老師', 2, '全長 40 歲', '＋6 歲']]],
-  ['妹妹年齡是姊姊的', '把姊姊的年齡分成 6 等份', [['妹妹', 5], ['姊姊', 6, '12 歲']]],
-  ['妹妹是姊姊的 <span', '把姊姊的年齡分成 6 等份', [['妹妹', 5, '10 歲'], ['姊姊', 6]]],
-  ['爸爸是小家的 2 倍少 2 歲', '先畫小家的 2 倍', [['小家', 1, 'x 歲'], ['小家的 2 倍', 2]], '從下方線段尾端去掉 2 歲，就是爸爸的年齡。'],
-  ['爸爸是姊姊的 3 倍、是弟弟的 4 倍', '以爸爸的年齡對齊兩種分法', [['弟弟', 3], ['姊姊', 4, 'Q 歲'], ['爸爸', 12]], '爸爸這條線段可分成 3 個姊姊的年齡，也可分成 4 個弟弟的年齡。'],
-  ['媽媽是女兒的 3 倍', '比較媽媽和女兒的年齡', [['女兒', 1, 'x 歲'], ['媽媽', 3, '48 歲']]],
-  ['爸爸是女兒的 2 倍', '比較爸爸和女兒的年齡', [['女兒', 1, 'x 歲'], ['爸爸', 2, '33 歲']]],
-  ['哥哥是弟弟的 2 倍，姊姊比哥哥小 2 歲', '先比較弟弟和哥哥', [['弟弟', 1, 'x 歲'], ['哥哥', 2]], '哥哥的線段去掉 2 歲，剩下的是姊姊的 12 歲。'],
-  ['5 年後 20 歲', '小家的年齡變化', [['今年', 1, 'x 歲'], ['5 年後', 1, '全長 20 歲', '＋5 歲']]],
-  ['外婆 26 歲時媽媽 1 歲', '跨世代的年齡差', [['妹妹', 1], ['媽媽', 1, '', '＋（30 − 5）歲'], ['外婆', 1, '', '＋（30 − 5）歲', '＋（26 − 1）歲']], '同一對人的年齡差每年都一樣。'],
-  ['大哥比二哥大 3 歲，二哥比妹妹大 5 歲', '以妹妹的年齡為 1 份', [['妹妹', 1], ['二哥', 1, '', '＋5 歲'], ['大哥', 1, '', '＋5 歲', '＋3 歲']], '三人的年齡合計 28 歲。'],
-  ['阿甘 6 歲，阿達比阿甘大 5 歲', '依序比較三人的年齡', [['阿甘', 1, '6 歲'], ['阿達', 1, '', '＋5 歲'], ['阿幼', 1, '', '＋5 歲', '＋3 歲']]],
-  ['阿甘 9 歲，阿達比阿甘小 7 歲', '以阿達的年齡為 1 份', [['阿達', 1], ['阿幼', 1, '', '＋3 歲'], ['阿甘', 1, '全長 9 歲', '＋7 歲']]],
-  ['小惠 8 歲，爺爺比小惠大 57 歲', '以小惠的年齡為 1 份', [['小惠', 1, '8 歲'], ['爺爺', 1, '', '＋57 歲']]],
-  ['小禎 9 歲，小禎的妹妹跟小雯一樣大', '比較三人的年齡', [['妹妹', 1], ['小雯', 1], ['小禎', 1, '全長 9 歲', '＋年齡差']]],
-  ['小明和大毛同年紀，小毛比大毛少 5 歲', '以小毛的年齡為 1 份', [['小毛', 1], ['大毛', 1, '', '＋5 歲'], ['小明', 1, '', '＋5 歲']]],
-  ['爸爸比媽媽大 2 歲，爸爸 y 歲', '比較爸爸和媽媽', [['媽媽', 1], ['爸爸', 1, '全長 y 歲', '＋2 歲']]],
-  ['舅舅比媽媽大 8 歲，媽媽 x 歲', '比較舅舅和媽媽', [['媽媽', 1, 'x 歲'], ['舅舅', 1, '', '＋8 歲']]]
-];
-
-function addAgeBarPicture(q) {
-  if (q.pic?.includes('age-question-figure')) return;
-  const diagram = q.ageSum ? ['', '以最小的年齡為 1 份', q.ageSum.names.map((name, i) =>
-    [name, 1, '', ...(q.ageSum.offsets[i] ? ['＋' + q.ageSum.offsets[i] + ' 歲'] : [])]),
-    '三人的年齡合計 ' + q.ageSum.total + ' 歲。'] :
-    AGE_BAR_QUESTIONS.find(([phrase]) => q.text?.includes(phrase));
-  if (!diagram) return;
-  const [, title, rows, note] = diagram;
-  const scale = Math.max(...rows.map(([, parts, , ...extra]) => parts + extra.length));
-  const figure = `<figure class="age-question-figure"><figcaption>年齡線段圖 · ${title}</figcaption>
-    ${rows.map(([person, parts, known, ...extra]) => `<div class="age-question-row"><strong>${person}</strong><div class="age-question-line">
-      <div class="age-question-units" style="--age-size:${parts / scale};--age-parts:${parts}" role="img" aria-label="${parts} 份">
-      ${'<span></span>'.repeat(parts)}</div>${extra.map(text => `<span class="age-question-extra">${text}</span>`).join('')}
-      ${known ? `<span class="age-question-known">${known}</span>` : ''}</div></div>`).join('')}
-    ${note ? `<p>${note}</p>` : ''}</figure>`;
-  q.pic = figure + (q.pic || '');
-}
-function tableSeatingActivity() {
-  return `<div class="seating-activity">
-    <p><strong>先畫圖</strong>。點空心圓畫座位，再點一次可以擦掉。先畫出 6 個，再畫出 10 個。</p>
-    <div class="seating-examples">${tableSeatingPicture(1)}${tableSeatingPicture(2)}</div>
-    <button type="button" class="btn sm seat-clue-button" aria-expanded="false" disabled>找線索</button>
-    <div class="seat-clue" hidden>比比兩張圖。多接一張桌子時，上方和下方各多幾個座位？整排左右兩端的座位數有變嗎？</div>
-  </div>`;
-}
-
-const RAIL_ART = 'assets/';
-const railSprite = (type, cls = '') => `<img class="rail-sprite ${cls}" src="${RAIL_ART}${type}.webp" alt="" draggable="false">`;
-
-function addRailMathPicture(q) {
-  if (q.pic?.includes('rail-math-figure')) return;
-  const text = (q.text || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
-  const train = (count, colored = 0, engine = false) => `<div class="rail-train" aria-hidden="true">${engine ? railSprite('engine') : ''}${Array.from({ length: count }, (_, i) =>
-    railSprite('wagon', i < colored ? 'rail-marked' : '')).join('')}</div>`;
-  let content;
-  if (/12 張椅子，每張桌子旁放 3 張/.test(text)) {
-    content = `<figcaption>把椅子按每桌 3 張分組</figcaption><div class="rail-chair-groups" role="img" aria-label="每組一張桌子和三張椅子，共四組。">${Array.from({ length: 4 }, () =>
-      `<div>${railSprite('table')}<div>${railSprite('chair').repeat(3)}</div></div>`).join('')}</div>`;
-  } else if (/每間辦公室要 24 組桌椅/.test(text)) {
-    content = `<figcaption>一間辦公室有 24 組桌椅</figcaption><div class="rail-chair-groups" role="img" aria-label="一間辦公室、24 組桌椅。下圖的一組代表一張桌子和一張椅子。"><div>${railSprite('table')}${railSprite('chair')}</div><strong>× 24 組</strong></div>`;
-  } else if (/火車座位每排/.test(text)) {
-    content = `<figcaption>觀察火車的前兩排座位</figcaption>${train(1, 0, true)}
-      <div class="rail-seat-map"><span>窗</span><span>1</span><span>3</span><span>走道</span><span>4</span><span>2</span><span>窗</span>
-      <span>窗</span><span>5</span><span>7</span><span>走道</span><span>8</span><span>6</span><span>窗</span></div>`;
-  } else if (/1 列火車 9 節/.test(text)) {
-    content = `<figcaption>每列火車有 9 節車廂</figcaption><div class="rail-fraction" role="img" aria-label="小平打掃 9 節中的 3 節，小德打掃 9 節中的 5 節。"><b>小平</b>${train(9, 3)}<b>小德</b>${train(9, 5)}</div>`;
-  } else if (/8 節車廂|再加 4 輛是幾輛電車/.test(text)) {
-    content = `<figcaption>每輛電車有 8 節車廂</figcaption><div role="img" aria-label="一輛電車有八節車廂。">${train(8)}</div>`;
-  } else if (/小火車 1 節長 9 公尺|1 節車廂長 10 公分/.test(text)) {
-    const [count, length] = /9 公尺/.test(text) ? [7, '9 公尺'] : [Number(text.match(/(\d+) 節共長/)?.[1]), '10 公分'];
-    if (count) content = `<figcaption>每節車廂長 ${length}</figcaption><div role="img" aria-label="${count} 節等長車廂，每節 ${length}。">${train(count)}</div>`;
-  } else if (/火車|列車|電車/.test(text) || /直式小火車/.test(q.src || '')) {
-    content = `<div class="rail-train" role="img" aria-label="火車示意圖">${railSprite('engine')}</div>`;
-  }
-  if (content) q.pic = `<figure class="rail-math-figure">${content}</figure>` + (q.pic || '');
-}
 const RNG = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 /* 讀法：一年級 0～100 */
 const zh1 = n => { const D = '零一二三四五六七八九'; if (n === 100) return '一百'; if (n < 10) return D[n]; const t = Math.floor(n / 10), o = n % 10; return (t === 1 ? '十' : D[t] + '十') + (o ? D[o] : ''); };
@@ -3093,7 +2973,7 @@ const BANK5 = [
     const { cv, ch } = G1, s = '5-6-1 練習回', { wp, fa } = G5, { dq } = G3;
     return withHint(H5.ddiv, [
       cv(`${s} 一、1`, '0.82 除以 10 等於多少？', [0.082, 0.0082, 8.2, 82], 0.082, '小數點往左移 1 位 → <b>0.082</b>'),
-      G5.fa(`${s} 一、2`, '「0.59」用分數怎麼表示？', r5tok('0.59'), '0.59 是 59 個 0.01 → 59/100', { hint: H5.ddiv }),
+      G5.fch(`${s} 一、2`, '「0.59」用分數怎麼表示？', ['9/5', '5/9', '59/100', '59/10'], 2, '0.59 是 59 個 0.01 → 59/100', H5.ddiv),
       cv(`${s} 一、3`, '加了 2 公升汽油花 73 元，1 公升多少元？', [32, 32.5, 36, 36.5], 36.5, '73 ÷ 2 ＝ <b>36.5</b>'),
       cv(`${s} 一、4`, '5.4 公斤麵粉平分成 9 小包，每包幾公斤？', [6, 0.6, 4.5, 0.06], 0.6, '5.4 ÷ 9 ＝ <b>0.6</b>'),
       cv(`${s} 一、5`, '開車 3 小時跑了 181.2 公里，平均 1 小時跑幾公里？', [60.4, 60, 60.3, 604], 60.4, '181.2 ÷ 3 ＝ <b>60.4</b>'),
@@ -3320,8 +3200,8 @@ BANK5.push(
   { id: 'g5f3', grade: 5, ws: 1, group: '5-6 綜合回', title: '第一回', gen: () => {
     const { cv, mu } = G1, s = '5-6 綜合回一', { wp, ex } = G5;
     return withHint(H5.ddiv, [
-      G3.dq(`${s} 一、1`, `「${f5('7_6/25')}」用小數表示？`, 7.24, '', `${frc(6, 25)} ＝ 0.24 → <b>7.24</b>`, { hint: H5.ddiv }),
-      G5.fa(`${s} 一、2`, '「3.21」用分數表示？', r5tok('3.21'), `3.21 ＝ ${f5('3_21/100')}`, { hint: H5.ddiv }),
+      cv(`${s} 一、1`, `「${f5('7_6/25')}」用小數表示？`, [7.6, 7.12, 7.24, 7.625], 7.24, `${frc(6, 25)} ＝ 0.24 → <b>7.24</b>`),
+      G5.fch(`${s} 一、2`, '「3.21」用分數表示？', ['3_21/10', '3_21/100', '3_21/1000', '3_21/50'], 1, `3.21 ＝ ${f5('3_21/100')}`, H5.ddiv),
       cv(`${s} 一、3`, '甲數是乙數的 6 倍，甲數是 63，乙數是多少？', [10.5, 378, 1.5, 1.05], 10.5, '63 ÷ 6 ＝ <b>10.5</b>'),
       cv(`${s} 一、4`, '6 公斤麵粉平分成 8 袋，每袋幾公斤？', [48, 1.33, 7.5, 0.75], 0.75, '6 ÷ 8 ＝ <b>0.75</b>'),
       cv(`${s} 一、5`, '1.26 公尺的繩子剪成 6 段一樣長，每段幾公尺？', [7.56, 2.1, 0.21, 0.021], 0.21, '1.26 ÷ 6 ＝ <b>0.21</b>'),
@@ -3341,7 +3221,7 @@ BANK5.push(
   { id: 'g5f4', grade: 5, ws: 1, group: '5-6 綜合回', title: '第二回', gen: () => {
     const { cv } = G1, s = '5-6 綜合回二', { wp, ex } = G5;
     return withHint(H5.ddiv, [
-      G3.dq(`${s} 一、1`, `「${frc(10, 8)}」用小數表示？`, 1.25, '', '10 ÷ 8 ＝ <b>1.25</b>', { hint: H5.ddiv }),
+      cv(`${s} 一、1`, `「${frc(10, 8)}」用小數表示？`, [10.8, 8.1, 1.2, 1.25], 1.25, '10 ÷ 8 ＝ <b>1.25</b>'),
       cv(`${s} 一、2`, '甲 ÷ 8 ＝ 乙，甲是正的小數，甲、乙的大小關係？', ['甲 ＝ 乙', '甲 ＞ 乙', '甲 ＜ 乙', '無法判斷'], '甲 ＞ 乙', '除以比 1 大的數，商變小 → <b>甲 ＞ 乙</b>'),
       cv(`${s} 一、3`, '原價打八折，等於原價乘以百分之多少？', [8, 80, 0.8, 0.08], 80, '八折 ＝ <b>80%</b>', { hint: H5.pct }),
       cv(`${s} 一、4`, '「9 ÷（ ）＝ 0.3」，（ ）裡是多少？', [3, 30, 0.3, 300], 30, '9 ÷ 30 ＝ 0.3'),
@@ -3360,7 +3240,7 @@ BANK5.push(
   { id: 'g5f5', grade: 5, ws: 1, group: '5-6 進階挑戰', title: '挑戰題', gen: () => {
     const { cv } = G1, s = '5-6 進階挑戰', { wp } = G5;
     return withHint(H5.ddiv, [
-      G3.dq(`${s} 一、1`, `「${frc(7, 35)}」用小數表示？`, 0.2, '', `${frc(7, 35)} ＝ ${frc(1, 5)} ＝ <b>0.2</b>`, { hint: H5.ddiv }),
+      cv(`${s} 一、1`, `「${frc(7, 35)}」用小數表示？`, [10.8, 8.1, 1.2, 0.2], 0.2, `${frc(7, 35)} ＝ ${frc(1, 5)} ＝ <b>0.2</b>`),
       cv(`${s} 一、2`, '3.6 ÷ 8 ＝ A，3.6 ÷ 9 ＝ B，A、B 的大小關係？', ['A ＝ B', 'A ＞ B', 'A ＜ B', '無法判斷'], 'A ＞ B', '除數越大商越小 → <b>A ＞ B</b>'),
       cv(`${s} 一、3`, '一個小數除以 5，相當於乘以多少？', [2, 0.2, 20, 0.02], 0.2, `÷ 5 ＝ × ${frc(1, 5)} ＝ × <b>0.2</b>`),
       cv(`${s} 一、4`, '「5.24 ÷ 1」的商應該是多少？', ['大於 5.24', '小於 5.24', '等於 5.24', '無法判斷'], '等於 5.24', '除以 1 不變'),
@@ -3580,7 +3460,6 @@ BANK6.push(
   } },
   { id: 'g6d2', grade: 6, ws: 1, group: '6-4-2 簡化問題', title: '練習回', gen: () => {
     const { cv, mu, nm } = G1, s = '6-4-2 練習回';
-    const [youngest, ...ageFollowups] = ageSumQuestions(`${s} 三、8`, ['妹妹', '二哥', '大哥'], [5, 3], 28);
     return withHint(H6.try, [
       cv(`${s} 一、1`, '爸爸的年齡是小家的 2 倍多 3 歲，小家 25 歲，爸爸幾歲？', [28, 47, 53, 63], 53, '25 × 2 ＋ 3 ＝ <b>53</b>'),
       cv(`${s} 一、2`, '3 元和 10 元郵票共 15 張，付 115 元，各買幾張？', ['3 元 7 張、10 元 8 張', '3 元 5 張、10 元 10 張', '3 元 10 張、10 元 5 張', '3 元 8 張、10 元 7 張'], '3 元 5 張、10 元 10 張', '15 ＋ 100 ＝ 115'),
@@ -3590,19 +3469,14 @@ BANK6.push(
       mu(`${s} 二、2`, '鴨子和小狗共 8 隻，共有 28 隻腳，各幾隻？', [{ pre: '鴨子', post: '隻' }, { pre: '小狗', post: '隻' }], [2, 6], '鴨 2 隻 4 腳 ＋ 狗 6 隻 24 腳 ＝ 28'),
       nm(`${s} 二、3`, '小博 6 歲，小家 15 歲，幾年前小家的年齡是小博的 4 倍？', 3, '3 年前：小博 3 歲、小家 12 歲', { post: '年前' }),
       nm(`${s} 三、1`, '爺爺今年 64 歲，4 年前是小丸子的 5 倍，小丸子今年幾歲？', 16, '4 年前 60 ÷ 5 ＝ 12，今年 <b>16</b> 歲', { post: '歲' }),
-      nm(`${s} 三、2`, TABLE_SEATING_QUESTION, 42, '每多 1 張多 4 人：6 ＋ 4 × 9 ＝ <b>42</b>', {
-        post: '人',
-        pic: tableSeatingActivity(),
-        seating: true
-      }),
+      nm(`${s} 三、2`, '1 張桌子坐 6 人，2 張併排坐 10 人，10 張併排坐幾人？', 42, '每多 1 張多 4 人：6 ＋ 4 × 9 ＝ <b>42</b>', { post: '人' }),
       mu(`${s} 三、3`, '菠蘿麵包 18 元、肉鬆麵包 25 元，共賣 30 個得 645 元，各賣幾個？', [{ pre: '菠蘿', post: '個' }, { pre: '肉鬆', post: '個' }], [15, 15], '假設全是菠蘿 540 元，差 105 ÷ 7 ＝ 15 個肉鬆'),
       mu(`${s} 三、4`, '小家和小幼相差 18 歲，小家是小幼的 4 倍，各幾歲？', [{ pre: '小幼', post: '歲' }, { pre: '小家', post: '歲' }], [6, 24], '相差 3 份 ＝ 18，1 份 6 歲'),
       nm(`${s} 三、6`, '3 款蛋糕和 5 款飲料，1 個蛋糕搭 1 杯飲料，共幾種搭配？', 15, '3 × 5 ＝ <b>15</b> 種', { post: '種' }),
       mu(`${s} 三、7`, '藍筆 15 元、紅筆 20 元共 20 枝，付 360 元，各幾枝？', [{ pre: '藍筆', post: '枝' }, { pre: '紅筆', post: '枝' }], [8, 12], '假設全藍 300 元，差 60 ÷ 5 ＝ 12 枝紅筆'),
-      youngest,
+      nm(`${s} 三、8`, '大哥比二哥大 3 歲，二哥比妹妹大 5 歲，三人年齡和 28 歲，妹妹幾歲？', 5, '妹妹 × 3 ＋ 5 ＋ 8 ＝ 28 → <b>5</b> 歲', { post: '歲' }),
       nm(`${s} 三、9`, '全票 250 元、學生票 210 元，賣 240 張收 56400 元，學生票幾張？', 90, '全賣全票 60000，差 3600 ÷ 40 ＝ <b>90</b>', { post: '張' }),
-      mu(`${s} 三、10`, '小家和爸爸相差 30 歲，爸爸是小家的 2 倍，各幾歲？', [{ pre: '小家', post: '歲' }, { pre: '爸爸', post: '歲' }], [30, 60], '相差 1 份 ＝ 30'),
-      ...ageFollowups
+      mu(`${s} 三、10`, '小家和爸爸相差 30 歲，爸爸是小家的 2 倍，各幾歲？', [{ pre: '小家', post: '歲' }, { pre: '爸爸', post: '歲' }], [30, 60], '相差 1 份 ＝ 30')
     ]);
   } },
   { id: 'g6d3', grade: 6, ws: 1, group: '6-4-3 間隔問題', title: '練習回', gen: () => {
@@ -3631,22 +3505,6 @@ BANK6.push(
   } },
   { id: 'g6d4', grade: 6, ws: 1, group: '6-4 綜合回', title: '第一回', gen: () => {
     const { cv, mu, nm } = G1, s = '6-4 綜合回一', { wp } = G5, N = (src, t, a, u, ex, h) => nm(src, t, a, ex, { post: u, hint: h });
-    const priceChange = (src, item, original, rate, direction) => {
-      const afterPct = 100 + direction * rate, current = Math.round(original * afterPct / 100), factor = afterPct / 100;
-      const change = direction > 0 ? '貴' : '便宜';
-      return nm(src, `${item}今年比去年${change} ${rate}%，今年售價 ${current} 元，去年售價是多少元？`, original,
-        `今年是去年的 ${afterPct}%。${afterPct}% → ${current} 元；100% → ${current} ÷ ${factor} ＝ <b>${original}</b> 元，所以${item}去年是 <b>${original}</b> 元。`,
-        { post: '元', hint: `今年是去年的 ${afterPct}%，要用今年價格除以 ${factor}，找回去年的價格。`,
-          basePct: { direction, ratePct: rate, currentAmount: current, baseAmount: original, item } });
-    };
-    const pickOne = xs => xs[Math.floor(Math.random() * xs.length)];
-    const products = [{ item: '青菜', prices: [30, 40, 50, 60, 70] }, { item: '牛奶', prices: [30, 40, 50, 60, 80] },
-      { item: '泡麵', prices: [10, 20, 30, 40, 50] }, { item: '便當', prices: [50, 60, 70, 80, 100] },
-      { item: '紅茶', prices: [20, 30, 40, 50, 60] }];
-    const randomPriceChange = () => {
-      const product = pickOne(products), original = pickOne(product.prices), rate = pickOne([10, 20, 30, 40]), direction = pickOne([1, -1]);
-      return priceChange(`${s} 二、4`, product.item, original, rate, direction);
-    };
     return withHint(H6.try, [
       cv(`${s} 一、1(1)`, '客運座位每排「1 號單人座｜走道｜3 號、2 號雙人座」，下一排 4｜6、5……，21 號是什麼座？', ['單人座', '雙人座'], '雙人座', '單人座是 1、4、7…（除以 3 餘 1），21 不是'),
       cv(`${s} 一、1(2)`, '客運座位每排「1 號單人座｜走道｜3 號、2 號雙人座」，下一排 4｜6、5……，34 號是什麼座？', ['單人座', '雙人座'], '單人座', '34 ÷ 3 ＝ 11 … 1 → <b>單人座</b>'),
@@ -3655,8 +3513,8 @@ BANK6.push(
       ...[['頭尾都種', 14], ['一端種一端不種', 13], ['頭尾都不種', 12]].map(([t, a], i) => N(`${s} 一、3(${i + 1})`, `91 公尺的走道每隔 7 公尺種一棵樹，${t}，共幾棵？`, a, '棵', `13 個間隔 → <b>${a}</b>`, H6.gap)),
       N(`${s} 二、1`, '小家 15 歲、爸爸 39 歲，幾年前爸爸是小家的 3 倍？', 3, '年前', '3 年前：12 歲和 36 歲'),
       cv(`${s} 二、2`, '火車座位每排「1 靠窗、3 靠走道｜4 靠走道、2 靠窗」，下一排 5、7｜8、6……，26 號在哪裡？', ['單號靠窗', '單號靠走道', '雙號靠窗', '雙號靠走道'], '雙號靠窗', '26 ＝ 4 × 6 ＋ 2，和 2 號同位置 → <b>雙號靠窗</b>'),
-      priceChange(`${s} 二、3`, '泡麵', 30, 20, 1),
-      randomPriceChange(),
+      wp(`${s} 二、3`, '泡麵今年比去年貴 20%，今年 36 元，去年幾元？', '36/1.2', '元', { hint: H6.base }),
+      wp(`${s} 二、4`, '青菜漲價 30% 後一斤 65 元，漲價前幾元？', '65/1.3', '元', { hint: H6.base }),
       N(`${s} 二、5`, '燈泡依紅、黃、綠、藍排列，共 120 個，藍色有幾個？', 30, '個', '120 ÷ 4 ＝ <b>30</b>'),
       wp(`${s} 二、6`, '女員工是男員工的 3 倍，男員工 60 人，男女相差幾人？', '60x3-60', '人', { hint: H6.base }),
       N(`${s} 二、7`, '300 公尺的路單側每隔 30 公尺種一棵樹，兩端都種，一棵 200 元，共要幾元？', 2200, '元', '11 棵 × 200 ＝ <b>2200</b>', H6.gap),

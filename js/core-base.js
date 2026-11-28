@@ -1,9 +1,9 @@
 'use strict';
 /* 模組載入器：loadMod('名稱') 會載入 js/名稱.js，同一個模組只載一次 */
-const MOD_VER = 'classroom-work', MODS = {};
+const MOD_VER = '202611252307', MODS = {};
 function loadMod(name) { if (MODS[name]) return MODS[name]; return MODS[name] = new Promise((ok, bad) => { const s = document.createElement('script'); s.src = 'js/' + name + '.js?v=' + MOD_VER; s.onload = ok; s.onerror = () => { delete MODS[name]; bad(new Error('載入失敗：' + name)); }; document.head.appendChild(s); }); }
 /* ================= 物件圖示（使用者提供的圖片，切成 10×10 圖集） ================= */
-const ICON_SHEET = 'assets/c75aca8d0fdc.webp';
+const ICON_SHEET = 'assets/img/c75aca8d0fdc.webp';
 const ICON_ROWS = 20;
 const ICON_MAP = {"🍎": [0, 0], "🍌": [0, 1], "🍊": [0, 2], "🍇": [0, 3], "🍓": [0, 4], "🍉": [0, 5], "🥝": [0, 6], "🍍": [0, 7], "🍒": [0, 8], "🍑": [0, 9], "🥕": [1, 0], "🥦": [1, 1], "🌽": [1, 2], "🍅": [1, 3], "🎃": [1, 4], "🍄": [1, 5], "🥔": [1, 6], "🧅": [1, 7], "🧄": [1, 8], "🌶️": [1, 9], "🌶": [1, 9], "🥬": [2, 0], "🥒": [2, 1], "🍆": [2, 2], "🫑": [2, 5], "🥩": [3, 0], "🍗": [3, 1], "🐟": [3, 2], "🦐": [3, 3], "🦑": [17, 6], "🦀": [17, 7], "🥚": [3, 6], "🍳": [3, 7], "🧀": [3, 8], "🍚": [4, 0], "🍜": [4, 1], "🥣": [4, 2], "🥪": [4, 3], "🍔": [4, 4], "🍕": [4, 5], "🍰": [11, 0], "🍩": [11, 3], "🍮": [11, 4], "🧋": [4, 9], "🥛": [5, 1], "🧃": [5, 2], "🥫": [5, 3], "🥤": [5, 3], "☕": [5, 4], "🍵": [5, 5], "🏮": [5, 6], "⛺": [5, 8], "🎒": [5, 9], "📕": [6, 0], "📚": [6, 0], "📖": [6, 0], "📒": [10, 3], "✏️": [10, 0], "✏": [10, 0], "🖍️": [10, 7], "🖍": [10, 7], "📏": [10, 1], "✂️": [10, 2], "✂": [10, 2], "📎": [10, 5], "🔍": [7, 0], "🔑": [7, 1], "🔒": [7, 2], "🪙": [7, 4], "💎": [7, 5], "🧭": [7, 8], "🔭": [7, 9], "🗡️": [8, 0], "🛡️": [8, 1], "🏹": [8, 2], "🪄": [8, 3], "👑": [8, 5], "🥾": [8, 7], "❤️": [9, 0], "⭐": [9, 1], "⚡": [9, 2], "🌱": [9, 4], "🍀": [9, 5], "❄️": [9, 6], "💧": [9, 7], "🔥": [9, 8], "📌": [10, 4], "🧮": [10, 6], "🎨": [10, 8], "📝": [10, 9], "🧁": [11, 1], "🍪": [11, 2], "🥐": [11, 5], "🥧": [11, 6], "🍦": [11, 7], "🍨": [11, 8], "🧒": [11, 9], "👧": [12, 0], "👦": [12, 1], "🪑": [12, 2], "🛏️": [12, 3], "🛏": [12, 3], "🪴": [12, 4], "🧺": [12, 5], "🐿️": [13, 0], "🐿": [13, 0], "🦁": [13, 1], "🦔": [13, 2], "🐯": [13, 3], "🐘": [13, 4], "🦒": [13, 5], "🦓": [13, 6], "🐄": [13, 7], "🐮": [13, 7], "🐷": [13, 8], "🐖": [13, 8], "🐑": [13, 9], "🐰": [14, 0], "🐇": [14, 0], "🦊": [14, 1], "🐺": [14, 2], "🦝": [14, 3], "🐻": [14, 4], "🐼": [14, 5], "🐨": [14, 6], "🦥": [14, 7], "🐵": [14, 8], "🐒": [14, 8], "🦍": [14, 9], "🦌": [15, 0], "🦦": [15, 1], "🦫": [15, 2], "🦘": [15, 3], "🦉": [15, 4], "🦅": [15, 5], "🦜": [15, 6], "🐦": [15, 7], "🦩": [15, 8], "🐧": [15, 9], "🦚": [16, 0], "🦃": [16, 1], "🐔": [16, 2], "🐓": [16, 3], "🐥": [16, 4], "🐤": [16, 4], "🦆": [16, 5], "🦢": [16, 6], "🐢": [16, 7], "🐊": [16, 8], "🐍": [16, 9], "🦎": [17, 0], "🐸": [17, 1], "🦈": [17, 2], "🐬": [17, 3], "🐋": [17, 4], "🐙": [17, 5], "🐠": [17, 8], "🦋": [17, 9], "🐞": [18, 0], "🐝": [18, 1], "🐜": [18, 2], "🐌": [18, 3], "🐫": [18, 4], "🐪": [18, 4], "🐐": [18, 5], "🐴": [18, 6], "🐎": [18, 6], "🫏": [18, 7], "🐃": [18, 8], "🐳": [18, 9], "🐚": [19, 0], "🐆": [19, 1], "🐶": [19, 2], "🐕": [19, 3], "🐱": [19, 4], "🐈": [19, 5], "🐹": [19, 6], "🪼": [19, 7]};
 const ICON_RE = new RegExp('(' + Object.keys(ICON_MAP).sort((a, b) => b.length - a.length).map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')\uFE0F?', 'gu');
@@ -33,7 +33,7 @@ try {
 } catch (e) {}
 
 /* ================= 角色圖（使用者提供：小兔、小貓、刺蝟和各種表情、動物、徽章） ================= */
-const CH_SHEET = 'assets/863887b487eb.webp';
+const CH_SHEET = 'assets/img/863887b487eb.webp';
 const CH_ROWS = 4;
 const CH_MAP = {"bunny": [0, 0], "cat": [0, 1], "hedgehog": [0, 2], "bunny:wave": [0, 3], "bunny:yay1": [0, 4], "bunny:yay2": [0, 5], "bunny:yay3": [0, 6], "bunny:yay4": [0, 7], "bunny:think": [0, 8], "bunny:sad": [0, 9], "bunny:study": [1, 0], "bunny:party": [1, 1], "cat:wave": [1, 2], "cat:yay1": [1, 3], "cat:yay2": [1, 4], "cat:yay3": [1, 5], "cat:yay4": [1, 6], "cat:think": [1, 7], "cat:sad": [1, 8], "cat:study": [1, 9], "cat:party": [2, 0], "hedgehog:wave": [2, 1], "hedgehog:yay1": [2, 2], "hedgehog:yay2": [2, 3], "hedgehog:yay3": [2, 4], "hedgehog:yay4": [2, 5], "hedgehog:think": [2, 6], "hedgehog:sad": [2, 7], "hedgehog:study": [2, 8], "hedgehog:party": [2, 9], "bear": [3, 0], "fox": [3, 1], "squirrel": [3, 2], "owl": [3, 3], "duck": [3, 4], "honey": [3, 5], "pinkbun": [3, 6], "medal:bunny": [3, 7], "medal:hedgehog": [3, 8], "medal:cat": [3, 9]};
 try { const d = document.createElement('div'); d.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden'; d.innerHTML = `<svg width="0" height="0"><defs><image id="chsheet" href="${CH_SHEET}" width="1920" height="${CH_ROWS * 192}"/></defs></svg>`; (document.body || document.documentElement).appendChild(d); } catch (e) {}
@@ -57,7 +57,7 @@ function medalSVG(kind, size = 120) { const k = CH_MAP['medal:' + kind] ? 'medal
   return `<svg class="medal" viewBox="${chVB(k)}" width="${size}" height="${size}"><use href="#chsheet"/></svg>`; }
 
 /* 獎章圖（使用者提供：動物、花朵、職業獎章） */
-const MEDAL_SHEET = 'assets/5e447937543c.webp', MEDAL_N = 36;
+const MEDAL_SHEET = 'assets/img/5e447937543c.webp', MEDAL_N = 36;
 try { const d = document.createElement('div'); d.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden'; d.innerHTML = `<svg width="0" height="0"><defs><image id="mdsheet" href="${MEDAL_SHEET}" width="1920" height="${Math.ceil(MEDAL_N / 10) * 192}"/></defs></svg>`; (document.body || document.documentElement).appendChild(d); } catch (e) {}
 function medalFor(id, size = 110) { let h = 0; for (const ch of String(id)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; const i = h % MEDAL_N;
   return `<svg class="medal" viewBox="${(i % 10) * 192} ${Math.floor(i / 10) * 192} 192 192" width="${size}" height="${size}"><use href="#mdsheet"/></svg>`; }

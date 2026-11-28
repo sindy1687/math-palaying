@@ -240,33 +240,16 @@ function genWk(g) { return [Object.assign({ kind: 'wk', how: '👇 在工坊裡�
 KINDS.wk = {
   html(q) { return `<div class="wk"><div class="wkv" id="wkv"></div><div class="wkc" id="wkc"></div><div class="ansrow">${q.vq} <input class="num big" id="a0" inputmode="numeric" autocomplete="off" placeholder="?"></div></div>`; },
   bind(q) {
-    const S = CUR.wk = { n: q.w === 'count' ? [0, 0] : q.w === 'coins' ? [] : q.w === 'box' ? [1, 1, 1] : q.w === 'grid' ? new Set() : 0, pour: -1 };
+    const S = CUR.wk = { n: q.w === 'count' ? [0, 0] : q.w === 'coins' ? [] : q.w === 'box' ? [1, 1, 1] : q.w === 'grid' ? new Set() : 0 };
     this.draw(q); const inp = $('#a0'); inp.addEventListener('input', () => inp.classList.remove('bad')); inp.addEventListener('keydown', e => { if (e.key === 'Enter') check(); });
   },
   step(q, f) { if (CUR.busy) return; f(); sfx('tap'); this.draw(q); },
   draw(q) {
     const S = CUR.wk, V = $('#wkv'), C = $('#wkc'); if (!V) return;
     const stp = (lab, i, val, min, max) => `<div class="wst"><b>${lab}</b><button class="btn sm" data-ws="${i}" data-d="-1">－</button><span class="wsv">${val}</span><button class="btn sm main" data-ws="${i}" data-d="1">＋</button></div>`;
-    if (q.w === 'count') {
-      if (q.ratio) {
-        const total = q.target[0] + q.target[1], colors = [['#c785ee', '#9c4dcc', '#64288e'], ['#80d4ff', '#3198e5', '#1762ac']];
-        const previous = [...V.querySelectorAll('.potion-liquid')].map(el => el.dataset.level);
-        V.innerHTML = q.items.map(([e, n], i) => {
-          const level = Math.min(100, S.n[i] / total * 100), start = previous[i] == null ? level : +previous[i];
-          return `<div class="pot potion-pot"><div class="potion-vial ${S.pour === i ? 'pouring' : ''}" role="img" aria-label="${n}，${S.n[i]} 滴"><div class="potion-liquid-mask" aria-hidden="true"><div class="potion-liquid" data-level="${level}" style="height:${start}%;--potion-light:${colors[i][0]};--potion-color:${colors[i][1]};--potion-deep:${colors[i][2]}"></div></div><span class="potion-stream" style="--potion-color:${colors[i][1]}" aria-hidden="true"></span><img class="potion-art" src="assets/potion-bottle-empty.png" alt="" draggable="false"></div><small>${n}</small></div>`;
-        }).join('');
-        requestAnimationFrame(() => V.querySelectorAll('.potion-liquid').forEach(el => { el.style.height = el.dataset.level + '%'; }));
-        S.pour = -1;
-      } else {
-        V.innerHTML = q.items.map(([e, n], i) => `<div class="pot"><div class="potin crate"><svg class="crbg" viewBox="0 0 ${SC_DIM.crate2.join(' ')}" preserveAspectRatio="none"><use href="#sc-crate2"/></svg><div class="crin">${e.repeat(S.n[i]) || '<span class="dim">空的</span>'}</div></div><small>${n}</small></div>`).join('');
-      }
+    if (q.w === 'count') { V.innerHTML = q.items.map(([e, n], i) => `<div class="pot"><div class="potin crate"><svg class="crbg" viewBox="0 0 ${SC_DIM.crate2.join(' ')}" preserveAspectRatio="none"><use href="#sc-crate2"/></svg><div class="crin">${e.repeat(S.n[i]) || '<span class="dim">空的</span>'}</div></div><small>${n}</small></div>`).join('');
       C.innerHTML = q.items.map(([e, n], i) => stp(e + ' ' + n, i, S.n[i])).join('');
-      WSQ('[data-ws]').forEach(b => b.onclick = () => this.step(q, () => {
-        const i = +b.dataset.ws, before = S.n[i], max = q.ratio ? q.target[0] + q.target[1] : 20;
-        S.n[i] = Math.max(0, Math.min(max, S.n[i] + +b.dataset.d));
-        S.pour = q.ratio && S.n[i] > before ? i : -1;
-      }));
-    }
+      WSQ('[data-ws]').forEach(b => b.onclick = () => this.step(q, () => { const i = +b.dataset.ws; S.n[i] = Math.max(0, Math.min(20, S.n[i] + +b.dataset.d)); })); }
     if (q.w === 'coins') { V.innerHTML = `<div class="ctray">${S.n.length ? S.n.map((c, i) => `<button class="coin cimg c${c}" data-v="${c}" data-rm="${i}">${c}</button>`).join('') : '<span class="dim">托盤空空的（點錢幣放進來，點托盤上的錢幣拿回去）</span>'}</div>`;
       C.innerHTML = q.coins.map(c => `<button class="coin cimg c${c} big" data-v="${c}" data-add="${c}">${c}</button>`).join('');
       WSQ('[data-add]').forEach(b => b.onclick = () => this.step(q, () => { if (S.n.length < 20) S.n.push(+b.dataset.add); }));
@@ -291,18 +274,8 @@ KINDS.wk = {
   },
   built(q) {
     const S = CUR.wk;
-    if (q.w === 'count') {
-      if (q.ratio) {
-        const [purple, blue] = S.n, [purpleUnit, blueUnit] = q.ratio, targetTotal = q.target[0] + q.target[1], currentTotal = purple + blue;
-        if (purple === q.target[0] && blue === q.target[1]) return '';
-        if (currentTotal > 0 && purple * blueUnit === blue * purpleUnit) {
-          const difference = Math.abs(targetTotal - currentTotal), groups = difference / (purpleUnit + blueUnit);
-          return `比例 ${purpleUnit}:${blueUnit} 正確，但目前共 ${currentTotal} 滴，${currentTotal < targetTotal ? '還差' : '超過'} ${difference} 滴。${currentTotal < targetTotal ? '再加入' : '減少'} ${groups} 組（紫色 ${purpleUnit} 滴、藍色 ${blueUnit} 滴），讓總量符合 ${targetTotal} 滴。`;
-        }
-        return `紫色和藍色要是 ${purpleUnit}:${blueUnit}，一共 ${targetTotal} 滴。現在是 ${purple}:${blue}，共 ${currentTotal} 滴；請調整比例和總滴數。`;
-      }
-      return S.n[0] === q.target[0] && S.n[0] + S.n[1] === q.target[0] + q.target[1] ? '' : `現在紅花 ${S.n[0]} 朵、一共 ${S.n[0] + S.n[1]} 朵，再對一次訂單。`;
-    }
+    if (q.w === 'count') { if (q.ratio) return S.n[0] === q.target[0] && S.n[1] === q.target[1] ? '' : `紫色和藍色要是 ${q.ratio[0]}:${q.ratio[1]}，一共 ${q.target[0] + q.target[1]} 滴。現在是 ${S.n[0]}:${S.n[1]}。`;
+      return S.n[0] === q.target[0] && S.n[0] + S.n[1] === q.target[0] + q.target[1] ? '' : `現在紅花 ${S.n[0]} 朵、一共 ${S.n[0] + S.n[1]} 朵，再對一次訂單。`; }
     if (q.w === 'coins') { const t = S.n.reduce((a, b) => a + b, 0); return t === q.target ? '' : `托盤裡是 ${t} 元，${t < q.target ? '不夠' : '太多了'}，再數一數。`; }
     if (q.w === 'cup') return S.n === q.target ? '' : `現在是 ${S.n} 毫升，看一下刻度。`;
     if (q.w === 'box') return S.n.join() === q.target.join() ? '' : '長、寬、高的積木數要跟貨櫃一樣。';
@@ -318,7 +291,6 @@ KINDS.wk = {
   },
   check(q) {
     const why = this.built(q); const v = numVal('a0');
-    if (why && v !== null && v === q.va) return { ok: false, marks: [true], why: `答案正確（${q.va}${q.ratio ? '%' : ''}）！不過作品還要完成：${why}` };
     if (why) return { ok: false, why };
     if (v === null) return { empty: true, msg: '作品完成了！把下面的問題答案填進格子。' };
     if (v !== q.va) { $('#a0').classList.add('bad'); return { ok: false, why: '作品做對了！下面的問題再算一次。' }; }
@@ -508,7 +480,7 @@ function buildGradeMaps() {
 
 
 /* ================= 徽章收藏冊（使用者提供的 100 枚徽章圖 + 40 枚珍藏徽章） ================= */
-const M100_SHEET = 'assets/edc7fbfb941e.webp';
+const M100_SHEET = 'assets/img/edc7fbfb941e.webp';
 try { const d = document.createElement('div'); d.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden'; d.innerHTML = `<svg width="0" height="0"><defs><image id="m100" href="${M100_SHEET}" width="1280" height="1280"/></defs></svg>`; (document.body || document.documentElement).appendChild(d); } catch (e) {}
 const RAR = [{ n: '普通', c: 'r0' }, { n: '稀有', c: 'r1' }, { n: '史詩', c: 'r2' }, { n: '傳說', c: 'r3' }, { n: '神話', c: 'r4' }];
 const MSERIES = [
@@ -602,7 +574,7 @@ function medalBookHTML(si) {
   <p class="mnote small">每次過關<b>最多拿 1 枚</b>新徽章：先發本關第一次三星的珍藏徽章，再發已達成的成就徽章，最後才是抽獎（2 星最高稀有、3 星最高史詩、全部自己答對最高傳說）。沒拿到的會保留進度，下次過關再判定。每日簽到也能拿徽章喔！</p>
   <div class="mser">${MSERIES.map((x, i) => { const L = i === 10 ? ZCAT : MCAT.slice(i * 10, i * 10 + 10); return `<button class="tab ${i === si ? 'on' : ''}" data-ms="${i}">${x.ic} ${x.n} <small>${L.filter(M => mHas(M.id)).length}/${L.length}</small></button>`; }).join('')}</div>
   <div class="mgrid ${si === 10 ? 'z' : ''}">${list.map(M => { const h = mHas(M.id);
-    return `<div class="mc ${h ? '' : 'lock'} ${RAR[M.r].c}"><button class="badge-preview" data-forest-badge="${M.id}" aria-label="放大查看${mName(M)}">${mImg(M, 84)}</button><b>${h ? mName(M) : '未收藏'}</b>${mChip(M.r)}<span class="how">${h ? '已收集 ✓' : mHow(M)}</span>${h ? `<button class="btn sm medal-pin" data-pin-badge="${M.id}" aria-pressed="${ST.badgePin === M.id}">${ST.badgePin === M.id ? '卸下徽章' : '裝備徽章'}</button>` : ''}</div>`; }).join('')}</div>`;
+    return `<div class="mc ${h ? '' : 'lock'} ${RAR[M.r].c}">${mImg(M, 84)}<b>${h ? mName(M) : '？？？'}</b>${mChip(M.r)}<span class="how">${h ? '已收集 ✓' : mHow(M)}</span></div>`; }).join('')}</div>`;
 }
 
 /* ================= 隨機出題：每局重新抽題、平均使用題庫、選項重排 ================= */
@@ -655,4 +627,4 @@ function shuffleChoice(q) {
 const qSavable = qs => qs.every(q => Object.entries(q).every(([k, v]) => k === 'vary' || typeof v !== 'function'));
 
 /* 背景音樂（使用者提供：the mountain），獨立的 MP3 檔 */
-const BGM_SRC = 'assets/bgm.mp3';
+const BGM_SRC = 'bgm.mp3';
