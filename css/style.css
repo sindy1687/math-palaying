@@ -1165,6 +1165,18 @@ body:not(.gedshow) #medBtn,body:not(.gedshow) .medbar{display:none!important}
 .tweak ul{margin:4px 0 2px;padding-left:20px}
 .tweak li{margin:2px 0}
 .toff{color:#b0462e;font-weight:800}
+/* ===== teacher.html 獨立老師專區頁 ===== */
+body.tpage{background:linear-gradient(180deg,#dff0c8 0%,#f4eedd 60%,#f8f2e2 100%);min-height:100vh}
+#tph{display:flex;align-items:center;gap:10px;padding:10px 16px;background:#fffdf6;border-bottom:2.5px solid #d8c9a8;position:sticky;top:0;z-index:5}
+#tph .tchic{height:30px;width:auto}
+#tph b{font-size:19px;color:#5d3d23}
+#tph .grow{flex:1}
+#tph .chip{text-decoration:none}
+.tpland{max-width:560px;margin:12vh auto 0;background:#fffdf6;border:3px solid #d8c9a8;border-radius:22px;padding:34px 30px;text-align:center;box-shadow:0 8px 24px rgba(90,60,20,.12)}
+.tpland h1{margin:0 0 10px;font-size:26px;color:#5d3d23}
+.tpland p{color:#7a6248;font-size:15px;line-height:1.7}
+.tpland .btn{font-size:18px;padding:12px 28px;margin:14px 0 8px}
+.tpland .dim{color:#a08a68}
 .lbav0{display:inline-block;width:40px;text-align:center}
 @media (max-width:480px){.lbv2 .lbs{max-width:50%;font-size:.84em}.lbv2 .lbname{min-width:4em}}
 /* ===== 引導角色與動畫 ===== */

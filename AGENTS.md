@@ -35,6 +35,12 @@ node tools/_check_exams.js   # 用無頭 Chrome 測 http:// 與 file:// 三種�
 
 預期：每種開法都 `exams:72`、`papersShown:69`、`news:3`。
 
+## 老師專區頁（teacher.html）
+
+- `teacher.html` 是獨立頁面（老師直接開網址，不用進遊戲），載入 `js/gas-config.js`（與遊戲共用的 GAS 設定/傳送）、`data/level-names.js`、`js/teacher-page.js`（shim：`$`/modal/toast/sfx/ST/advLv/名稱表），最後載 `js/teacher.js` 重用整個老師專區介面。
+- `data/level-names.js` 是產生的檔案（勿手編）：關卡 AREAS、題庫 BANK_BY、徽章 MCAT/ZCAT 的中文名稱。關卡或題庫有改動時，開著 `node _srv.js` 重跑 `node tools/_dump_names.js`。
+- 驗證：`node tools/_check_tpage.js`（mock gasSend 跑完整流程）。
+
 ## 帳號與金鑰
 
 - 新裝置第一次開啟 → `lbLogin(1)` 登入閘（建立角色／金鑰找回／帳號密碼）。

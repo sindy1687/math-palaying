@@ -2536,15 +2536,11 @@ const advLv = xp => xpLv(xp);
  * 每位玩家用固定的玩家識別碼（uid）＋裝置金鑰（lbKey）更新同一筆雲端紀錄。
  * 上傳：玩家識別碼、暱稱、動物頭像、年級、累積經驗、本週／上週的進步星數、闖關星數、各關最佳紀錄。
  * 不上傳：檢測成績、逐題答案、真實姓名、密碼、衣櫃與道具。 */
-const GAS_DEFAULT = 'https://script.google.com/macros/s/AKfycbx5YGw52RWlCxy9D_ulkjNUWeClQbbEQnLGK8_7M0hDh9mC6nUn9QjcUu4emHDeBhsI3g/exec';   /* 老師的網頁應用程式網址可以直接寫在這裡 */
-const GAS_OLD = ['https://script.google.com/macros/s/AKfycbyI9eeCHdsoMDsPAuJb4eirTkU-e-DnKj1SfEIgXq0N5crZl73m4gslG7XHWnT-gsS3/exec'];
-try { if (GAS_OLD.includes(localStorage.getItem('mfv-gas'))) localStorage.removeItem('mfv-gas'); } catch (e) {}
-const gasUrl = () => { try { return localStorage.getItem('mfv-gas') || GAS_DEFAULT; } catch (e) { return GAS_DEFAULT; } };
+/* GAS_DEFAULT / GAS_OLD / gasUrl / lbRnd / gasJsonp / gasSend / gasSendParts → js/gas-config.js（teacher.html 也共用） */
 const LBQ = 'mfv-lbq', LBC = 'mfv-lbnet2', LB_PER = 20;
 let LBN = { list: null, t: 0, v: 0, ok: false, tried: false };
 try { const c = JSON.parse(localStorage.getItem(LBC) || 'null'); if (c && Array.isArray(c.list)) { LBN.list = c.list; LBN.t = c.t || 0; LBN.v = c.v || 0; } } catch (e) {}
 const lbEsc = s => String(s == null ? '' : s).replace(/[<>&"']/g, '');
-const lbRnd = n => { const a = new Uint32Array(n); (window.crypto || window.msCrypto).getRandomValues(a); return Array.from(a, x => 'abcdefghijkmnpqrstuvwxyz23456789'[x % 32]).join(''); };
 function lbStOf(pid) { if (pid === PL.cur) return ST; try { return JSON.parse(localStorage.getItem(pkey(pid)) || '{}'); } catch (e) { return {}; } }
 function lbStSave(st, pid) { if (st === ST || pid === PL.cur) { save(); return; } if (!pid) return; try { localStorage.setItem(pkey(pid), JSON.stringify(st)); } catch (e) {} }
 function lbUid(st = ST, pid) {
@@ -2571,33 +2567,6 @@ function lbClean(r) {
   if (!r || !r.u || !r.n) return null;
   const wk = {}; Object.entries(r.wk || {}).forEach(([k, s]) => { if (/^\d{4}-\d{2}-\d{2}$/.test(k) && s) wk[k] = { prog: +s.prog || 0, sum: +s.sum || 0, lv: s.lv || {} }; });
   return { u: String(r.u), n: lbEsc(r.n).slice(0, 6), a: String(r.a || '').replace(/[^a-z0-9_]/gi, ''), x: Math.max(0, +r.x || 0), g: +r.g || 0, v: +r.v || 1, nt: +r.nt || 0, s: r.s == null || r.s === '' ? null : +r.s || 0, b: r.b == null || r.b === '' ? null : +r.b || 0, nm: r.nm && typeof r.nm === 'object' ? { u: +r.nm.u || 0, c: +r.nm.c || 0, s: +r.nm.s || 0, ch: +r.nm.ch || 0 } : null, ng: r.ng && typeof r.ng === 'object' ? Object.fromEntries(Object.entries(r.ng).filter(([g]) => /^[1-6]$/.test(g)).map(([g, x]) => [g, { u: +x.u || 0, s: +x.s || 0, ch: +x.ch || 0, c: +x.c || 0 }])) : null, wb: r.wb && /^nb\d_\d{1,2}$/.test(r.wb.img || '') ? { img: r.wb.img, n: lbEsc(r.wb.n || '').slice(0, 20), tier: +r.wb.tier || 1, hue: +r.wb.hue || 0 } : null, wk };
-}
-/* ---------- 傳送 ---------- */
-function gasJsonp(url, ms = 9000) {
-  return new Promise((res, rej) => { const cb = '__gas' + Date.now().toString(36) + Math.floor(Math.random() * 1e4), s = document.createElement('script'); let done = false;
-    const end = (ok, v) => { if (done) return; done = true; try { delete window[cb]; } catch (e) { window[cb] = undefined; } s.remove(); ok ? res(v) : rej(v); };
-    window[cb] = d => end(true, d); s.onerror = () => end(false, 'script'); setTimeout(() => end(false, 'timeout'), ms);
-    s.src = url + (url.includes('?') ? '&' : '?') + 'callback=' + cb + '&_=' + Date.now(); document.head.appendChild(s); });
-}
-async function gasSend(d) {
-  const url = gasUrl(); if (!url) return null;
-  try { const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(d) }); const j = await r.json(); if (j && typeof j === 'object') return j; } catch (e) {}
-  const raw = JSON.stringify(d), qs = encodeURIComponent(raw);
-  if (qs.length > 7000) return gasSendParts(url, raw);   /* 一般上傳被擋住、資料又太大：切成小段，用網址分批送 */
-  try { const j = await gasJsonp(url + '?action=' + d.action + '&p=' + qs); if (j && typeof j === 'object') return j; } catch (e) {}
-  return null;
-}
-async function gasSendParts(url, raw) {
-  const parts = []; let cur = '', len = 0;
-  for (const ch of raw) { const L = encodeURIComponent(ch).length; if (len + L > 5500) { parts.push(cur); cur = ''; len = 0; } cur += ch; len += L; }
-  if (cur) parts.push(cur); if (parts.length > 400) return null;
-  const id = lbRnd(12), n = parts.length;
-  for (let i = 0; i < n; i++) {
-    let j = null;
-    for (let t = 0; t < 3 && !j; t++) { try { j = await gasJsonp(`${url}?action=part&id=${id}&i=${i}&n=${n}&p=${encodeURIComponent(parts[i])}`, i === n - 1 ? 90000 : 15000); } catch (e) { j = null; } }
-    if (!j) return null; if (i === n - 1) return j; if (!j.ok) return j;
-  }
-  return null;
 }
 /* ---------- 待傳清單（斷線時保留，重新連線自動補傳） ---------- */
 const lbQ = () => { try { return JSON.parse(localStorage.getItem(LBQ) || '{}') || {}; } catch (e) { return {}; } };
@@ -2861,7 +2830,7 @@ function welcomeGate() {
         <button class="wgcard" id="wgSign"><b>${signed ? '✅ 已簽到' : '📅 今日簽到'}</b><span>${S.streak || 0} 天</span><small>連續簽到</small></button>
         <button class="wgcard ${joined ? 'ok' : ''}" id="wgClass"><b>🏫 班級雲端</b><span>${joined ? '已連結' : '未加入'}</span><small>${joined ? '學習紀錄自動回報老師' : '輸入老師給的邀請碼'}</small></button>
       </div>
-      <p class="wgsync" id="wgSync">${gasUrl() ? (pend ? `📦 有 ${pend} 項學習紀錄等待上傳，同步中…` : '☁️ 學習紀錄會自動上傳到雲端。') : '📱 還沒設定雲端服務，學習紀錄只保存在這台裝置。'}</p>
+      <p class="wgsync" id="wgSync">${gasUrl() ? (pend ? `📦 有 ${pend} 項學習紀錄等待上傳，同步中…` : '☁️ 學習紀錄會自動上傳到雲端。') + ' <button class="btn sm" id="wgUp">☁️ 立即上傳</button>' : '📱 還沒設定雲端服務，學習紀錄只保存在這台裝置。'}</p>
       ${ST.lbCode ? '' : '<p class="wgsync">🔑 你還沒領取森林金鑰，領取後換裝置也能找回進度。<button class="btn sm" id="wgKey">領取金鑰</button></p>'}
       <div class="row center wrap">
         <button class="btn main" id="wgGo">▶ 開始冒險</button>
@@ -2878,6 +2847,7 @@ function welcomeGate() {
   $('#wgAcc').onclick = () => { sfx('tap'); lbAccount(); };
   $('#wgTch').onclick = () => { sfx('tap'); teacherZone(); };
   if ($('#wgKey')) $('#wgKey').onclick = () => { sfx('tap'); lbIssueKey(); };
+  if ($('#wgUp')) $('#wgUp').onclick = async ev => { const b = ev.target; b.disabled = true; b.textContent = '上傳中…'; sfx('tap'); const r = await lbUploadAll(); const el = $('#wgSync'); if (el) el.innerHTML = r.bad ? `⚠️ 已上傳 ${r.ok} 位玩家，${r.bad} 位失敗（稍後自動重試）` : `✅ 已上傳 ${r.ok} 位玩家（${lbTime(Date.now())}）`; };
   if (gasUrl() && typeof syTick === 'function') Promise.resolve(syTick('boot')).then(() => {
     const el = document.getElementById('wgSync');
     if (el && gModalOn() && !pend) el.textContent = '☁️ 學習紀錄已同步（' + lbTime(Date.now()) + '）。';
