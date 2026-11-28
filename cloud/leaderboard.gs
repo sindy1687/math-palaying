@@ -675,7 +675,7 @@ function route_(action, d) {
     if (action === 'list') return { ok: true, v: 2, list: list_(), now: Date.now() };
     if (action === 'tsynclog') return tlog_(d);
     if (action === 'tlogin') return tLogin_(d);
-    if (['tstudents', 'tstu', 'tlist', 'tmake', 'treset', 'tdrop', 'tadm', 'tlogout', 'tdelstu', 'tkey'].indexOf(action) >= 0) return tDash_(action, d);
+    if (['tstudents', 'tstu', 'tlist', 'tmake', 'treset', 'tdrop', 'tadm', 'tlogout', 'tdelstu', 'tkey', 'tsubs', 'tsub'].indexOf(action) >= 0) return tDash_(action, d);
     if (['acreg', 'acpw', 'aclogin', 'tacreset', 'tplayers'].indexOf(action) >= 0) return acct6_(action, d);
     if (['bklist', 'bkmake', 'bkrestore'].indexOf(action) >= 0) return backup6_(action, d);
     if (action === 'ping') return { ok: true, v: SY_V, storage: 'drive', now: Date.now() };
@@ -755,6 +755,24 @@ function tDash_(action, d) {
     if (action === 'tkey') {
       if (!TEACHER_PASSWORD || TEACHER_PASSWORD === '請改成你的密碼') return { ok: false, err: 'nokey' };
       return { ok: true, k: TEACHER_PASSWORD };
+    }
+    /* 這位學生的雲端考卷列表＋完整作答（逐題答案＋批改），老師專區直接看，不用翻雲端 */
+    if (action === 'tsubs') {
+      const u = String(d.u || ''); if (!ID_RE.test(u)) return { ok: false, err: 'bad id' };
+      const zh = {}; Object.keys(SUB_ZH).forEach(x => zh[SUB_ZH[x]] = x);
+      const rows = cxRows_('雲端作答', SUB_H).rows.filter(r => r[0] && String(r[3]) === u)
+        .map(r => ({ sid: String(r[0]), examId: String(r[1]), title: String(r[2]), status: zh[String(r[6])] || String(r[6]), score: r[7] === '' ? null : Number(r[7]), total: Number(r[8]) || 0, upd: r[10] instanceof Date ? r[10].getTime() : 0, rounds: Number(r[11]) || 0, folder: String(r[15] || '') }));
+      rows.sort((a, b) => b.upd - a.upd);
+      return { ok: true, subs: rows.slice(0, 30) };
+    }
+    if (action === 'tsub') {
+      const t = cxRows_('雲端作答', SUB_H), i = cxFind_(t.rows, 0, String(d.sid || '')); if (i < 0) return { ok: false, err: 'nosub' };
+      const sub = cxJson_(String(t.rows[i][13]));
+      (sub.rounds || []).forEach(r2 => { r2.ink = !!(r2.strokes && (Array.isArray(r2.strokes) ? r2.strokes.length : Object.keys(r2.strokes).length)); r2.strokes = null; });
+      const te = cxRows_('雲端檢測卷', CX_H), ei = cxFind_(te.rows, 0, sub.examId);
+      const ex = ei >= 0 ? cxJson_(String(te.rows[ei][9])) : null;
+      return { ok: true, sub: sub, folder: String(t.rows[i][15] || ''),
+        exam: ex ? { title: ex.title, kind: ex.kind, pages: ex.pages || 0, items: (ex.items || []).map(it => ({ no: it.no, text: it.text, answer: it.answer, points: it.points, concept: it.concept })) } : null };
     }
     /* ---------- 管理員：老師帳號管理 ---------- */
     if (!me.admin) return { ok: false, err: 'admin' };
