@@ -38,7 +38,7 @@ let bgmEl = null;
 const bgmPref = () => { try { return localStorage.getItem('bgm_on') !== '0'; } catch (e) { return true; } };
 function bgmPlay() { if (!bgmEl) { bgmEl = new Audio(BGM_SRC); bgmEl.loop = true; bgmEl.volume = 0.35; } const pr = bgmEl.play(); if (pr && pr.catch) pr.catch(() => {}); music = bgmEl; const b = $('#musicBtn'); if (b) b.classList.add('on'); }
 function bgmStop() { if (bgmEl) bgmEl.pause(); music = null; const b = $('#musicBtn'); if (b) b.classList.remove('on'); }
-function toggleMusic() { unlockAudio && unlockAudio(); if (music) { bgmStop(); try { localStorage.setItem('bgm_on', '0'); } catch (e) {} } else { bgmPlay(); try { localStorage.setItem('bgm_on', '1'); } catch (e) {} } }
+function toggleMusic() { unlockAudio && unlockAudio(); if (music) { bgmStop(); try { localStorage.setItem('bgm_on', '0'); } catch (e) {} } else { bgmPlay(); try { localStorage.setItem('bgm_on', '1'); } catch (e) {} } if (typeof fpAmbSync === 'function') fpAmbSync(); }
 ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, function first(e) { if (e.target && e.target.closest && e.target.closest('#musicBtn')) return; document.removeEventListener('pointerdown', first, true); document.removeEventListener('keydown', first, true); if (bgmPref() && !music) bgmPlay(); }, true));
 document.addEventListener('visibilitychange', () => { if (!bgmEl) return; if (document.hidden) bgmEl.pause(); else if (music) { const pr = bgmEl.play(); if (pr && pr.catch) pr.catch(() => {}); } });
 
@@ -106,8 +106,8 @@ function hud() {
   const pin = document.getElementById('hudBadgePin');
   if (pin) {
     const badge = mHas(ST.badgePin) && pinnableBadge(ST.badgePin);
-    pin.innerHTML = badge ? badge.icon || mImg(badge, 17) : '';
-    pin.title = badge ? badge.icon ? badge.name : mName(badge) : '';
+    pin.innerHTML = badge ? badge.icon || (badge.img ? `<img src="assets/${badge.img}-1.webp" style="width:17px;height:17px" alt="">` : mImg(badge, 17)) : '';
+    pin.title = badge ? (badge.icon || badge.img) ? badge.name : mName(badge) : '';
     pin.hidden = !badge;
   }
 }
@@ -963,8 +963,15 @@ const MILESTONE_BADGES = [
   { id: 'a_stars', icon: '🌟', name: '拾星旅人', goal: 5, label: '拿到三星的關卡', count: s => s.three, bonus: 6, story: '夜晚，完成挑戰的星星會落在草葉上。小鹿撿起最亮的幾顆，做成了這枚會發光的徽章。' },
   { id: 'a_self', icon: '🧠', name: '解題高手', goal: 100, label: '自己答對的題數', count: s => s.self, bonus: 4, review: true, story: '刺蝟老師把解過的題目摺成書籤。有一百張書籤的那天，牠發現回頭翻閱比往前趕路更有意思。' },
   { id: 'a_attend', icon: '🍀', name: '森林常客', goal: 7, label: '累計簽到天數', count: () => ST.sign?.total || 0, bonus: 2, review: true, story: '水豚每天在手帳壓一片葉子。第七片葉子放進去時，夥伴們送了牠一株四葉草當書籤。' },
-  { id: 'a_farm', icon: '🌾', name: '豐收達人', goal: 20, label: '累計採收次數', count: () => ST.farm?.harvests || 0, bonus: 3, review: true, story: '小熊從田裡收了二十次作物，把最後一束穗子留在井邊，提醒自己熟練的本領也需要每天照料。' }
+  { id: 'a_farm', icon: '🌾', name: '豐收達人', goal: 20, label: '累計採收次數', count: () => ST.farm?.harvests || 0, bonus: 3, review: true, story: '小熊從田裡收了二十次作物，把最後一束穗子留在井邊，提醒自己熟練的本領也需要每天照料。' },
+  { id: 'fish_leaf', img: 'fbd-leaf', name: '荷葉小釣手', goal: 5, label: '池塘圖鑑登錄魚種', count: () => Object.keys(ST.fish?.dex || {}).length, bonus: 3, auto: true, story: '橘點小魚躲在荷葉下，聽見你收竿的聲音，就探出頭來。' },
+  { id: 'fish_star', img: 'fbd-star', name: '星波捕手', goal: 10, label: '池塘圖鑑登錄魚種', count: () => Object.keys(ST.fish?.dex || {}).length, bonus: 4, auto: true, story: '水獺把池邊撿到的星形小石送給你，謝謝你把魚朋友送回家。' },
+  { id: 'fish_moon', img: 'fbd-moon', name: '月潭守望者', goal: 20, label: '池塘圖鑑登錄魚種', count: () => Object.keys(ST.fish?.dex || {}).length, bonus: 5, auto: true, story: '月光鯉魚游過水面的月影，替迷路的小魚照出回家的方向。' },
+  { id: 'fish_crown', img: 'fbd-crown', name: '金冠釣師', goal: 40, label: '池塘圖鑑登錄魚種', count: () => Object.keys(ST.fish?.dex || {}).length, bonus: 7, auto: true, story: '金鯉繞著池塘游了三圈，把皇冠的光借給每一位還在努力的釣手。' },
+  { id: 'fish_rainbow', img: 'fbd-rainbow', name: '虹彩釣聖', goal: 60, label: '池塘圖鑑登錄魚種', count: () => Object.keys(ST.fish?.dex || {}).length, bonus: 10, auto: true, story: '所有魚朋友都搬進圖鑑的那天，彩虹魚繞著瀑布游了一圈，為你留下一道小小的彩虹。' }
 ];
+const fbStrip = (img, px = 56) => `<i class="fb-anim" style="width:${px}px;height:${px}px"><img src="assets/${img}.webp" alt=""></i>`;
+const badgeGlyph = (badge, px = 56) => badge.img ? fbStrip(badge.img, px) : badge.icon;
 function pinnableBadge(id) {
   if (!id) return null;
   return MILESTONE_BADGES.find(badge => badge.id === id)
@@ -975,7 +982,7 @@ function pinnableBadge(id) {
 function forestBadgeBonus() {
   const badge = pinnableBadge(ST.badgePin);
   if (!badge || !mHas(badge.id)) return null;
-  return { name: badge.icon ? badge.name : mName(badge), xp: badge.bonus || (2 + badge.r), review: !!badge.review };
+  return { name: (badge.icon || badge.img) ? badge.name : mName(badge), xp: badge.bonus || (2 + badge.r), review: !!badge.review };
 }
 function toggleForestBadge(id, el) {
   if (!pinnableBadge(id) || !mHas(id)) return false;
@@ -1007,11 +1014,11 @@ function openForestBadge(id, back = () => openBook('m')) {
   const badge = pinnableBadge(id);
   if (!badge) return;
   const claimed = mHas(id), equipped = claimed && ST.badgePin === id;
-  const name = badge.icon ? badge.name : mName(badge);
+  const name = (badge.icon || badge.img) ? badge.name : mName(badge);
   const bonus = badge.bonus || (2 + badge.r);
-  const rule = badge.icon ? `${badge.label}達 ${badge.goal}` : mHow(badge);
+  const rule = (badge.icon || badge.img) ? `${badge.label}達 ${badge.goal}` : mHow(badge);
   modal(`<header class="badge-detail-head"><h2>${name}</h2><span>${claimed ? '已收藏' : '尚未收藏'}${equipped ? ' · 已裝備' : ''}</span></header>
-    <div class="badge-detail-body"><div class="badge-detail-art">${badge.icon ? `<span>${badge.icon}</span>` : mImg(badge, 170)}</div>
+    <div class="badge-detail-body"><div class="badge-detail-art">${badge.icon ? `<span>${badge.icon}</span>` : badge.img ? fbStrip(badge.img, 170) : mImg(badge, 170)}</div>
     <div class="badge-detail-text"><h3>徽章能力</h3><p>裝備後，${badge.review ? '取得複習經驗時' : '首次通過一般關卡時'}額外獲得 <b>＋${bonus} XP</b>。一次可裝備一枚森林徽章。${badge.review ? '每日可取得複習經驗的次數照原規則。' : ''}</p>
     <h3>徽章故事</h3><p>${badge.story || `「${name}」是這段旅程的記號。${MEDAL_STORIES[badge.s]}`}</p><h3>取得方式</h3><p>${rule}</p></div></div>
     <div class="badge-detail-actions"><button class="btn sm" id="badgeDetailBack">← 返回</button>${claimed ? `<button class="btn sm main" id="badgeDetailEquip">${equipped ? '卸下徽章' : '裝備並展示'}</button>` : ''}</div>`, 'wide badge-detail');
@@ -1020,12 +1027,18 @@ function openForestBadge(id, back = () => openBook('m')) {
     if (toggleForestBadge(id, document.querySelector('.badge-detail-art'))) openForestBadge(id, back);
   };
 }
+function autoBadges() { /* 釣魚等自動發放徽章：達標即放入收藏冊 */
+  const stats = mStats(); let any = false;
+  for (const b of MILESTONE_BADGES) if (b.auto && !mHas(b.id) && b.count(stats) >= b.goal) { (ST.md ||= {})[b.id] = Date.now(); any = true; }
+  if (any) save();
+}
 function milestoneBookHTML() {
+  autoBadges();
   const stats = mStats();
   return `<div class="milestone-grid">${MILESTONE_BADGES.map(badge => {
     const got = mHas(badge.id), value = Math.min(badge.goal, badge.count(stats)), pinned = ST.badgePin === badge.id;
     return `<article class="milestone-card${got ? ' earned' : ''}">
-      <button class="badge-preview milestone-icon" data-forest-badge="${badge.id}" aria-label="查看${badge.name}">${badge.icon}</button><h3>${badge.name}</h3>
+      <button class="badge-preview milestone-icon" data-forest-badge="${badge.id}" aria-label="查看${badge.name}">${badgeGlyph(badge)}</button><h3>${badge.name}</h3>
       <span>${badge.label} <b>${value}／${badge.goal}</b></span>
       <progress aria-label="${badge.name}進度" max="${badge.goal}" value="${value}"></progress>
       ${got ? `<button class="btn sm" data-pin-badge="${badge.id}" aria-pressed="${pinned}">${pinned ? '卸下徽章' : '裝備並展示'}</button>`

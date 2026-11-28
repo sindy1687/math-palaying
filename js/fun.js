@@ -111,6 +111,7 @@ const FISH = [
 ];
 const FRW = [3, 6, 12, 25, 60], FRN = ['常見', '少見', '稀有', '史詩', '傳說'];
 const FISH_NEWGAIN = 10; // 新魚種見面禮（葉子幣主要靠每日任務）
+const FISH_COST = 2; // 每次拋竿花費
 const FISH_TASKS = [
   { id: 'reel3', t: '成功收竿 3 次', goal: 3, ev: 'catch', gain: 15 },
   { id: 'free2', t: '放生 2 條魚', goal: 2, ev: 'free', gain: 15 },
@@ -157,18 +158,34 @@ function fishPick() {
   for (const s of cand) { x -= s.w; if (x <= 0) return s; }
   return cand[0];
 }
-const FP = { state: 'idle', t1: 0, t2: 0, t3: 0 };
+const FPOND_BGS = ['pond-dock', 'pond-lotus', 'pond-sakura', 'pond-moss', 'pond-maple', 'pond-rainbow', 'pond-bamboo', 'pond-night', 'pond-snow', 'pond-dock'];
+const FP = { state: 'idle', t1: 0, t2: 0, t3: 0, amb: null, ambChk: 0, bgT: 0, bgIdx: 0 };
+function fpBgList() { return fishSt().pool === 'fantasy' && fishUnlocked() ? ['pond-cave'] : FPOND_BGS; }
+function fpBgStart() { /* 池塘場景輪播：每 7 秒淡入下一張 */
+  clearInterval(FP.bgT); FP.bgIdx = 0;
+  const a = $('#fbg0'), b = $('#fbg1'); if (!a || !b) return;
+  const list = fpBgList();
+  a.src = 'assets/' + list[0] + '.webp'; a.style.opacity = 1; b.style.opacity = 0;
+  if (list.length < 2) return;
+  FP.bgT = setInterval(() => {
+    const a0 = $('#fbg0'), b0 = $('#fbg1'); if (!a0 || !b0) { clearInterval(FP.bgT); FP.bgT = 0; return; }
+    FP.bgIdx = (FP.bgIdx + 1) % list.length;
+    const show = +b0.style.opacity ? a0 : b0, hide = show === a0 ? b0 : a0;
+    show.src = 'assets/' + list[FP.bgIdx] + '.webp'; show.style.opacity = 1; hide.style.opacity = 0;
+  }, 7000);
+}
 const fpChip = r => `<i class="rar r${r}">${FRN[r]}</i>`;
 const fpClear = () => { clearTimeout(FP.t1); clearTimeout(FP.t2); clearTimeout(FP.t3); };
 const pondTabs = () => `<div class="fp-ponds" role="tablist">
     <button class="fp-pondtab ${fishSt().pool !== 'fantasy' ? 'on' : ''}" data-fpond="pond" type="button" role="tab">🏞 森林池塘</button>
     <button class="fp-pondtab ${fishSt().pool === 'fantasy' ? 'on' : ''} ${fishUnlocked() ? '' : 'lock'}" data-fpond="fantasy" type="button" role="tab">✨ 奇幻祕池${fishUnlocked() ? '' : ` 🔒 <small>${fishKinds()}/10</small>`}</button>
+    <button class="fp-pondtab fp-snd" id="fsnd" type="button" aria-pressed="${fishSt().mute ? 'true' : 'false'}" title="釣魚聲音">${fishSt().mute ? '🔇' : '🔊'}</button>
   </div>`;
 function fpSide() {
   const f = fishSt(), kinds = fishKinds(), tk = fishTask(), pct = Math.round(tk.prog / tk.def.goal * 100);
   return `<div class="fp-card fp-task"><h3>每日任務</h3><b>${tk.def.t}</b>
       <div class="fp-bar"><i style="width:${pct}%"></i></div>
-      <small>${tk.done ? '已完成，明天換新任務！' : `${tk.def.t.split(' ')[0]} ${tk.prog}／${tk.def.goal}・完成領 ${tk.def.gain} 🍃`}</small></div>
+      <small>${tk.done ? '已完成，明天換新任務！' : `進度 ${tk.prog}／${tk.def.goal}・完成領 ${tk.def.gain} 🍃`}</small></div>
     <button class="fp-card fp-dexbtn" id="fdex" type="button">${fishImg('basket', 'fp-basket')}<span><h3>池塘圖鑑</h3><b>${kinds}／${FISH.length} 種</b><small>累計釣到 ${f.total} 隻</small></span></button>
     <button class="fp-card fp-prac ${f.practice ? 'on' : ''}" id="fprac" type="button" aria-pressed="${f.practice ? 'true' : 'false'}"><span><h3>練習模式 ${f.practice ? '開' : '關'}</h3><small>上鉤後不限時，照自己的速度收竿</small></span></button>`;
 }
@@ -180,13 +197,50 @@ function fpRefreshSide() {
     fpSay(f.practice ? '練習模式開啟：上鉤後照自己的速度收竿！' : '練習模式關閉，浮標沉下去要趕快收竿喔！'); fpRefreshSide();
   };
 }
-function fpSay(t) { const e = $('#fp-say'); if (e) e.textContent = t; }
+let fpVoice = 0; /* 0 = 尚未挑選 */
+function fpPickVoice() {
+  try {
+    const vs = speechSynthesis.getVoices();
+    const ms = vs.filter(v => /Microsoft/i.test(v.name) && /^zh/i.test(v.lang));
+    fpVoice = ms.find(v => /Natural/i.test(v.name) && /TW/i.test(v.lang))          /* 微軟自然語音（臺灣） */
+      || ms.find(v => /HsiaoChen|YunJia|HsiaoYu|YunJhe|Xiaoxiao|Xiaoyi/i.test(v.name))
+      || ms.find(v => /Natural/i.test(v.name))                                   /* 其他微軟自然語音 */
+      || ms[0]                                                                   /* 任何微軟中文聲音 */
+      || vs.find(v => /Google.*(國語|Mandarin)/i.test(v.name))
+      || vs.find(v => /^zh[-_]TW/i.test(v.lang))
+      || vs.find(v => /^zh/i.test(v.lang)) || null;
+  } catch (e) { fpVoice = null; }
+}
+function fpSpeak(t) { /* 水獺語音（瀏覽器內建 TTS，優先自然女聲）；🔊 關掉時靜音（與背景音樂獨立） */
+  if (!soundOn || !window.speechSynthesis || !$('#fpond') || fishSt().mute) return;
+  try {
+    if (fpVoice === 0) { fpPickVoice(); speechSynthesis.addEventListener('voiceschanged', () => { fpVoice = 0; fpPickVoice(); }, { once: true }); }
+    speechSynthesis.cancel(); if (speechSynthesis.resume) speechSynthesis.resume();
+    const u = new SpeechSynthesisUtterance(t); if (fpVoice) u.voice = fpVoice;
+    u.lang = 'zh-TW'; u.rate = .98; u.pitch = 1.12; u.volume = .95;
+    speechSynthesis.speak(u);
+  } catch (e) { }
+}
+function fpSay(t) { const e = $('#fp-say'); if (e) e.textContent = t; fpSpeak(t); }
+function fpAmbOn() { return soundOn && !fishSt().mute; /* 釣魚聲音與 🎵 背景音樂獨立 */ }
+function fpAmbStart() { /* 池塘水聲，小聲循環；跟隨 🎵／🔊 開關 */
+  if (!FP.amb) { FP.amb = new Audio('assets/water-voice.mp3'); FP.amb.loop = true; FP.amb.volume = .18; }
+  if (fpAmbOn()) { const p = FP.amb.play(); if (p && p.catch) p.catch(() => { }); }
+  clearInterval(FP.ambChk); FP.ambChk = setInterval(() => { if (!$('#fpond')) fpAmbStop(); }, 400);
+  if (!window.__fpVis) { window.__fpVis = 1; document.addEventListener('visibilitychange', () => { if (FP.amb && document.hidden) FP.amb.pause(); }); }
+}
+function fpAmbSync() { /* 開關切換時同步：靜音 → 水聲與語音停；有聲且池塘還在 → 恢復 */
+  if (fpAmbOn() && FP.amb && $('#fpond')) { const p = FP.amb.play(); if (p && p.catch) p.catch(() => { }); }
+  else { if (FP.amb) FP.amb.pause(); try { speechSynthesis.cancel(); } catch (e) { } }
+}
+function fpAmbStop() { clearInterval(FP.ambChk); FP.ambChk = 0; if (FP.amb) FP.amb.pause(); try { speechSynthesis.cancel(); } catch (e) { } }
 function fpBtn() {
   const b = $('#fcast'); if (!b) return;
   const s = FP.state;
-  b.textContent = s === 'idle' ? '拋竿' : s === 'result' ? '放回池塘' : '收竿';
+  b.textContent = s === 'idle' ? `拋竿 -${FISH_COST}🍃` : s === 'result' ? '放回池塘' : '收竿';
   b.disabled = s === 'swim';
   b.classList.toggle('fp-reel', s === 'wait' || s === 'bite');
+  if (s === 'idle') { const sc = $('#fpond'); if (sc) sc.classList.remove('fishing'); }
 }
 function fpStatus(t, cls = '') { const e = $('#fbite'); if (e) { e.textContent = t; e.className = 'fp-bite' + (t ? ' show ' + cls : ''); } }
 function fishOpen() {
@@ -198,21 +252,22 @@ function fishOpen() {
         <div class="fp-otter">${fishImg('otter')}<div class="fp-bubble" id="fp-say">歡迎來到森林釣魚池！等浮標沉下去，再把魚朋友請上來吧。</div></div>
         ${pondTabs()}
         <div class="fp-scene${fantasy ? ' fantasy' : ''}" id="fpond">
-          ${fishImg('pond', 'fp-pondimg')}
+          <img class="fp-pondimg" id="fbg0" src="assets/${fpBgList()[0]}.webp" alt="" draggable="false">
+          <img class="fp-pondimg" id="fbg1" src="assets/${fpBgList()[0]}.webp" alt="" draggable="false" style="opacity:0">
           <img class="fp-rip" src="assets/fp-rip1.webp" alt="" draggable="false">
           <img class="fp-rodcast" id="frod" src="assets/fp-rod.webp" alt="" draggable="false">
           <img class="fp-fx" id="ffx" src="assets/fp-rip1.webp" alt="" draggable="false" hidden>
           <img class="fp-bob" id="fbob" src="assets/fp-bob1.webp" alt="浮標" draggable="false" hidden>
           <img class="fp-splash" id="fsplash" src="assets/fp-splash2.webp" alt="" draggable="false" hidden>
           <div class="fp-bite" id="fbite" role="status" aria-live="assertive"></div>
-          <div class="fp-result" id="fq"></div>
         </div>
         <div class="row center fp-act"><button class="btn main" id="fcast" type="button">拋竿</button></div>
-        <p class="fishstat">今天釣了 <b id="fused">${f.used}</b> 次・累計 ${f.total} 隻　<small class="dim">按空白鍵也可以拋竿、收竿</small></p>
+        <p class="fishstat">今天釣了 <b id="fused">${f.used}</b> 次・累計 ${f.total} 隻・每竿 -${FISH_COST}🍃　<small class="dim">按空白鍵也可以拋竿、收竿</small></p>
+        <div class="fp-result" id="fq"></div>
       </div>
       <aside class="fp-side" id="fpside"></aside>
     </div>`, 'fp-modal');
-  fpRefreshSide(); $('#fcast').onclick = fpAct; fpBtn();
+  fpRefreshSide(); fpAmbStart(); fpBgStart(); $('#fcast').onclick = fpAct; fpBtn();
   document.querySelectorAll('[data-fpond]').forEach(b => b.onclick = () => {
     sfx('tap'); const f = fishSt();
     if (b.dataset.fpond === 'fantasy' && !fishUnlocked()) { toast(`圖鑑收集滿 10 種就能解鎖奇幻祕池！現在 ${fishKinds()}/10`); return; }
@@ -221,8 +276,14 @@ function fishOpen() {
     const bob = $('#fbob'); if (bob) bob.hidden = true; $('#fq').innerHTML = ''; fpStatus('');
     $('#fpond').classList.toggle('fantasy', f.pool === 'fantasy');
     document.querySelectorAll('[data-fpond]').forEach(x => x.classList.toggle('on', x.dataset.fpond === f.pool));
+    fpBgStart();
     fpSay(f.pool === 'fantasy' ? '月光下的祕池，聽說住著會發光的魚！' : '回到森林池塘囉！'); fpBtn();
   });
+  const snd = $('#fsnd'); if (snd) snd.onclick = () => {
+    const f = fishSt(); f.mute = f.mute ? 0 : 1; save();
+    snd.textContent = f.mute ? '🔇' : '🔊'; snd.setAttribute('aria-pressed', f.mute ? 'true' : 'false');
+    fpAmbSync(); sfx('tap'); fpSay(f.mute ? '好，水獺小聲一點。' : '聲音回來囉！');
+  };
   if (!window.__fpKey) {
     window.__fpKey = 1;
     document.addEventListener('keydown', e => {
@@ -233,15 +294,19 @@ function fishOpen() {
 }
 function fpAct() {
   if (!$('#fpond')) return;
+  if (fpAmbOn() && FP.amb && FP.amb.paused) { const p = FP.amb.play(); if (p && p.catch) p.catch(() => { }); }
   const s = FP.state;
   if (s === 'idle') fishCast(); else if (s === 'wait' || s === 'bite') fishReel(); else if (s === 'result') fishFree();
 }
 function fishCast() {
+  if (ST.leaves < FISH_COST) { fpSay(`葉子幣不夠囉！拋一次竿要 ${FISH_COST} 🍃，去解題或做任務賺一點再來吧。`); toast(`拋竿需要 ${FISH_COST} 🍃`); sfx('bad'); return; }
+  ST.leaves -= FISH_COST; hud();
   const f = fishToday(), bob = $('#fbob'), fx = $('#ffx'), rod = $('#frod');
   f.used++; save(); sfx('tap');
   FP.state = 'wait';
   $('#fq').innerHTML = ''; fpStatus('');
   if (rod) { rod.classList.remove('cast'); void rod.offsetWidth; rod.classList.add('cast'); }
+  setTimeout(() => { const sc = $('#fpond'); if (sc && FP.state !== 'idle') sc.classList.add('fishing'); }, 950); // 甩竿動畫播完再隱藏魚竿
   /* 拋竿水花四格：小漣漪→大漣漪→水花→散開 */
   if (fx) { fx.hidden = false; ['rip1', 'rip2', 'splash1', 'splash2'].forEach((k, i) => setTimeout(() => { if (fx.isConnected) fx.src = `assets/fp-${k}.webp`; }, i * 170)); setTimeout(() => { if (fx.isConnected) fx.hidden = true; }, 810); }
   bob.hidden = false; bob.src = 'assets/fp-bob1.webp'; bob.className = 'fp-bob float drop';
@@ -263,7 +328,7 @@ function fishBite() {
   bob.src = 'assets/fp-bob3.webp'; bob.className = 'fp-bob bite';
   fpStatus('上鉤了！快收竿', 'hit'); fpSay('現在！快收竿！');
   const box = $('#fpond');
-  if (box) for (let i = 0; i < 5; i++) { const b = document.createElement('i'); b.className = 'fp-bub fbite-bub'; b.style.left = `${26 + i * 9}%`; b.style.animationDelay = `${i * .14}s`; box.appendChild(b); setTimeout(() => b.remove(), 2600); }
+  if (box) for (let i = 0; i < 5; i++) { const b = document.createElement('i'); b.className = 'fp-bub fbite-bub'; b.style.left = `${33 + i * 7}%`; b.style.bottom = '36%'; b.style.animationDelay = `${i * .14}s`; box.appendChild(b); setTimeout(() => b.remove(), 2600); }
   const win = fishSt().practice ? 0 : (fishSt().total < 3 ? 4000 : 2500); // 前三次放寬到 4 秒
   if (win) FP.t2 = setTimeout(() => {
     if (!bob.isConnected || FP.state !== 'bite') return;
@@ -292,16 +357,25 @@ function fishCatch() {
   const bob = $('#fbob'), spl = $('#fsplash'); bob.hidden = true; fpStatus('');
   spl.hidden = false; spl.className = 'fp-splash go'; setTimeout(() => { if (spl.isConnected) spl.hidden = true; }, 900);
   const bub = sp.visitor ? Array.from({ length: 7 }, (_, i) => `<i class="fp-bub" style="left:${14 + i * 12}%;animation-delay:${(i * .18).toFixed(2)}s"></i>`).join('') : '';
-  $('#fq').innerHTML = `${bub}<div class="fp-catch r${sp.r}">${fishImg(sp.img, 'fp-fish leap')}<b>${sp.n}</b><span class="fp-chips">${fpChip(sp.r)}${sp.visitor ? '<i class="rar fp-vis">特別訪客</i>' : ''}</span>
-    <span class="fsize">${cm} cm・${fishArea(sp)}${isNew ? ' <i class="fnew">新魚種！已記入圖鑑</i>' : isBest ? ' <i class="fnew">最大紀錄！</i>' : ''}</span>
-    <p class="fp-blurb">${sp.t}</p>${gain ? `<span class="fgain">+${gain} 🍃</span>` : ''}</div>`;
+  $('#fq').innerHTML = `${bub}<div class="fp-catch r${sp.r}">${isNew ? '<i class="fb-anim fp-new"><img src="assets/fnew.webp" alt="NEW"></i>' : ''}${fishImg(sp.img, 'fp-fish leap')}
+    <b>${sp.n}</b>
+    <span class="fp-meta">${fpChip(sp.r)}${sp.visitor ? '<i class="rar fp-vis">特別訪客</i>' : ''}<i>📏 ${cm} cm</i><i>📍 ${fishArea(sp)}</i></span>
+    ${isNew ? '<i class="fnew">新魚種！已記入圖鑑</i>' : isBest ? '<i class="fnew">🏆 最大紀錄！</i>' : ''}
+    <p class="fp-blurb">${sp.t}</p>${gain ? `<span class="fgain">+${gain} 🍃</span>` : ''}<button class="btn main fp-rel" id="frel" type="button">放回池塘</button></div>`;
+  $('#frel').onclick = fpAct;
   fpSay(sp.visitor ? '哇！水面冒出銀色泡泡，是月光鯉魚來訪！' : '釣到啦！要不要把牠放回池塘呢？');
   fishTaskTick('catch', sp.id); fpRefreshSide(); fpBtn(); fishMile();
 }
 function fishMile() {
   const f = fishSt(), k = fishKinds(); f.mile = f.mile || {};
-  for (const n of [5, 10, 20]) if (k >= n && !f.mile['k' + n]) { f.mile['k' + n] = 1; save(); setTimeout(() => toast(`圖鑑收集滿 ${n} 種！到「徽章收藏冊」領釣魚紀念徽章 🎣`), 800); }
-  if (k >= 10 && !f.mile.pool) { f.mile.pool = 1; save(); setTimeout(() => toast('✨ 奇幻祕池開放了！切換池塘去看看新魚吧'), 1600); }
+  let delay = 700;
+  for (const b of (typeof MILESTONE_BADGES !== 'undefined' ? MILESTONE_BADGES : [])) {
+    if (!b.auto || !b.id.startsWith('fish_') || mHas(b.id)) continue;
+    if (b.count(mStats()) >= b.goal) { (ST.md ||= {})[b.id] = Date.now(); save(); const nm = b.name;
+      setTimeout(() => { toast(`🏅 獲得釣魚徽章「${nm}」！已放入徽章收藏冊`); sfx('equip'); }, delay); delay += 900; }
+  }
+  if (k >= 10 && !f.mile.pool) { f.mile.pool = 1; save(); setTimeout(() => toast('✨ 奇幻祕池開放了！切換池塘去看看新魚吧'), delay + 500);
+    const tab = document.querySelector('[data-fpond="fantasy"]'); if (tab) { tab.classList.remove('lock'); tab.innerHTML = '✨ 奇幻祕池'; } }
 }
 function fishFree() {
   if (FP.state !== 'result') return;
