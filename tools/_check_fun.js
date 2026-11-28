@@ -14,10 +14,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   for (const s of [
     // 準備角色
     `(function(){ST.avatar='bear';ST.name='小測';ST.grade=4;ST.lbCode='K7QM-3XPA';ST.nameLocked=1;ST.leaves=500;save();try{document.getElementById('mbox').classList.add('hidden')}catch(e){}return 'setup ok'})()`,
-    // 釣魚：開啟→拋竿→答對→捕獲
-    `(function(){fishOpen();return 'pond h2='+document.querySelector('#mbox h2').textContent+' | cast='+(!!document.getElementById('fcast'))+' | left='+document.getElementById('fleft').textContent})()`,
+    // 釣魚：開啟→拋竿→等魚咬→抓時機→捕獲
+    `(function(){fishOpen();return 'pond h2='+document.querySelector('#mbox h2').textContent+' | cast='+(!!document.getElementById('fcast'))+' | rem='+(document.getElementById('frem')||{}).textContent})()`,
     `(function(){document.getElementById('fcast').click();return 'cast clicked'})()`,
-    `(async function(){await new Promise(r=>setTimeout(r,3200));const opts=[...document.querySelectorAll('.fqopts .btn')];if(!opts.length)return 'no question';opts.find(b=>b.textContent==='2').click();await new Promise(r=>setTimeout(r,300));const c=document.querySelector('.fcatch');return 'catch='+(c?c.querySelector('b').textContent+' '+c.querySelector('.fsize').textContent:'NONE')+' | total='+ST.fish.total+' | left='+document.getElementById('fleft').textContent})()`,
+    `(async function(){for(let i=0;i<40;i++){await new Promise(r=>setTimeout(r,300));if(FP.state==='bite'){fpAct();break}if(FP.state==='idle')break}await new Promise(r=>setTimeout(r,1200));if(FP.state==='bite'||FP.state==='wait')fpAct();await new Promise(r=>setTimeout(r,1500));const c=document.querySelector('.fcatch');return 'state='+FP.state+' | catch='+(c?c.textContent.replace(/\\s+/g,' ').slice(0,40):'NONE')+' | total='+(ST.fish&&ST.fish.total)})()`,
     // 魚圖鑑
     `(function(){document.getElementById('fdex').click();return 'dex h2='+document.querySelector('#mbox h2').textContent+' | got='+document.querySelectorAll('.fdex.got').length+'/'+document.querySelectorAll('.fdex').length})()`,
     // 扭蛋：開啟→免費抽→有獎品
