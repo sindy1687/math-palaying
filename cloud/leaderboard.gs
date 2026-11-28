@@ -675,7 +675,7 @@ function route_(action, d) {
     if (action === 'list') return { ok: true, v: 2, list: list_(), now: Date.now() };
     if (action === 'tsynclog') return tlog_(d);
     if (action === 'tlogin') return tLogin_(d);
-    if (['tstudents', 'tstu', 'tlist', 'tmake', 'treset', 'tdrop', 'tadm', 'tlogout'].indexOf(action) >= 0) return tDash_(action, d);
+    if (['tstudents', 'tstu', 'tlist', 'tmake', 'treset', 'tdrop', 'tadm', 'tlogout', 'tdelstu', 'tkey'].indexOf(action) >= 0) return tDash_(action, d);
     if (['acreg', 'acpw', 'aclogin', 'tacreset', 'tplayers'].indexOf(action) >= 0) return acct6_(action, d);
     if (['bklist', 'bkmake', 'bkrestore'].indexOf(action) >= 0) return backup6_(action, d);
     if (action === 'ping') return { ok: true, v: SY_V, storage: 'drive', now: Date.now() };
@@ -751,6 +751,11 @@ function tDash_(action, d) {
         data: data, led: o._server.L ? ledgerOut_(o._server.L) : null, ver: o._server.ver || 0, updatedAt: o.updatedAt || '',
         rec: B.rows[u] ? pubRow_(B.rows[u]) : null, ops: (o._server.opslog || []).slice(-40) };
     }
+    /* 老師 token 換檢測區密碼：登入老師專區後，出卷／派卷／指派都不需要再打密碼 */
+    if (action === 'tkey') {
+      if (!TEACHER_PASSWORD || TEACHER_PASSWORD === '請改成你的密碼') return { ok: false, err: 'nokey' };
+      return { ok: true, k: TEACHER_PASSWORD };
+    }
     /* ---------- 管理員：老師帳號管理 ---------- */
     if (!me.admin) return { ok: false, err: 'admin' };
     if (action === 'tlist') {
@@ -783,6 +788,20 @@ function tDash_(action, d) {
       a.admin = !!d.on; tchSave_(T);
       logs_([[new Date(), '', '', 'teacher', a.admin ? '設為管理員' : '取消管理員', '成功', acc, '', 0]]);
       return { ok: true, admin: a.admin };
+    }
+    /* 刪除學生：排行榜列＋players.json＋帳號綁定＋Drive 存檔資料夾整個丟垃圾桶 */
+    if (action === 'tdelstu') {
+      const u = String(d.u || ''); if (!ID_RE.test(u)) return { ok: false, err: 'bad id' };
+      const P = sysRead_('players.json', PL0()), B = sysRead_('leaderboard.json', LB0()), A = sysRead_('accounts.json', AC0());
+      const e = P.players[u]; if (!e) return { ok: false, err: 'norow' };
+      const nm = e.n || u;
+      if (e.acc && A.accounts[e.acc]) delete A.accounts[e.acc];
+      Object.keys(A.accounts).forEach(k => { if (A.accounts[k].u === u) delete A.accounts[k]; });
+      delete B.rows[u]; delete P.players[u];
+      sysWrite_('leaderboard.json', B); sysWrite_('players.json', P); sysWrite_('accounts.json', A);
+      try { if (e.f) DriveApp.getFolderById(e.f).setTrashed(true); } catch (err) {}
+      logs_([[new Date(), u, '', 'teacher', '刪除學生', '成功', me.acc + '→' + nm, '', 0]]);
+      return { ok: true, u: u, n: nm };
     }
     return { ok: false, err: 'bad action' };
   });
