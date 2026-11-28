@@ -190,7 +190,7 @@ function goHome() { setTimeout(() => { if (typeof exBadge === 'function') { exBa
   const st = { badges: badgeCount(), avatar: ST.avatar || 'bunny',
     friends: STAGES.concat(G1_STAGES).filter(k => ST.badges[k]).map(k => AREAS[k].friend) };
   const wide = wideVillage.matches;
-  setScreen(`<div class="full-scene village-glade${wide ? ' village-glade-wide' : ''}">${villageGladeSVG(st, wide)}</div><div class="village-task-wrap"><button class="village-task" id="villageTaskBtn" type="button" aria-label="今日任務 ${dailyProgress()}，查看任務"><span>⭐ 今日任務</span><b>${dailyProgress()}</b></button></div><div class="village-controls"><div class="floatTip"><span class="village-tip-copy">點選村莊中的建築或角色，查看內容</span><span class="village-tip-short">點建築或角色查看內容</span></div><button class="village-help-btn" id="villageHelpBtn" type="button" aria-label="村莊操作說明" aria-expanded="false" aria-controls="villageHelpPanel">？</button><div class="village-guide-banner hidden" id="villageGuideBanner"><span id="villageGuidePrompt" role="status" aria-live="polite"></span><button class="village-guide-skip" id="villageGuideSkip" type="button">略過引導</button></div><div class="village-help-panel hidden" id="villageHelpPanel"><b>村莊操作說明</b><ul><li>點公告牌：查看公告</li><li>點「我的小屋」：進入自己的小屋</li><li>點角色：查看角色資訊或互動</li></ul></div></div>`, 'home');
+  setScreen(`<div class="full-scene village-glade${wide ? ' village-glade-wide' : ''}">${villageGladeSVG(st, wide)}</div><div class="village-task-wrap"><button class="village-task" id="villageTaskBtn" type="button" aria-label="今日任務 ${dailyProgress()}，查看任務"><span>⭐ 今日任務</span><b>${dailyProgress().replace('/', '／')}</b></button></div><div class="village-controls"><div class="floatTip"><span class="village-tip-copy">點選村莊中的建築或角色，查看內容</span><span class="village-tip-short">點建築或角色查看內容</span></div><button class="village-help-btn" id="villageHelpBtn" type="button" aria-label="村莊操作說明" aria-expanded="false" aria-controls="villageHelpPanel">？</button><div class="village-guide-banner hidden" id="villageGuideBanner"><span id="villageGuidePrompt" role="status" aria-live="polite"></span><button class="village-guide-skip" id="villageGuideSkip" type="button">略過引導</button></div><div class="village-help-panel hidden" id="villageHelpPanel"><b>村莊操作說明</b><ul><li>點公告牌：查看公告</li><li>點「我的小屋」：進入自己的小屋</li><li>點角色：查看角色資訊或互動</li></ul></div></div>`, 'home');
   fitScene();
   bindHot({ 'hs-shop': () => openShop('F'), 'hs-pond': () => fishOpen(), 'hs-race': () => raceOpen(), 'hs-board': () => openBoard({ 1: 'bank1', 2: 'bank2' }[ST.grade || 4] || 'bank'), 'hs-stars': openBook, 'hs-me': openProfile,
     'hs-farm': goFarm, 'hs-nm': () => openNM('hub'),
@@ -199,6 +199,11 @@ function goHome() { setTimeout(() => { if (typeof exBadge === 'function') { exBa
   $('#villageTaskBtn').addEventListener('click', () => { if (villageGuideActive()) { toast(document.body.dataset.villageGuide === 'board' ? '先點公告牌查看公告喔！' : '接著點村莊裡的「我的小屋」'); return; } sfx('tap'); openToday(); });
   $('#hs-pond').setAttribute('aria-label', '池塘：查看今日任務');
   setupVillageControls();
+  /* 有新公告（未讀派對消息）時，公告牌角落亮小星星 */
+  if (typeof loadMod === 'function') loadMod('party-news').then(() => partyLoadNews()).then(news => {
+    const b = document.getElementById('hs-board');
+    if (b) b.classList.toggle('vil-has-news', news.some(n => !(ST.partyRead || []).includes(n.id)));
+  }).catch(() => {});
   document.querySelectorAll('#screen [data-friend]').forEach(el => {
     const friend = STAGES.concat(G1_STAGES).find(id => ST.badges[id] && AREAS[id].friend === el.dataset.friend);
     makeVillageHotAccessible(el, friend ? `與${AREAS[friend].fname}互動` : '角色');
