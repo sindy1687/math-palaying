@@ -507,7 +507,7 @@ svg.chimg{overflow:hidden}
 .hroom{grid-area:room;display:flex;flex-direction:column;gap:6px;min-height:0;min-width:0}
 .hfloors{display:flex;gap:6px;flex-wrap:wrap}
 .hft{border:2.5px solid var(--line);background:#fff;border-radius:12px 12px 4px 4px;padding:4px 12px;font-weight:800;font-size:14px;color:#6b4a33}.hft.on{background:linear-gradient(#ffe7a3,#f6c96a)}.hft.one{background:#fff8ec}
-.hroombox{border:6px solid #fbf3ee;border-radius:22px;overflow:hidden;box-shadow:0 0 0 3px var(--frame),0 5px 0 2px rgba(160,126,114,.55);background:#f6e1bf;min-height:0;display:flex}
+.hroombox{border:6px solid #fbf3ee;border-radius:22px;overflow:hidden;box-shadow:0 0 0 3px var(--frame),0 5px 0 2px rgba(160,126,114,.55);background:#f6e1bf;min-height:0;display:flex;position:relative}
 .hroombox svg{width:100%;height:auto;max-height:100%;display:block;touch-action:none;margin:auto}
 .hz .fi{cursor:grab}.hz .fi.sel{filter:drop-shadow(0 0 5px #ffd66b) drop-shadow(0 0 2px #fff)}.hz .fi.bad{filter:drop-shadow(0 0 6px #ff6b6b) saturate(.6)}
 .htool{min-height:44px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:#fff8ec;border:2.5px solid var(--line);border-radius:16px;padding:4px 10px}
@@ -3029,6 +3029,30 @@ html.rm .fb-anim>img{animation:none}
 .milestone-card span:not(.milestone-icon) { font-size:13px; }
 .milestone-card progress { width:100%; height:10px; accent-color:#548750; }
 .milestone-card .btn { margin-top:auto; box-shadow:none; border-width:1px; }
+/* 徽章詳細彈窗：木框繪本卡 */
+.mbox.bcarddlg { max-width:400px; text-align:center; background:linear-gradient(168deg,#fbf3da,#f2e2b6);
+  border:4px solid #9c6b35; border-radius:24px;
+  box-shadow:inset 0 0 0 2px #fdf6dd, inset 0 0 0 5px #c49a5e, 0 6px 0 #7a4f2266; padding:20px 24px 16px; }
+.mbox .bcard-name { margin:0; font-size:26px; font-weight:900; color:#2e5a33; letter-spacing:2px; }
+.btier { font-style:normal; display:inline-block; margin-top:6px; font-size:12px; font-weight:900; color:#fff; border-radius:999px; padding:3px 16px; letter-spacing:4px; text-indent:4px; box-shadow:0 2px 0 #00000022; }
+.btier.t0 { background:#5c8a46; }
+.btier.t1 { background:#4a80b8; }
+.btier.t2 { background:#9a68cc; }
+.btier.t3 { background:linear-gradient(90deg,#d9951f,#eec85a); color:#6b4400; text-shadow:0 1px 0 #ffe9a8; }
+.bcard-state { display:block; margin-top:5px; font-size:12px; font-weight:800; color:#7a5a30; }
+.bcard-art { width:186px; height:186px; margin:13px auto; border-radius:50%; border:6px solid #7d4e26;
+  box-shadow:0 0 0 3px #c89a5e, inset 0 5px 14px #2e5a3445;
+  background:radial-gradient(circle at 50% 40%,#e6f3d8,#a8cf9c 78%);
+  display:flex; align-items:center; justify-content:center; overflow:hidden; }
+.bcard-art.lock { filter:grayscale(.8); opacity:.55; }
+.bcard-art > span { font-size:86px; line-height:1; }
+.bcard-art .fb-anim { filter:drop-shadow(0 4px 5px #2a4a2055); }
+.bcard-cap { margin:0; font-size:12.5px; color:#5d4a28; line-height:1.55; }
+.bcard-cap b { color:#2e5a33; }
+.bcard-story { margin:7px 0 0; font-size:13px; color:#6b5230; line-height:1.6; font-style:italic; }
+.bcard-goal { display:block; margin:12px auto 4px; background:#fbf2d4; border:2.5px solid #b98a4e; border-radius:12px;
+  padding:8px 14px; font-size:15px; font-weight:900; color:#3a6a30; box-shadow:inset 0 0 0 2px #fdf6dd; }
+.bcarddlg .badge-detail-actions { justify-content:center; margin-top:12px; }
 .xp-refresh .xpcard { background:linear-gradient(125deg,#eaf1df,#faf3dc); border:1px solid #ccd5b7; }
 .xp-refresh h3 { margin:12px 0 5px; color:#35583e; font-size:16px; }
 .xp-summary,.xp-thresholds { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,115px),1fr)); gap:6px; }
@@ -3433,7 +3457,7 @@ html.am-off .farm-refresh .plot :is(.farm-can-art,.farm-water-fx i,.pseed,.farm-
 @keyframes fbite{0%{top:42%}50%{top:47%}100%{top:42%}}
 .fbite{position:absolute;left:56%;top:26%;font-size:28px;opacity:0;transform:scale(.5)}
 .fbite.show{opacity:1;transform:scale(1.2);transition:all .15s}
-.fishstat{text-align:center;font-size:14px}
+.fishstat{text-align:center;font-size:13px;color:#7a6a55;margin:6px 0 0}
 .fquiz{margin:8px 0;text-align:center}
 .fquiz b{font-size:24px;display:block;margin-bottom:8px}
 .fqopts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
@@ -3590,7 +3614,8 @@ html.am-off body[data-scr="home"] .village-task,html.rm body[data-scr="home"] .v
 @keyframes fp-otter{0%,100%{transform:rotate(0)}50%{transform:rotate(-4deg) translateY(-2px)}}
 .fp-bubble{position:relative;flex:1;padding:8px 12px;border:2.5px solid #a4774d;border-radius:16px;background:#fff;color:#5b4126;font-weight:800;font-size:14px;line-height:1.45;box-shadow:0 2px 0 #a4774d66}
 .fp-bubble::before{content:"";position:absolute;left:-9px;bottom:14px;width:14px;height:14px;background:#fff;border-left:2.5px solid #a4774d;border-bottom:2.5px solid #a4774d;transform:rotate(45deg)}
-.fp-scene{container-type:inline-size;position:relative;width:100%;max-width:clamp(250px,calc((100vh - 340px) * 1.35),520px);aspect-ratio:359/266;overflow:hidden;border-radius:20px;background:radial-gradient(ellipse at 50% 55%,#e9f7c8,#cfe9a4 70%)}
+.fp-scene{container-type:inline-size;position:relative;width:100%;max-width:clamp(250px,calc((100vh - 340px) * 1.35),520px);aspect-ratio:359/266;overflow:hidden;border-radius:24px;border:5px solid #b98a5e;box-shadow:0 0 0 3px #8a5f3c,0 8px 18px rgba(90,60,30,.3),inset 0 0 46px rgba(0,0,0,.16);background:radial-gradient(ellipse at 50% 55%,#e9f7c8,#cfe9a4 70%)}
+.fp-scene::before{content:'';position:absolute;inset:0;z-index:2;pointer-events:none;border-radius:inherit;background:linear-gradient(180deg,rgba(255,255,255,.25),transparent 30%);box-shadow:inset 0 -10px 24px rgba(20,40,60,.14)}
 .fp-scene img{position:absolute;user-select:none;pointer-events:none}
 .fp-pondimg{inset:0;width:100%;height:100%;object-fit:contain;transition:opacity 1.6s ease;animation:fp-kb 18s ease-in-out infinite alternate}
 #fbg1{animation-delay:-9s}
@@ -3602,10 +3627,10 @@ html.am-off body[data-scr="home"] .village-task,html.rm body[data-scr="home"] .v
 @keyframes fp-float{0%,100%{transform:translateY(0)}50%{transform:translateY(5px)}}
 .fp-bob.bite{width:22%;top:48%;animation:fp-bite .22s linear infinite}
 @keyframes fp-bite{0%,100%{transform:translate(0,0)}25%{transform:translate(-3px,3px)}75%{transform:translate(3px,5px)}}
-.fp-splash{left:35%;top:38%;width:30%}
+.fp-splash{left:35%;top:38%;width:30%;z-index:4}
 .fp-splash.go{animation:fp-splash .9s ease-out both}
 @keyframes fp-splash{0%{transform:scale(.4);opacity:0}30%{opacity:1}100%{transform:scale(1.2);opacity:0}}
-.fp-bite{position:absolute;left:50%;top:10%;transform:translateX(-50%) scale(.6);opacity:0;padding:6px 18px;border-radius:99px;border:3px solid #fff;background:#e5533a;color:#fff;font-size:24px;font-weight:900;white-space:nowrap;box-shadow:0 4px 0 #a73a26;pointer-events:none}
+.fp-bite{z-index:6;position:absolute;left:50%;top:10%;transform:translateX(-50%) scale(.6);opacity:0;padding:6px 18px;border-radius:99px;border:3px solid #fff;background:#e5533a;color:#fff;font-size:24px;font-weight:900;white-space:nowrap;box-shadow:0 4px 0 #a73a26;pointer-events:none}
 .fp-bite.show{opacity:1;transform:translateX(-50%) scale(1);transition:all .15s cubic-bezier(.3,1.6,.5,1)}
 .fp-bite.hit{animation:fp-pop .45s ease-in-out infinite alternate}
 @keyframes fp-pop{to{transform:translateX(-50%) scale(1.1) rotate(-2deg)}}
@@ -3629,11 +3654,16 @@ html.am-off body[data-scr="home"] .village-task,html.rm body[data-scr="home"] .v
 .fp-chips{display:flex;gap:4px}
 .fp-vis{background:#cfd8ff;color:#3b4aa0}
 .fp-blurb{margin:2px 0;font-size:max(12px,2.6cqw);color:#7a5a3a;font-weight:700;line-height:1.4}
-.fp-bub{position:absolute;bottom:20%;width:12px;height:12px;border-radius:50%;border:2px solid #fff;background:#dff3ffaa;animation:fp-bub 2.4s ease-in infinite}
+.fp-bub{z-index:4;position:absolute;bottom:20%;width:12px;height:12px;border-radius:50%;border:2px solid #fff;background:#dff3ffaa;animation:fp-bub 2.4s ease-in infinite}
 @keyframes fp-bub{0%{transform:translateY(0) scale(.5);opacity:0}20%{opacity:1}100%{transform:translateY(-150px) scale(1.2);opacity:0}}
 .fp-act{margin:2px 0 0}
-.fp-act .btn.main{min-width:150px;font-size:20px;padding:10px 26px}
-.fp-act .btn.fp-reel{background:#f4a63c;border-color:#b3701a;animation:fp-reelpulse .7s ease-in-out infinite alternate}
+.fp-act .btn.main{min-width:210px;font-size:20px;padding:12px 28px;border-radius:99px;background:linear-gradient(#93d074,#69a94f);border:3px solid #578c40;box-shadow:0 4px 0 #47753a,0 8px 14px rgba(80,55,30,.22);display:inline-flex;align-items:center;justify-content:center;gap:7px;transition:transform .12s,box-shadow .12s}
+.fp-act .btn.main:hover{transform:translateY(-2px)}
+.fp-act .btn.main:active{transform:translateY(1px);box-shadow:0 2px 0 #47753a}
+.fp-act .btn.main:disabled{opacity:.6;transform:none}
+.fpb-rod{width:24px;height:24px;object-fit:contain;flex:none}
+.fpcost{background:rgba(255,255,255,.88);color:#4d7a36;border-radius:99px;padding:1px 9px;font-size:13px;font-weight:800;font-style:normal;box-shadow:inset 0 0 0 1.5px #cfe3b8;flex:none}
+.fp-act .btn.fp-reel{background:linear-gradient(#ffc26a,#f4a63c);border-color:#b3701a;animation:fp-reelpulse .7s ease-in-out infinite alternate}
 @keyframes fp-reelpulse{to{transform:scale(1.06)}}
 .fp-side{display:flex;flex-direction:column;gap:10px}
 .fp-card{display:block;width:100%;padding:10px 12px;border:2.5px solid #a4774d;border-radius:16px;background:#fff;box-shadow:0 3px 0 #a4774d66;text-align:left;font:inherit;color:#5b4126}
@@ -3656,7 +3686,7 @@ html.am-off body[data-scr="home"] .village-task,html.rm body[data-scr="home"] .v
 .fp-pondtab.lock{opacity:.65}
 .fp-pondtab small{font-size:11px}
 .fp-snd{flex:none;padding:6px 11px}
-.fp-scene.fantasy{background:radial-gradient(ellipse at 50% 55%,#ece1ff,#cdb4f2 70%)}
+.fp-scene.fantasy{background:radial-gradient(ellipse at 50% 55%,#ece1ff,#cdb4f2 70%);border-color:#9a7ab8;box-shadow:0 0 0 3px #6d4e8f,0 8px 18px rgba(80,50,120,.32),inset 0 0 46px rgba(40,10,80,.2)}
 .fp-rodcast{left:1%;top:5%;width:30%;transform-origin:10% 88%;transition:opacity .35s}
 .fp-scene.fishing .fp-rodcast{opacity:0}
 .fp-rodcast.cast{animation:fp-cast .9s ease-out}
@@ -3689,3 +3719,123 @@ html.rm .fp-otter>img,html.rm .fp-rip,html.rm .fp-bob.drop,html.rm .fp-bob.float
 html.rm .fp-otter>img,html.rm .fp-rip,html.rm .fp-bob,html.rm .fp-splash,html.rm .fp-bite.hit,html.rm .fp-fish,html.rm .fp-bub,html.rm .fp-act .btn.fp-reel,
 html.am-off .fp-otter>img,html.am-off .fp-rip,html.am-off .fp-bob,html.am-off .fp-splash,html.am-off .fp-bite.hit,html.am-off .fp-fish,html.am-off .fp-bub,html.am-off .fp-act .btn.fp-reel{animation:none!important}
 html.rm .fp-rip,html.am-off .fp-rip,html.rm .fp-bub,html.am-off .fp-bub{display:none}
+
+/* ===== 家具互動與收藏展示 ===== */
+#hfx{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:5}
+.fi.act{cursor:pointer}
+.fi.act:hover{filter:brightness(1.08) drop-shadow(0 0 4px rgba(255,220,120,.7))}
+.fxpop{position:absolute;font-size:22px;transform:translateY(0);animation:fxpop 1.6s var(--dd,0s) ease-out forwards;pointer-events:none;z-index:6}
+@keyframes fxpop{0%{opacity:0;transform:translate(0,6px) scale(.4)}18%{opacity:1;transform:translate(0,-8px) scale(1.1)}100%{opacity:0;transform:translate(var(--dx,0),-64px) scale(.85)}}
+.fxpop.fxbub{font-size:16px;animation-duration:1.9s}
+.fxpop.fxnote{font-size:20px;animation-duration:2s}
+.fxpop.fxheart{font-size:19px}
+.fxmoon{position:absolute;font-size:38px;animation:fxmoon 2s ease-out forwards;pointer-events:none;z-index:6;filter:drop-shadow(0 0 10px #ffe9a0)}
+@keyframes fxmoon{0%{opacity:0;transform:scale(.3) rotate(-30deg)}25%{opacity:1;transform:scale(1.15) rotate(0)}70%{opacity:1}100%{opacity:0;transform:scale(.9) translateY(-26px)}}
+.fxwin{position:absolute;inset:0;pointer-events:none;z-index:4}
+.fxwin span{position:absolute;left:var(--x);top:-24px;font-size:17px;animation:fxfall var(--tt) var(--dd) linear infinite;opacity:.95}
+@keyframes fxfall{0%{transform:translateY(-20px) rotate(0)}85%{opacity:.9}100%{transform:translateY(480px) translateX(-26px) rotate(300deg);opacity:0}}
+.fxkoi{position:absolute;width:68px;animation:fxkoi 1.6s cubic-bezier(.3,.6,.6,1) forwards;pointer-events:none;z-index:6}
+.fxkoi img{width:100%;display:block;filter:drop-shadow(0 4px 6px rgba(20,40,80,.3))}
+@keyframes fxkoi{0%{transform:translateY(26px) rotate(-8deg) scale(.7);opacity:0}18%{opacity:1}45%{transform:translateY(-64px) rotate(6deg) scale(1)}70%{transform:translateY(-56px) rotate(-4deg) scale(1)}100%{transform:translateY(30px) rotate(10deg) scale(.75);opacity:0}}
+.fxa-swim{animation:fxaswim 5s ease-in-out infinite alternate}
+@keyframes fxaswim{0%{transform:translateX(0)}50%{transform:translateX(10px)}100%{transform:translateX(-2px)}}
+.fxfirefly{animation:fxfly 2.6s ease-in-out infinite alternate}
+@keyframes fxfly{0%{opacity:.25;transform:translate(0,0)}100%{opacity:.95;transform:translate(8px,-10px)}}
+.pondset{position:absolute;top:8px;right:8px;pointer-events:auto;z-index:8;border:2px solid #8b6a4f;background:linear-gradient(#fff8ec,#f0e2c8);color:#6b4a33;border-radius:999px;padding:5px 12px;font-weight:800;font-size:12.5px;cursor:pointer;box-shadow:0 2px 6px rgba(60,40,20,.25);transition:all .2s}
+.pondset.on{background:linear-gradient(#2a3a7a,#1b2550);color:#ffe9a8;border-color:#5a6fd8;box-shadow:0 0 12px rgba(140,170,255,.6)}
+.ftag{display:inline-block;font-style:normal;font-size:10px;font-weight:800;border-radius:999px;padding:1px 7px;margin-left:4px;vertical-align:1px}
+.ftag.t-deco{background:#efe6d2;color:#8a6a4a;border:1px solid #d8c3a0}
+.ftag.t-act{background:#dcf0d8;color:#3c7a4a;border:1px solid #9ecfa0}
+.ftag.t-show{background:#e2ddfa;color:#5a4fb0;border:1px solid #b8aef0}
+.fuse{display:block;margin-top:3px;font-size:11px;line-height:1.35;color:#7a5a3a}
+.si .fuse{min-height:28px}
+.hitem{position:relative}
+.hitem .ftag{position:absolute;top:2px;right:2px;margin:0;font-size:9px;padding:0 5px}
+.fxaopt{margin:8px 0;padding:8px;border:1.5px dashed #c8b090;border-radius:12px;background:#fbf6ea}
+.fxaopt>b{display:block;font-size:12px;color:#8a6a4a;margin-bottom:5px}
+.fxabgs{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:7px}
+.fxagrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px;max-height:46vh;overflow:auto;margin-top:8px}
+.fxafish{border:2px solid #d8c3a0;border-radius:12px;background:#fff8ec;padding:6px 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;transition:all .15s}
+.fxafish:hover{transform:translateY(-2px)}
+.fxafish.on{border-color:#4a90d9;background:#e8f4ff;box-shadow:0 0 0 2px #9fd0f8}
+.fxafish img{width:56px;height:44px;object-fit:contain}
+.fxafish b{font-size:11.5px;color:#6b4a33}
+.fxphoto canvas{width:100%;border-radius:12px;display:block;margin:8px 0;background:#f7eeda}
+.fxprow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.fxprow b{font-size:12.5px;color:#8a6a4a}
+.fxprow select{padding:5px 8px;border-radius:8px;border:1.5px solid #c8b090;background:#fff;font-family:inherit;font-size:13px}
+.fxphoto{position:relative}
+.fxflash{position:absolute;inset:0;background:#fff;border-radius:12px;animation:fxflash .5s ease-out forwards;pointer-events:none}
+@keyframes fxflash{0%{opacity:.95}100%{opacity:0}}
+html.rm .fxpop,html.rm .fxwin span,html.rm .fxkoi,html.rm .fxa-swim,html.rm .fxfirefly{animation:none!important}
+
+/* ===== 水獺扭蛋攤 ===== */
+.fp-otcard{display:flex;align-items:center;gap:8px}
+.fp-otimg{height:52px;width:auto;flex:none}
+.otstage{position:relative;width:min(196px,52vw);margin:2px auto 0;user-select:none}
+.otmach{width:100%;display:block;position:relative;z-index:2;pointer-events:none}
+.ottray{position:absolute;left:50%;bottom:-3%;width:56%;transform:translateX(-50%);z-index:2;pointer-events:none}
+.oteggs img{position:absolute;z-index:1;pointer-events:none}
+.oteggs.fill img{animation:otfill .5s cubic-bezier(.3,1.4,.5,1) backwards}
+.oteggs.fill img:nth-child(2n){animation-delay:.05s}.oteggs.fill img:nth-child(3n){animation-delay:.1s}.oteggs.fill img:nth-child(5n){animation-delay:.15s}
+@keyframes otfill{from{opacity:0;margin-top:-30px}}
+.otstage.crank .oteggs img{animation:otjig .24s ease-in-out infinite alternate}
+.otstage.crank .oteggs img:nth-child(2n){animation-delay:.06s}.otstage.crank .oteggs img:nth-child(3n){animation-delay:.11s}.otstage.crank .oteggs img:nth-child(5n){animation-delay:.17s}
+@keyframes otjig{from{margin-left:-3px}to{margin-left:5px}}
+.otegg{position:absolute;left:50%;top:44%;width:24%;transform:translateX(-50%);z-index:3;transition:top .55s cubic-bezier(.3,1.35,.55,1)}
+.otegg.go{top:62%}
+.otegg>img{width:100%;display:block}
+.otegg .et{position:relative;z-index:2;transition:transform .42s ease .04s}
+.otegg .otp{position:absolute;left:50%;bottom:40%;width:76%;transform:translateX(-50%) scale(0);transform-origin:50% 100%;transition:transform .36s cubic-bezier(.3,1.5,.5,1) .14s;z-index:1}
+.otegg .otp svg{width:100%;display:block;filter:drop-shadow(0 0 7px #ffe9a0)}
+.otegg.open .et{transform:translateY(-92%) rotate(-9deg)}
+.otegg.open .otp{transform:translateX(-50%) scale(1)}
+.otegg.shake{animation:otshake .26s ease-in-out 2}
+@keyframes otshake{0%,100%{transform:translateX(-50%) rotate(0)}30%{transform:translateX(-50%) rotate(-8deg)}70%{transform:translateX(-50%) rotate(8deg)}}
+.otspark{position:absolute;left:50%;top:46%;width:34%;transform:translateX(-50%);z-index:4;pointer-events:none;opacity:0}
+.otspark.on{animation:otspk .9s ease-out forwards}
+@keyframes otspk{0%{opacity:0;transform:translateX(-50%) scale(.4) rotate(-10deg)}30%{opacity:1;transform:translateX(-50%) scale(1.1) rotate(4deg)}70%{opacity:1}100%{opacity:0;transform:translateX(-50%) scale(1.25) rotate(8deg)}}
+.otico{width:26px;height:auto;vertical-align:-7px}
+.otbar{display:flex;justify-content:center;align-items:center;gap:8px;margin-top:6px}
+.otgo{font-size:15.5px;padding:8px 22px;border-radius:999px}
+.otgo .otico{width:24px;margin-right:2px}
+.otstat{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0 2px}
+.otchip{display:inline-flex;align-items:center;gap:4px;background:#fbf3e2;border:1.5px solid #e0c98a;border-radius:999px;padding:3px 12px;font-size:12.5px;font-weight:700;color:#7a5a3a}
+.otchip img{height:22px;width:auto}
+.otchip.otdim{background:transparent;border-style:dashed;color:#9a8468;font-weight:600}
+.otchip b{color:#4a7a3a}
+.otcard{position:relative;margin:10px auto 0;animation:fxpop .5s ease-out}
+.otdup{display:block;margin-top:5px;font-style:normal;font-size:12.5px;font-weight:800;color:#8a6a4a}
+.otshells{display:inline-block;margin-top:4px;font-size:12px;font-weight:800;color:#2e6f8a;background:#dff2fb;border:1.5px solid #9ed4f0;border-radius:999px;padding:2px 10px}
+.ottabs{display:flex;gap:6px;justify-content:center;margin-top:10px}
+.otrow{display:flex;align-items:center;gap:8px;padding:6px 4px;border-bottom:1px dashed #e8d9c0;font-size:13px}
+.otrow:last-child{border-bottom:none}
+.otrow.dim{font-size:12px;color:#8a7a5f;border-bottom:1px dashed #e8d9c0}
+.otmini{width:30px;flex:none}
+.otitems{margin-left:auto;font-size:12px;color:#7a5a3a;text-align:right}
+html.rm .oteggs img,html.rm .otegg,html.rm .otegg .et,html.rm .otegg .otp{animation:none!important;transition:none!important}
+
+/* 水獺扭蛋攤：玩法說明 */
+.othow{text-align:left;padding:2px 4px}
+.othello{font-size:12.5px;color:#7a5a3a;background:#fdf6e3;border:1.5px dashed #e0c98a;border-radius:10px;padding:7px 10px;margin:4px 0;line-height:1.55}
+.otstep{display:flex;gap:10px;align-items:flex-start;padding:7px 4px;border-bottom:1px dashed #efe3cd}
+.otstep:last-of-type{border-bottom:none}
+.otstep>i{flex:none;width:24px;height:24px;border-radius:50%;background:linear-gradient(#9fd47f,#6fae57);color:#fff;font-style:normal;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 0 #5a8f45}
+.otstep b{font-size:13px;color:#5a7a3a}
+.otstep p{margin:2px 0 0;font-size:12.5px;line-height:1.55;color:#7a6a55}
+
+/* 機率表 */
+.otodds{width:100%;border-collapse:collapse;font-size:12.5px;margin:6px 0}
+.otodds th{background:#f3e2b8;color:#7a5a3a;font-size:12px;padding:4px 6px;border:1px solid #e5cfa4;text-align:left}
+.otodds td{padding:5px 6px;border:1px solid #efe0c2;vertical-align:top;color:#5a4632}
+.otodds td:first-child{white-space:nowrap}
+.otodds .otmini{width:26px;vertical-align:middle;margin-right:4px}
+.otodds .otw{font-weight:800;color:#c4872a;text-align:center;white-space:nowrap}
+.otit>div{display:flex;justify-content:space-between;gap:8px;padding:2px 0}
+.otit b{color:#7a5a3a}
+.ottot td{background:#fdf6e3;font-weight:800}
+.otnote{font-size:12px;color:#8a7560;line-height:1.6;margin:6px 2px 2px}
+
+/* 釣魚說明 */
+.fph3{font-size:14px;color:#5a7a3a;margin:10px 0 4px;padding-left:8px;border-left:4px solid #9fd47f}
+.fp-how>i{font-size:26px;flex:none}

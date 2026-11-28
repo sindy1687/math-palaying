@@ -808,10 +808,11 @@ function openShop(cat) {
     const tab = (key, label, count = '') => `<button class="tab ${key === SHOPCAT ? 'on' : ''}" data-cat="${key}" aria-pressed="${key === SHOPCAT}">${label}${count ? `<small>${count}</small>` : ''}</button>`;
     const title = SHOPCAT === 'FARM' ? '農場用品' : SHOPCAT === 'I' ? '森林道具店' : '森林家具店';
     modal(`<header class="shop-header"><div><h2>${title}</h2>${SHOPCAT === 'FARM' || SHOPCAT === 'I' ? '' : '<p>選好家具後，回小屋就能布置。</p>'}</div><span class="shop-balance">🍃 <b>${ST.leaves.toLocaleString()}</b> 葉子幣</span></header>
-      <div class="tabs shoptabs" role="group" aria-label="商城分類">${FCATS.map(([c, n]) => tab(c, n, cnt(c))).join('')}${tab('I', '🎫 道具')}${tab('FARM', '🌾 農場用品')}<button class="tab" onclick="openGuides()">🎭 引導角色</button><button class="tab" id="shopGacha">🥚 扭蛋機</button><button class="tab" id="shopBag">🎒 背包</button></div>
+      <div class="tabs shoptabs" role="group" aria-label="商城分類">${FCATS.map(([c, n]) => tab(c, n, cnt(c))).join('')}${tab('I', '🎫 道具')}${tab('FARM', '🌾 農場用品')}<button class="tab" onclick="openGuides()">🎭 引導角色</button><button class="tab" id="shopBag">🎒 背包</button></div>
       ${SHOPCAT === 'I' ? itemShopHTML() : ''}${SHOPCAT === 'FARM' ? farmShopHTML() + legendHTML() : ''}${ids.length ? `<div class="shopgrid shop-catalog">${ids.map(k => {
         const { price, name, r } = FURN[k], own = ST.owned[k], can = ST.leaves >= price;
-        return `<article class="si ${own ? 'own' : ''}"><div class="shop-product-art"><svg viewBox="0 0 120 125" aria-hidden="true">${FURN[k].draw()}</svg></div><b>${name}</b>${rchip(r || 0)}${own ? '<span class="tagown">已擁有</span>' : `<button class="btn sm ${can ? 'main' : ''}" ${can ? `data-buy="${k}"` : 'disabled'} aria-label="購買${name}，${price} 葉子幣">${price.toLocaleString()} 🍃</button>${can ? '' : `<span class="lack">還差 ${(price - ST.leaves).toLocaleString()} 葉子幣</span>`}`}</article>`;
+        const fu = FURN[k];
+        return `<article class="si ${own ? 'own' : ''}"><div class="shop-product-art"><svg viewBox="0 0 120 125" aria-hidden="true">${fu.draw()}</svg></div><b>${name}</b>${rchip(r || 0)}${typeof furnTagChip === 'function' ? furnTagChip(fu) : ''}${fu.use ? `<small class="fuse">${fu.use}</small>` : ''}${own ? '<span class="tagown">已擁有</span>' : `<button class="btn sm ${can ? 'main' : ''}" ${can ? `data-buy="${k}"` : 'disabled'} aria-label="購買${name}，${price} 葉子幣">${price.toLocaleString()} 🍃</button>${can ? '' : `<span class="lack">還差 ${(price - ST.leaves).toLocaleString()} 葉子幣</span>`}`}</article>`;
       }).join('')}</div>` : ''}
       ${SCREEN !== 'house' ? '<div class="row center"><button class="btn main" id="goH">🏠 回小屋布置</button></div>' : ''}`, 'wide shop-refresh');
     document.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { SHOPCAT = b.dataset.cat; sfx('tap'); render(); });
@@ -823,7 +824,6 @@ function openShop(cat) {
     });
     if ($('#goH')) $('#goH').onclick = () => { closeModal(); goHouse(); };
     $('#shopBag').onclick = () => { sfx('tap'); openBag(); };
-    $('#shopGacha').onclick = () => gachaOpen();
     if (SHOPCAT === 'FARM') { farmShopBind(render); if ($('#lgBuy')) $('#lgBuy').onclick = () => { if (ST.leaves < 30000) return; ST.leaves -= 30000; ST.owned.starharvest = 1; save(); hud(); sfx('win'); toast('🌟 兌換「星光豐收樹」成功！已放進小屋背包'); render(); }; }
     document.querySelectorAll('[data-ibuy]').forEach(b => b.onclick = () => { const k = b.dataset.ibuy, it = ITEMS2[k]; if (ST.leaves < it.price) return; ST.leaves -= it.price; ST.items = ST.items || {}; ST.items[k] = (ST.items[k] || 0) + 1; save(); hud(); sfx('buy'); toast(`買到「${it.name}」了！已放進背包`); render(); });
   };
@@ -958,18 +958,19 @@ function exportLearningReport() {
 }
 let MS_SEL = 0;
 const MILESTONE_BADGES = [
-  { id: 'a_first', icon: '🌱', name: '冒險新芽', goal: 1, label: '通過不同關卡', count: s => s.done, bonus: 3, story: '小兔把第一道解開的題目寫在種子袋上。下了一場雨，種子就冒出新芽，指向下一段小路。' },
-  { id: 'a_route', icon: '🧭', name: '森林嚮導', goal: 10, label: '通過不同關卡', count: s => s.done, bonus: 5, story: '小狐狸走過十條岔路，把沿途的地標畫成地圖。後來的新居民循著這張地圖，也找到了自己的第一站。' },
-  { id: 'a_stars', icon: '🌟', name: '拾星旅人', goal: 5, label: '拿到三星的關卡', count: s => s.three, bonus: 6, story: '夜晚，完成挑戰的星星會落在草葉上。小鹿撿起最亮的幾顆，做成了這枚會發光的徽章。' },
-  { id: 'a_self', icon: '🧠', name: '解題高手', goal: 100, label: '自己答對的題數', count: s => s.self, bonus: 4, review: true, story: '刺蝟老師把解過的題目摺成書籤。有一百張書籤的那天，牠發現回頭翻閱比往前趕路更有意思。' },
-  { id: 'a_attend', icon: '🍀', name: '森林常客', goal: 7, label: '累計簽到天數', count: () => ST.sign?.total || 0, bonus: 2, review: true, story: '水豚每天在手帳壓一片葉子。第七片葉子放進去時，夥伴們送了牠一株四葉草當書籤。' },
-  { id: 'a_farm', icon: '🌾', name: '豐收達人', goal: 20, label: '累計採收次數', count: () => ST.farm?.harvests || 0, bonus: 3, review: true, story: '小熊從田裡收了二十次作物，把最後一束穗子留在井邊，提醒自己熟練的本領也需要每天照料。' },
-  { id: 'fish_leaf', img: 'fbd-leaf', name: '荷葉小釣手', goal: 5, label: '池塘圖鑑登錄魚種', count: () => Object.keys(ST.fish?.dex || {}).length, bonus: 3, auto: true, story: '橘點小魚躲在荷葉下，聽見你收竿的聲音，就探出頭來。' },
-  { id: 'fish_star', img: 'fbd-star', name: '星波捕手', goal: 10, label: '池塘圖鑑登錄魚種', count: () => Object.keys(ST.fish?.dex || {}).length, bonus: 4, auto: true, story: '水獺把池邊撿到的星形小石送給你，謝謝你把魚朋友送回家。' },
-  { id: 'fish_moon', img: 'fbd-moon', name: '月潭守望者', goal: 20, label: '池塘圖鑑登錄魚種', count: () => Object.keys(ST.fish?.dex || {}).length, bonus: 5, auto: true, story: '月光鯉魚游過水面的月影，替迷路的小魚照出回家的方向。' },
-  { id: 'fish_crown', img: 'fbd-crown', name: '金冠釣師', goal: 40, label: '池塘圖鑑登錄魚種', count: () => Object.keys(ST.fish?.dex || {}).length, bonus: 7, auto: true, story: '金鯉繞著池塘游了三圈，把皇冠的光借給每一位還在努力的釣手。' },
-  { id: 'fish_rainbow', img: 'fbd-rainbow', name: '虹彩釣聖', goal: 60, label: '池塘圖鑑登錄魚種', count: () => Object.keys(ST.fish?.dex || {}).length, bonus: 10, auto: true, story: '所有魚朋友都搬進圖鑑的那天，彩虹魚繞著瀑布游了一圈，為你留下一道小小的彩虹。' }
+  { id: 'a_first', icon: '🌱', name: '冒險新芽', goal: 1, label: '通過不同關卡', count: s => s.done, bonus: 3, tier: 0, story: '小兔把第一道解開的題目寫在種子袋上。下了一場雨，種子就冒出新芽，指向下一段小路。' },
+  { id: 'a_route', icon: '🧭', name: '森林嚮導', goal: 10, label: '通過不同關卡', count: s => s.done, bonus: 5, tier: 1, story: '小狐狸走過十條岔路，把沿途的地標畫成地圖。後來的新居民循著這張地圖，也找到了自己的第一站。' },
+  { id: 'a_stars', icon: '🌟', name: '拾星旅人', goal: 5, label: '拿到三星的關卡', count: s => s.three, bonus: 6, tier: 1, story: '夜晚，完成挑戰的星星會落在草葉上。小鹿撿起最亮的幾顆，做成了這枚會發光的徽章。' },
+  { id: 'a_self', icon: '🧠', name: '解題高手', goal: 100, label: '自己答對的題數', count: s => s.self, bonus: 4, review: true, tier: 2, story: '刺蝟老師把解過的題目摺成書籤。有一百張書籤的那天，牠發現回頭翻閱比往前趕路更有意思。' },
+  { id: 'a_attend', icon: '🍀', name: '森林常客', goal: 7, label: '累計簽到天數', count: () => ST.sign?.total || 0, bonus: 2, review: true, tier: 0, story: '水豚每天在手帳壓一片葉子。第七片葉子放進去時，夥伴們送了牠一株四葉草當書籤。' },
+  { id: 'a_farm', icon: '🌾', name: '豐收達人', goal: 20, label: '累計採收次數', count: () => ST.farm?.harvests || 0, bonus: 3, review: true, tier: 0, story: '小熊從田裡收了二十次作物，把最後一束穗子留在井邊，提醒自己熟練的本領也需要每天照料。' },
+  { id: 'fish_leaf', img: 'fbd-leaf', name: '荷葉小釣手', goal: 5, label: '池塘圖鑑登錄魚種', count: () => Object.keys(ST.fish?.dex || {}).length, bonus: 3, auto: true, tier: 0, story: '橘點小魚躲在荷葉下，聽見你收竿的聲音，就探出頭來。' },
+  { id: 'fish_star', img: 'fbd-star', name: '星波捕手', goal: 10, label: '池塘圖鑑登錄魚種', count: () => Object.keys(ST.fish?.dex || {}).length, bonus: 4, auto: true, tier: 1, story: '水獺把池邊撿到的星形小石送給你，謝謝你把魚朋友送回家。' },
+  { id: 'fish_moon', img: 'fbd-moon', name: '月潭守望者', goal: 20, label: '池塘圖鑑登錄魚種', count: () => Object.keys(ST.fish?.dex || {}).length, bonus: 5, auto: true, tier: 2, story: '月光鯉魚游過水面的月影，替迷路的小魚照出回家的方向。' },
+  { id: 'fish_crown', img: 'fbd-crown', name: '金冠釣師', goal: 40, label: '池塘圖鑑登錄魚種', count: () => Object.keys(ST.fish?.dex || {}).length, bonus: 7, auto: true, tier: 3, story: '金鯉繞著池塘游了三圈，把皇冠的光借給每一位還在努力的釣手。' },
+  { id: 'fish_rainbow', img: 'fbd-rainbow', name: '虹彩釣聖', goal: 60, label: '池塘圖鑑登錄魚種', count: () => Object.keys(ST.fish?.dex || {}).length, bonus: 10, auto: true, tier: 3, story: '所有魚朋友都搬進圖鑑的那天，彩虹魚繞著瀑布游了一圈，為你留下一道小小的彩虹。' }
 ];
+const BADGE_TIERS = ['普通', '稀有', '史詩', '傳說'];
 const fbStrip = (img, px = 56) => `<i class="fb-anim" style="width:${px}px;height:${px}px"><img src="assets/${img}.webp" alt=""></i>`;
 const badgeGlyph = (badge, px = 56) => badge.img ? fbStrip(badge.img, px) : badge.icon;
 function pinnableBadge(id) {
@@ -1017,11 +1018,14 @@ function openForestBadge(id, back = () => openBook('m')) {
   const name = (badge.icon || badge.img) ? badge.name : mName(badge);
   const bonus = badge.bonus || (2 + badge.r);
   const rule = (badge.icon || badge.img) ? `${badge.label}達 ${badge.goal}` : mHow(badge);
-  modal(`<header class="badge-detail-head"><h2>${name}</h2><span>${claimed ? '已收藏' : '尚未收藏'}${equipped ? ' · 已裝備' : ''}</span></header>
-    <div class="badge-detail-body"><div class="badge-detail-art">${badge.icon ? `<span>${badge.icon}</span>` : badge.img ? fbStrip(badge.img, 170) : mImg(badge, 170)}</div>
-    <div class="badge-detail-text"><h3>徽章能力</h3><p>裝備後，${badge.review ? '取得複習經驗時' : '首次通過一般關卡時'}額外獲得 <b>＋${bonus} XP</b>。一次可裝備一枚森林徽章。${badge.review ? '每日可取得複習經驗的次數照原規則。' : ''}</p>
-    <h3>徽章故事</h3><p>${badge.story || `「${name}」是這段旅程的記號。${MEDAL_STORIES[badge.s]}`}</p><h3>取得方式</h3><p>${rule}</p></div></div>
-    <div class="badge-detail-actions"><button class="btn sm" id="badgeDetailBack">← 返回</button>${claimed ? `<button class="btn sm main" id="badgeDetailEquip">${equipped ? '卸下徽章' : '裝備並展示'}</button>` : ''}</div>`, 'wide badge-detail');
+  const tier = Math.min(3, badge.tier ?? badge.r ?? 0);
+  modal(`<h2 class="bcard-name">${name}</h2><i class="btier t${tier}">${BADGE_TIERS[tier]}</i>
+    <div class="bcard-state">${claimed ? '已收藏' : '尚未收藏'}${equipped ? ' · 已裝備' : ''}</div>
+    <div class="bcard-art${claimed ? '' : ' lock'}">${badge.icon ? `<span>${badge.icon}</span>` : badge.img ? fbStrip(badge.img, 150) : mImg(badge, 150)}</div>
+    <p class="bcard-cap"><b>徽章能力</b>　裝備後，${badge.review ? '取得複習經驗時' : '首次通過一般關卡時'}額外獲得 <b>＋${bonus} XP</b>。一次可裝備一枚森林徽章。</p>
+    <p class="bcard-story">${badge.story || `「${name}」是這段旅程的記號。${MEDAL_STORIES[badge.s]}`}</p>
+    <div class="bcard-goal">🎯 ${rule}</div>
+    <div class="badge-detail-actions"><button class="btn sm" id="badgeDetailBack">← 返回</button>${claimed ? `<button class="btn sm main" id="badgeDetailEquip">${equipped ? '卸下徽章' : '裝備並展示'}</button>` : ''}</div>`, 'bcarddlg');
   $('#badgeDetailBack').onclick = back;
   if ($('#badgeDetailEquip')) $('#badgeDetailEquip').onclick = () => {
     if (toggleForestBadge(id, document.querySelector('.badge-detail-art'))) openForestBadge(id, back);
@@ -1323,8 +1327,14 @@ function itemSVG(p, i, g, sel, bad) {
   if (k === 'wall') { w = f.w * 0.75 * g.cw(0) * (p.s || 1); ax = p.x; ay = p.y + w * 0.5; }
   else { const [fw, fd] = foot(f, g), u = (p.c + fw / 2) / g.c, v = k === 'rug' ? (p.r + fd * 0.9) / g.r : (p.r + 0.82) / g.r; [ax, ay] = g.P(u, v);
     w = (k === 'rug' ? fw * 0.95 : Math.max(0.8, f.w * 1.12)) * g.cw(v) * (p.s || 1); }
-  const sc = w / 112, inner = p.f ? `<g transform="translate(120 0) scale(-1 1)">${f.draw()}</g>` : f.draw();
-  return `<g class="fi ${sel ? 'sel' : ''} ${bad ? 'bad' : ''}" data-k="${i}"><g transform="translate(${(ax - 60 * sc).toFixed(1)} ${(ay - 118 * sc).toFixed(1)}) scale(${sc.toFixed(3)})">${inner}</g></g>`;
+  const sc = w / 112, inner = p.f ? `<g transform="translate(120 0) scale(-1 1)">${f.draw(p)}</g>` : f.draw(p);
+  let fx = '';
+  if (f.act === 'aqua') {   /* 水族箱：放進的魚游在缸裡；星河水族箱還有池塘景色與夜色 */
+    if (p.id === 'startank' && p.bg) fx += `<image href="assets/pond-${p.bg}.webp" x="22" y="38" width="76" height="60" preserveAspectRatio="xMidYMid slice" clip-path="url(#fxclip-tank)"/>`;
+    if (p.fish) fx += `<image class="fxa-swim" href="assets/fp-${p.fish}.webp" x="30" y="${p.id === 'startank' ? 46 : 42}" width="60" height="46" preserveAspectRatio="xMidYMid meet"/>`;
+    if (p.id === 'startank' && p.night) fx += `<rect x="22" y="38" width="76" height="60" fill="#101c4a" opacity=".45" clip-path="url(#fxclip-tank)"/>`;
+  }
+  return `<g class="fi ${sel ? 'sel' : ''} ${bad ? 'bad' : ''} ${f.act ? 'act' : ''}" data-k="${i}"><g transform="translate(${(ax - 60 * sc).toFixed(1)} ${(ay - 118 * sc).toFixed(1)}) scale(${sc.toFixed(3)})">${inner}${fx}</g></g>`;
 }
 function cellPoly(g, c, r, fw = 1, fd = 1) { return [g.P(c / g.c, r / g.r), g.P((c + fw) / g.c, r / g.r), g.P((c + fw) / g.c, (r + fd) / g.r), g.P(c / g.c, (r + fd) / g.r)].map(a => a.map(n => n.toFixed(1)).join(',')).join(' '); }
 function drawRoom() {
@@ -1354,8 +1364,10 @@ function drawRoom() {
   s += `<g id="furn">${body}</g><rect x="250" y="6" width="300" height="34" rx="14" fill="#fff8ec" stroke="#8b6a4f" stroke-width="2.4" opacity=".93"/><text x="400" y="29" text-anchor="middle" font-size="17" font-weight="800" fill="#6b4a33">${(VIEW ? VIEW.n : ST.name) || '我'}的${g.R.name}</text>`;
   svg.innerHTML = s;
   if (deco) svg.querySelectorAll('.fi').forEach(el => el.addEventListener('pointerdown', hStartDrag));
+  else svg.querySelectorAll('.fi').forEach(el => el.addEventListener('pointerdown', e => { e.stopPropagation(); if (typeof furnTap === 'function') furnTap(+el.dataset.k); }));
   svg.querySelectorAll('.pet').forEach(el => el.addEventListener('pointerdown', e => { e.stopPropagation(); petTap(el.dataset.p, el); }));
   toolUpdate();
+  if (typeof roomFxApply === 'function') roomFxApply();
 }
 /* 兔兔寵物：使用者提供的 12 種姿勢 */
 const PB_IDLE = [0, 3, 5, 7, 10], PB_MOVE = [1, 2, 4, 6, 9, 11];
@@ -1413,7 +1425,7 @@ function toolUpdate() {
   const it = !VIEW && HMODE === 'deco' && HSEL >= 0 ? curList()[HSEL] : null;
   if (!it) {
     const undoBtn = !VIEW && HMODE === 'deco' && HUNDO.length ? `<button class="tb" id="hUndoBtn">↩️<span>還原</span></button>` : '';
-    t.innerHTML = VIEW ? '' : HMODE === 'deco' ? `<span class="hhint">👆 點一下背包家具自動擺進房間，拖曳可對齊格子；紅色代表撞到別的家具或擋住通道 👣</span>${undoBtn}` : '<span class="hhint">欣賞模式：家具不會被移動，點寵物可以摸摸牠 ❤️</span>';
+    t.innerHTML = VIEW ? '' : HMODE === 'deco' ? `<span class="hhint">👆 點一下背包家具自動擺進房間，拖曳可對齊格子；紅色代表撞到別的家具或擋住通道 👣</span>${undoBtn}` : '<span class="hhint">欣賞模式：點寵物摸摸牠、點家具有小驚喜（開燈、坐下、看收藏…）✨</span>';
     if ($('#hUndoBtn')) $('#hUndoBtn').onclick = hUndo;
     return;
   }
@@ -1435,10 +1447,11 @@ function invUpdate() {
   const used = placedAll(), inv = Object.keys(ST.owned).filter(k => FURN[k] && !used.includes(k));
   const cnt = c => inv.filter(k => FURN[k].cat === c).length;
   const list = inv.filter(k => FURN[k].cat === HCAT).sort((a, b) => (FURN[b].r || 0) - (FURN[a].r || 0));
-  box.innerHTML = `<div class="htabs"><b class="hbagt">🎒 家具背包<small class="hcount">這個房間已擺 ${curList().length} 件</small></b>${HCATS.map(([c, ic, n]) => `<button class="htab ${HCAT === c ? 'on' : ''}" data-c="${c}">${ic}<span>${n}</span><small>${cnt(c)}</small></button>`).join('')}<button class="htab hdanger" id="hClearAll" title="把這個房間的家具全部收回背包">🧹 全部收回</button></div>` +
-    (list.length ? `<div class="hgrid">${list.map(k => `<button class="hitem r${FURN[k].r || 0}" data-i="${k}"><svg viewBox="0 0 120 125">${FURN[k].draw()}</svg><span>${FURN[k].name}</span></button>`).join('')}</div>`
+  box.innerHTML = `<div class="htabs"><b class="hbagt">🎒 家具背包<small class="hcount">這個房間已擺 ${curList().length} 件</small></b>${HCATS.map(([c, ic, n]) => `<button class="htab ${HCAT === c ? 'on' : ''}" data-c="${c}">${ic}<span>${n}</span><small>${cnt(c)}</small></button>`).join('')}<button class="htab" id="hLayBtn" title="儲存／套用白天、夜晚佈置">🖼️ 佈置</button><button class="htab hdanger" id="hClearAll" title="把這個房間的家具全部收回背包">🧹 全部收回</button></div>` +
+    (list.length ? `<div class="hgrid">${list.map(k => `<button class="hitem r${FURN[k].r || 0}" data-i="${k}" title="${FURN[k].use || ''}"><svg viewBox="0 0 120 125">${FURN[k].draw()}</svg><span>${FURN[k].name}</span>${typeof furnTagChip === 'function' && FURN[k].tag !== 'deco' ? furnTagChip(FURN[k]) : ''}</button>`).join('')}</div>`
       : `<div class="dim hempty">這一類的家具都擺出來了，或還沒有。過關拿家具獎勵、或去家具店買吧！🍃</div>`);
   box.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { HCAT = b.dataset.c; sfx('tap'); invUpdate(); });
+  if ($('#hLayBtn')) $('#hLayBtn').onclick = () => { if (typeof hLayouts === 'function') hLayouts(); };
   $('#hClearAll').onclick = () => {
     if (!curList().length) return toast('這個房間本來就是空的');
     modal(`<h2>🧹 全部收回？</h2><p class="mnote">會把「${ROOMS[roomKey()].name}」裡的 ${curList().length} 件家具全部收回背包（可以反悔，按工具列的 ↩️ 還原）。</p><div class="row center"><button class="btn" id="hClearNo">取消</button><button class="btn main" id="hClearYes">全部收回</button></div>`);
@@ -2774,6 +2787,7 @@ function lbAccount(from) {
     <h3 class="lbh">② 在新的手機、平板或電腦：輸入登入碼</h3><p class="mnote">登入後會找回同一筆排行紀錄（經驗與名次），新裝置的空白存檔不會把原本的成績清成零。</p>
     <div class="row center"><input id="accIn" maxlength="9" placeholder="例如 K7QM-3XPA" style="font-size:20px;width:11em;text-align:center;letter-spacing:2px;text-transform:uppercase"><button class="btn main" id="accGo">🚪 登入</button></div>
     <div class="mnote" id="accMsg"></div><div class="row center"><button class="btn" id="accBack">⬅ ${from ? '回登入' : '回排行榜'}</button></div>`, 'wide');
+  if (from) $('#mx').style.display = 'none';
   $('#accBack').onclick = () => from ? lbLogin(1) : openLB();
   $('#accBind').onclick = async () => { $('#accMsg').textContent = '連線中…'; lbUid(); const j = await gasSend({ action: 'bind', u: ST.uid, k: ST.lbKey });
     if (j && j.ok && j.code) { ST.lbCode = j.code; save(); $('#accCode').innerHTML = `登入碼：<b>${j.code}</b>`; $('#accMsg').textContent = '✅ 已連到雲端帳號，存檔上傳中…'; sfx('ok'); if (typeof syTick === 'function') syTick('bind').then(r => { const m = $('#accMsg'); if (m) m.textContent = r === 'ok' || r === 'idle' ? '✅ 已連到雲端帳號，存檔也已上傳。' : '✅ 已連到雲端帳號（存檔會在連上網路後補傳）。'; }); }
@@ -2810,10 +2824,11 @@ async function lbIssueKey() {
 }
 function lbLogin(first) {
   const ps = PL.list.map(x => ({ id: x.id, st: lbStOf(x.id) })).filter(x => x.st.name && x.st.avatar);
-  modal(`<h2>${first ? '🌲 歡迎來到動物派對！' : '🏆 森林排行榜'}</h2><p class="mnote">${first ? '先登入你的遊戲帳號，學習紀錄才會跟著你走。新同學選「建立角色」，之後會拿到一把金鑰，換裝置也能找回存檔。' : '先登入遊戲帳號，就能參加排行、找到自己的名次！'}</p>
+  modal(`<h2>${first ? '🌲 歡迎來到動物派對！' : '🏆 森林排行榜'}</h2><p class="mnote">${first ? '請先登入，讓你的學習進度和收藏跟著你走。' : '先登入遊戲帳號，就能參加排行、找到自己的名次！'}</p>
     ${ps.length ? `<h3 class="lbh">👥 這台裝置的玩家</h3><div class="lbacc">${ps.map(x => `<button class="lbaccb ${x.id === PL.cur ? 'on' : ''}" data-acc="${x.id}">${lbAv(x.st.avatar)}<b>${lbEsc(x.st.name)}</b><small>Lv.${advLv(advXP(x.st))}</small></button>`).join('')}</div>` : ''}
     <div class="row center"><button class="btn main" id="lbNew">🌱 第一次玩？建立角色</button><button class="btn" id="lbPwIn">🔐 帳號密碼登入</button><button class="btn" id="lbCode">🔑 我有金鑰（找回存檔）</button></div>
     <div class="row center"><button class="btn sm" id="lbTch">🎓 老師專區</button></div>`, 'wide');
+  if (first) $('#mx').style.display = 'none'; // 未登入不能關掉登入畫面
   $('#lbPwIn').onclick = () => { sfx('tap'); syLoginForm(first); };
   $('#lbTch').onclick = () => { sfx('tap'); teacherZone(); };
   document.querySelectorAll('[data-acc]').forEach(b => b.onclick = () => { sfx('ok'); const id = b.dataset.acc; if (id !== PL.cur) switchPlayer(id); setTimeout(() => first ? welcomeGate() : openLB(), 200); });
@@ -3306,6 +3321,7 @@ function syLoginForm(from) {
     <div class="lgform"><label class="lgfld"><span>登入帳號</span><input id="slA" autocomplete="username" maxlength="20" placeholder="英文小寫或數字"></label>
       <label class="lgfld"><span>密碼</span><input id="slP" type="password" autocomplete="current-password" maxlength="40"></label></div>
     <div class="mnote center" id="slMsg"></div><div class="row center"><button class="btn main" id="slGo">🚪 登入</button><button class="btn" id="slBack">⬅ 返回</button></div><p class="mnote small center" style="margin:10px 0 0">忘記密碼請找老師重設。登入後會記住這台裝置，下次不用再輸入。</p>`);
+  if (from) $('#mx').style.display = 'none';
   $('#slBack').onclick = () => lbLogin(from);
   const go = async () => { const acc = ($('#slA').value || '').trim().toLowerCase(), pw = $('#slP').value; if (!acc || !pw) { $('#slMsg').textContent = '請輸入帳號和密碼。'; return; }
     $('#slMsg').textContent = '登入中…'; const j = await gasSend({ action: 'aclogin', acc, pw, dev: SY_DEV });

@@ -111,9 +111,11 @@ const FISH = [
 ];
 const FRW = [3, 6, 12, 25, 60], FRN = ['常見', '少見', '稀有', '史詩', '傳說'];
 const FISH_NEWGAIN = 10; // 新魚種見面禮（葉子幣主要靠每日任務）
-const FISH_COST = 2; // 每次拋竿花費
+const FISH_PRICE = [3, 7, 16, 16, 40]; // 放生觀察獎勵（依稀有度）：常見3・少見7・稀有16・特別40
+const fishPrice = r => FISH_PRICE[r] || 3;
 const FISH_TASKS = [
   { id: 'reel3', t: '成功收竿 3 次', goal: 3, ev: 'catch', gain: 15 },
+  { id: 'time3', t: '準時收竿 3 次', goal: 3, ev: 'timely', gain: 15 },
   { id: 'free2', t: '放生 2 條魚', goal: 2, ev: 'free', gain: 15 },
   { id: 'kind2', t: '釣起 2 種不同的魚', goal: 2, ev: 'kinds', gain: 15 },
 ];
@@ -143,7 +145,8 @@ function fishTaskTick(ev, spid) {
     tk.prog = Math.min(t.def.goal, tk.ids.length);
   } else if (t.def.ev === ev) tk.prog = Math.min(t.def.goal, tk.prog + 1);
   else return;
-  if (tk.prog >= t.def.goal) { tk.done = 1; ST.leaves += t.def.gain; save(); hud(); toast(`每日任務完成！+${t.def.gain} 🍃`); }
+  if (tk.prog >= t.def.goal) { tk.done = 1; ST.leaves += t.def.gain; save(); hud(); toast(`每日任務完成！+${t.def.gain} 🍃`);
+    const o = otterSt(); if (o.taskDay !== today()) { o.taskDay = today(); o.tix++; save(); setTimeout(() => toast('🎟️ 每日釣魚任務完成，獲得轉蛋券 1 張！'), 800); } }
   else save();
 }
 function fishPick() {
@@ -187,11 +190,15 @@ function fpSide() {
       <div class="fp-bar"><i style="width:${pct}%"></i></div>
       <small>${tk.done ? '已完成，明天換新任務！' : `進度 ${tk.prog}／${tk.def.goal}・完成領 ${tk.def.gain} 🍃`}</small></div>
     <button class="fp-card fp-dexbtn" id="fdex" type="button">${fishImg('basket', 'fp-basket')}<span><h3>池塘圖鑑</h3><b>${kinds}／${FISH.length} 種</b><small>累計釣到 ${f.total} 隻</small></span></button>
-    <button class="fp-card fp-prac ${f.practice ? 'on' : ''}" id="fprac" type="button" aria-pressed="${f.practice ? 'true' : 'false'}"><span><h3>練習模式 ${f.practice ? '開' : '關'}</h3><small>上鉤後不限時，照自己的速度收竿</small></span></button>`;
+    <button class="fp-card fp-otcard" id="fotter" type="button"><img class="fp-otimg" src="assets/gacham-a.webp" alt=""><span><h3>水獺扭蛋攤</h3><b>轉蛋券 ×${otterSt().tix}</b><small>本期主題：把池塘帶回家</small></span></button>
+    <button class="fp-card fp-prac ${f.practice ? 'on' : ''}" id="fprac" type="button" aria-pressed="${f.practice ? 'true' : 'false'}"><span><h3>練習模式 ${f.practice ? '開' : '關'}</h3><small>上鉤後不限時，照自己的速度收竿</small></span></button>
+    <button class="fp-card fp-how" id="fhow" type="button"><i>📖</i><span><h3>釣魚說明</h3><small>收竿時機・魚種機率</small></span></button>`;
 }
 function fpRefreshSide() {
   $('#fpside').innerHTML = fpSide();
   $('#fdex').onclick = () => { sfx('tap'); fpClear(); fishDex(); };
+  const fo = $('#fotter'); if (fo) fo.onclick = () => otterGacha();
+  const fh = $('#fhow'); if (fh) fh.onclick = () => { sfx('tap'); fishHow(); };
   $('#fprac').onclick = () => {
     sfx('tap'); const f = fishSt(); f.practice = f.practice ? 0 : 1; save();
     fpSay(f.practice ? '練習模式開啟：上鉤後照自己的速度收竿！' : '練習模式關閉，浮標沉下去要趕快收竿喔！'); fpRefreshSide();
@@ -236,8 +243,8 @@ function fpAmbSync() { /* 開關切換時同步：靜音 → 水聲與語音停�
 function fpAmbStop() { clearInterval(FP.ambChk); FP.ambChk = 0; if (FP.amb) FP.amb.pause(); try { speechSynthesis.cancel(); } catch (e) { } }
 function fpBtn() {
   const b = $('#fcast'); if (!b) return;
-  const s = FP.state;
-  b.textContent = s === 'idle' ? `拋竿 -${FISH_COST}🍃` : s === 'result' ? '放回池塘' : '收竿';
+  const s = FP.state, rod = fishImg('rod', 'fpb-rod');
+  b.innerHTML = s === 'idle' ? `${rod}拋竿` : s === 'result' ? `${fishImg('basket', 'fpb-rod')}放回池塘` : s === 'bite' ? `${rod}收竿！` : `${rod}收竿`;
   b.disabled = s === 'swim';
   b.classList.toggle('fp-reel', s === 'wait' || s === 'bite');
   if (s === 'idle') { const sc = $('#fpond'); if (sc) sc.classList.remove('fishing'); }
@@ -262,7 +269,7 @@ function fishOpen() {
           <div class="fp-bite" id="fbite" role="status" aria-live="assertive"></div>
         </div>
         <div class="row center fp-act"><button class="btn main" id="fcast" type="button">拋竿</button></div>
-        <p class="fishstat">今天釣了 <b id="fused">${f.used}</b> 次・累計 ${f.total} 隻・每竿 -${FISH_COST}🍃　<small class="dim">按空白鍵也可以拋竿、收竿</small></p>
+        <p class="fishstat">今天釣了 <b id="fused">${f.used}</b> 次・累計 ${f.total} 隻・拋竿免費　<small class="dim">放生魚可以賺葉子幣・按空白鍵也能拋竿收竿</small></p>
         <div class="fp-result" id="fq"></div>
       </div>
       <aside class="fp-side" id="fpside"></aside>
@@ -299,10 +306,8 @@ function fpAct() {
   if (s === 'idle') fishCast(); else if (s === 'wait' || s === 'bite') fishReel(); else if (s === 'result') fishFree();
 }
 function fishCast() {
-  if (ST.leaves < FISH_COST) { fpSay(`葉子幣不夠囉！拋一次竿要 ${FISH_COST} 🍃，去解題或做任務賺一點再來吧。`); toast(`拋竿需要 ${FISH_COST} 🍃`); sfx('bad'); return; }
-  ST.leaves -= FISH_COST; hud();
   const f = fishToday(), bob = $('#fbob'), fx = $('#ffx'), rod = $('#frod');
-  f.used++; save(); sfx('tap');
+  f.used++; f.casts = (f.casts || 0) + 1; save(); sfx('tap');
   FP.state = 'wait';
   $('#fq').innerHTML = ''; fpStatus('');
   if (rod) { rod.classList.remove('cast'); void rod.offsetWidth; rod.classList.add('cast'); }
@@ -326,14 +331,14 @@ function fishBite() {
   const bob = $('#fbob'); if (!bob || FP.state !== 'wait') return;
   FP.state = 'bite'; sfx('ok');
   bob.src = 'assets/fp-bob3.webp'; bob.className = 'fp-bob bite';
-  fpStatus('上鉤了！快收竿', 'hit'); fpSay('現在！快收竿！');
+  fpStatus('浮標沉了！快收竿', 'hit'); fpSay('浮標沉了！快收竿！');
   const box = $('#fpond');
   if (box) for (let i = 0; i < 5; i++) { const b = document.createElement('i'); b.className = 'fp-bub fbite-bub'; b.style.left = `${33 + i * 7}%`; b.style.bottom = '36%'; b.style.animationDelay = `${i * .14}s`; box.appendChild(b); setTimeout(() => b.remove(), 2600); }
   const win = fishSt().practice ? 0 : (fishSt().total < 3 ? 4000 : 2500); // 前三次放寬到 4 秒
   if (win) FP.t2 = setTimeout(() => {
     if (!bob.isConnected || FP.state !== 'bite') return;
     FP.state = 'idle'; bob.hidden = true; fpStatus('');
-    fpSay('魚游走啦，再試一次！'); sfx('bad'); fpBtn();
+    fpSay('下次看到浮標沉下去，就可以收竿囉！'); sfx('bad'); fpBtn();
   }, win);
 }
 function fishReel() {
@@ -342,10 +347,24 @@ function fishReel() {
     FP.state = 'idle'; $('#fbob').hidden = true; fpStatus('');
     fpSay('等浮標沉下去再拉喔'); sfx('bad'); fpBtn(); return;
   }
-  fishCatch();
+  if (FP.state !== 'bite') return;
+  const f = fishSt();
+  f.tcasts = (f.tcasts || 0) + 1; fishTaskTick('timely'); fpRefreshSide();
+  /* 教學第一次準時收竿必中；連脫兩次後下一次必中；其餘 85% */
+  if (f.total && !f.practice && (f.esc || 0) < 2 && Math.random() < .15) { f.esc = (f.esc || 0) + 1; save(); fishEscape(); return; }
+  f.esc = 0; save(); fishCatch();
+}
+function fishEscape() {
+  FP.state = 'wait'; fpStatus(''); sfx('bad');
+  const bob = $('#fbob'), spl = $('#fsplash');
+  if (spl) { spl.hidden = false; spl.className = 'fp-splash go'; setTimeout(() => { if (spl.isConnected) spl.hidden = true; }, 900); }
+  if (bob) { bob.src = 'assets/fp-bob1.webp'; bob.className = 'fp-bob float drop'; }
+  fpSay('你抓對時機了，魚剛好溜走啦！');
+  FP.t1 = setTimeout(fishBite, 2000 + Math.random() * 2500);
 }
 function fishCatch() {
   const f = fishSt(), sp = fishPick(), cm = Math.round(sp.lo + Math.random() * (sp.hi - sp.lo));
+  FP.sp = sp;
   const rec = f.dex[sp.id] || (f.dex[sp.id] = { n: 0, best: 0 });
   const isNew = !rec.n, isBest = cm > rec.best;
   rec.n++; rec.best = Math.max(rec.best, cm); f.total++;
@@ -361,10 +380,11 @@ function fishCatch() {
     <b>${sp.n}</b>
     <span class="fp-meta">${fpChip(sp.r)}${sp.visitor ? '<i class="rar fp-vis">特別訪客</i>' : ''}<i>📏 ${cm} cm</i><i>📍 ${fishArea(sp)}</i></span>
     ${isNew ? '<i class="fnew">新魚種！已記入圖鑑</i>' : isBest ? '<i class="fnew">🏆 最大紀錄！</i>' : ''}
-    <p class="fp-blurb">${sp.t}</p>${gain ? `<span class="fgain">+${gain} 🍃</span>` : ''}<button class="btn main fp-rel" id="frel" type="button">放回池塘</button></div>`;
+    <p class="fp-blurb">${sp.t}</p>${gain ? `<span class="fgain">+${gain} 🍃</span>` : ''}<button class="btn main fp-rel" id="frel" type="button">放回池塘 <i class="fpgain">+${fishPrice(sp.r)} 🍃</i></button></div>`;
   $('#frel').onclick = fpAct;
   fpSay(sp.visitor ? '哇！水面冒出銀色泡泡，是月光鯉魚來訪！' : '釣到啦！要不要把牠放回池塘呢？');
   fishTaskTick('catch', sp.id); fpRefreshSide(); fpBtn(); fishMile();
+  otterTick(isNew);
 }
 function fishMile() {
   const f = fishSt(), k = fishKinds(); f.mile = f.mile || {};
@@ -380,10 +400,34 @@ function fishMile() {
 function fishFree() {
   if (FP.state !== 'result') return;
   sfx('tap'); FP.state = 'swim';
+  const gain = FP.sp ? fishPrice(FP.sp.r) : 0; FP.sp = null;
+  if (gain) { ST.leaves += gain; save(); hud(); }
   const img = $('#fq .fp-fish'); if (img) { img.classList.remove('leap'); img.classList.add('dive'); }
   $('#fq').classList.add('fade');
   fishTaskTick('free'); fpRefreshSide();
-  setTimeout(() => { const q = $('#fq'); if (q) { q.innerHTML = ''; q.classList.remove('fade'); } if (FP.state === 'swim') FP.state = 'idle'; fpSay('小魚游回池塘了，謝謝你！再釣一條吧？'); fpBtn(); }, 820);
+  setTimeout(() => { const q = $('#fq'); if (q) { q.innerHTML = ''; q.classList.remove('fade'); } if (FP.state === 'swim') FP.state = 'idle'; fpSay(gain ? `小魚游回池塘了，謝謝你！觀察獎勵 +${gain} 🍃，再釣一條吧？` : '小魚游回池塘了，謝謝你！再釣一條吧？'); fpBtn(); }, 820);
+}
+function fishHow() {
+  const f = fishSt(), tc = f.tcasts || 0, rate = tc ? Math.round(f.total / tc * 100) : 0;
+  const tierN = ['常見', '少見', '稀有', '特別'], tierW = [65, 25, 9, 1];
+  const inTier = (r, t) => t === 0 ? r === 0 : t === 1 ? r === 1 : t === 2 ? (r === 2 || r === 3) : r === 4;
+  modal(`<h2>${fishImg('rod', 'fp-rodicon')}玩法說明</h2>
+    <h3 class="fph3">釣到魚的機率</h3>
+    <p class="otnote">浮標沉下去代表有魚咬餌。準時收竿大多能釣到魚，偶爾也會看到魚掙脫、游回水裡。</p>
+    <table class="otodds"><tr><th>收竿情況</th><th>釣到魚</th><th>沒釣到魚</th></tr>
+      <tr><td>教學第一次準時收竿</td><td class="otw">100%</td><td>0%</td></tr>
+      <tr><td>一般模式準時收竿</td><td class="otw">85%</td><td>15%</td></tr>
+      <tr><td>太早收竿或錯過時間</td><td class="otw">0%</td><td>100%</td></tr></table>
+    <p class="otnote"><b>避免連續落空</b>：如果連續兩次準時收竿，魚都掙脫了，下一次準時收竿就一定釣到。提前收竿或超時不累計到這個次數。</p>
+    <p class="otnote">一般模式有 <b>2.5 秒</b>可以收竿，前三次成功前延長至 <b>4 秒</b>。練習模式會讓提示一直亮著，等準備好再收竿，而且練習時魚不會掙脫。「準時收竿」任務中，魚掙脫的那次也算進度。</p>
+    <p class="otnote">咬餌時會顯示「浮標沉了！快收竿」。準時但魚掙脫時浮標會彈回水面，小水獺會說「你抓對時機了，魚剛好溜走啦！」太早或太晚則有對應的小提示。</p>
+    ${tc ? `<p class="othello">📊 你目前準時收竿 ${tc} 次・釣到 ${f.total} 隻・成功率 ${rate}%</p>` : ''}
+    <h3 class="fph3">成功後抽魚種</h3>
+    <table class="otodds"><tr><th>稀有度</th><th>機率</th><th>魚種範例</th></tr>
+      ${tierN.map((n, t) => `<tr><td><b>${n}</b></td><td class="otw">${tierW[t]}%</td><td class="otit">${FISH.filter(s => inTier(s.r, t)).slice(0, 3).map(s => `<div>${s.n}</div>`).join('')}</td></tr>`).join('')}</table>
+    <p class="otnote">教學第一次成功固定釣到<b>橘點小魚</b>。之後每次釣到魚，再依所在池塘抽選魚種，表中的機率是每個稀有度的總機率，<b>以成功釣到魚為前提</b>。同一座池塘中，同級的魚平分該級機率。釣到重複的魚也算成功，照樣可以放生並累計任務進度。</p>
+    <div class="row center"><button class="btn main" id="fhback">回釣魚池</button></div>`, 'fp-modal');
+  $('#fhback').onclick = fishOpen;
 }
 function fishDex() {
   const f = fishSt();
@@ -417,7 +461,7 @@ function gachaOpen() {
     <p class="center gstat">今天免費抽：${free ? '<b>還有 1 次！</b>' : '已用完'}・每抽 ${GACHA_COST} 🍃・目前 🍃 <b>${ST.leaves.toLocaleString()}</b>・已抽 ${g.pulls} 次</p>
     <div id="gout" class="gout"></div>
     <div class="row center"><button class="btn main" id="gpull" ${free || can ? '' : 'disabled'}>${free ? '🎁 免費抽一次！' : `🥚 抽一次（${GACHA_COST} 🍃）`}</button></div>
-    <p class="mnote small center">獎品：還沒擁有的家具、葉子幣、改名卡。稀有家具中獎率較低但抽得到！</p>`);
+    <p class="mnote small center">獎品：還沒擁有的家具、葉子幣、改名卡。稀有家具中獎率較低但抽得到！<br>家具會標示 <i class="ftag t-deco">裝飾</i> <i class="ftag t-act">可互動</i> <i class="ftag t-show">收藏展示</i> 和它的用途。</p>`);
   $('#gpull').onclick = gachaGo;
 }
 function gachaGo() {
@@ -433,7 +477,7 @@ function gachaGo() {
     if (!cap.isConnected) return;
     mach.classList.remove('spin'); cap.classList.add('open');
     const p = gachaPull(); let html = '', r = 0;
-    if (p.type === 'furn') { const f = FURN[p.k]; r = f.r || 0; ST.owned[p.k] = 1; html = `<div class="gprize r${r}"><svg viewBox="0 0 120 125">${f.draw()}</svg><b>${f.name}</b>${rchip(r)}<span>已放進小屋背包 🎒</span></div>`; }
+    if (p.type === 'furn') { const f = FURN[p.k]; r = f.r || 0; ST.owned[p.k] = 1; html = `<div class="gprize r${r}"><svg viewBox="0 0 120 125">${f.draw()}</svg><b>${f.name}</b>${rchip(r)}${furnTagChip(f)}${f.use ? `<small class="fuse">${f.use}</small>` : ''}<span>已放進小屋背包 🎒</span></div>`; }
     else if (p.type === 'leaves') { r = p.v >= 150 ? 3 : p.v >= 80 ? 1 : 0; ST.leaves += p.v; html = `<div class="gprize r${r}"><div class="femoji">🍃</div><b>葉子幣 ${p.v}</b>${rchip(r)}</div>`; }
     else { r = 4; ST.items = ST.items || {}; ST.items.rename = 1; html = `<div class="gprize r4"><div class="femoji">🎫</div><b>改名卡</b>${rchip(4)}<span>可以放一個新名字</span></div>`; }
     g.best = Math.max(g.best, r); save(); hud();
@@ -444,6 +488,414 @@ function gachaGo() {
     cap.className = 'gcap';
   }, 900);
 }
+
+/* ================= 🥚 水獺扭蛋攤（釣魚轉蛋券） ================= */
+const otterSt = () => ST.otter || (ST.otter = { tix: 0, shells: 0, taskDay: '', expTix: 0, miles: [], last: null, seen: 0 });
+/* 五級蛋殼：等級機率為總機率，同級兩件各占一半；重複換貝殼 1/2/4/8/15、兌換價 5/10/20/35/60 */
+const OT_TIERS = [
+  { n: '綠葉蛋', w: 60, shell: 1, cost: 5, items: ['lilyrug', 'shelldeco'] },
+  { n: '藍星蛋', w: 25, shell: 2, cost: 10, items: ['starlamp', 'framepond'] },
+  { n: '紫月蛋', w: 11, shell: 4, cost: 20, items: ['moonbox', 'maplewin'] },
+  { n: '金冠蛋', w: 3, shell: 8, cost: 35, items: ['koifount', 'fireflylamp'] },
+  { n: '彩虹蛋', w: 1, shell: 15, cost: 60, items: ['startank'] },
+];
+const OT_EGG = ['leaf', 'star', 'moon', 'crown', 'rainbow'];
+const otterTixWhy = n => toast(`🎟️ 獲得轉蛋券 ${n} 張！到釣魚池旁的水獺扭蛋攤轉一顆蛋吧`);
+/* 發券：首次登錄新魚（體驗券）＋圖鑑 5/10/20/40/60 種里程碑；每日任務券在 fishTaskTick 發 */
+function otterTick(isNew) {
+  const o = otterSt(); let got = 0;
+  if (isNew && !o.expTix) { o.expTix = 1; o.tix++; got++; }
+  for (const t of [5, 10, 20, 40, 60]) if (fishKinds() >= t && !o.miles.includes(t)) { o.miles.push(t); o.tix++; got++; }
+  if (got) { save(); setTimeout(() => otterTixWhy(got), 600); }
+}
+function otterPull() {
+  const tot = OT_TIERS.reduce((a, t) => a + t.w, 0); let x = Math.random() * tot, ti = 0;
+  for (let i = 0; i < OT_TIERS.length; i++) { x -= OT_TIERS[i].w; if (x <= 0) { ti = i; break; } }
+  const pool = OT_TIERS[ti].items;
+  return { k: pool[Math.floor(Math.random() * pool.length)], ti };
+}
+let OTRUN = 0;
+/* 玻璃球裡隨機排滿扭蛋（五級蛋混合，兩層堆疊） */
+function otDome() {
+  const eggs = [];
+  for (let i = 0; i < 18; i++) {
+    const t = OT_EGG[Math.floor(Math.random() * OT_EGG.length)];
+    const row = i / 6 | 0;                                            // 三層：後排小顆在上、前排大顆在下
+    const x = 24 + Math.random() * 50, y = 35 + row * 6.5 + Math.random() * 4.5 + (x - 48) * (x - 48) / 90;
+    const s = 15 + row * 2 + Math.random() * 4, r = (Math.random() * 24 - 12).toFixed(0);
+    eggs.push(`<img class="oteggi" src="assets/eggc-${t}.webp" style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%;width:${s.toFixed(1)}%;z-index:${row};transform:translate(-50%,-50%) rotate(${r}deg)" alt="">`);
+  }
+  return eggs.join('');
+}
+function otRefill() {  /* 抽完自動補充：重新隨機排滿，淡入 */
+  const d = document.querySelector('.oteggs'); if (!d) return;
+  d.innerHTML = otDome(); d.classList.remove('fill'); void d.offsetWidth; d.classList.add('fill');
+}
+function otterGacha() {
+  sfx('tap'); const o = otterSt();
+  modal(`<h2>🥚 水獺扭蛋攤</h2>
+    <p class="mnote center">小水獺：「用釣魚任務拿到的券轉一顆蛋，把池塘的紀念品帶回小屋吧！」</p>
+    <div class="otstage" id="otst">
+      <div class="oteggs fill">${otDome()}</div>
+      <img class="otmach" id="otmach" src="assets/gacham-a.webp" alt="">
+      <img class="ottray" src="assets/ot-tray.webp" alt="">
+      <div class="otegg" id="otegg" hidden></div>
+      <img class="otspark" id="otspark" src="assets/ot-spark.webp" alt="" hidden>
+    </div>
+    <div id="otres"></div>
+    <div class="otbar"><button class="btn main otgo" id="otgo" ${o.tix ? '' : 'disabled'}><img class="otico" src="assets/eggc-leaf.webp" alt=""> 轉一次・1 張券</button><button class="btn sm" id="otskip" hidden>跳過動畫</button></div>
+    <div class="otstat"><span class="otchip"><img src="assets/ot-tix.webp" alt=""> 轉蛋券 <b id="ottix">${o.tix}</b> 張</span><span class="otchip"><img src="assets/ot-shell.webp" alt=""> 貝殼 <b id="otshell">${o.shells}</b> 枚</span>${o.last ? `<span class="otchip otdim">上次抽到「${FURN[o.last.k] ? FURN[o.last.k].name : ''}」</span>` : ''}</div>
+    <div class="ottabs"><button class="htab on" data-ot="prize">🎁 本期獎品</button><button class="htab" data-ot="odds">📊 機率</button><button class="htab" data-ot="shell">🐚 貝殼兌換</button><button class="htab" data-ot="how">📖 玩法</button></div>
+    <div id="otinfo"></div>`);
+  otterInfo(o.seen ? 'prize' : 'how');
+  if (!o.seen) { o.seen = 1; save(); document.querySelector('[data-ot=how]').classList.add('on'); document.querySelector('[data-ot=prize]').classList.remove('on'); }
+  document.querySelectorAll('[data-ot]').forEach(b => b.onclick = () => { document.querySelectorAll('[data-ot]').forEach(x => x.classList.toggle('on', x === b)); otterInfo(b.dataset.ot); sfx('tap'); });
+  $('#otgo').onclick = otterGo;
+  if (typeof fpSay === 'function' && document.getElementById('fpsay')) fpSay('轉一顆蛋，把池塘的紀念品帶回小屋吧！');
+}
+function otterHowHTML() {
+  return `<div class="othow"><p class="othello">想把池塘裡的紀念品帶回小屋嗎？拿一張轉蛋券，到木碼頭旁找小水獺吧！</p>
+    ${[['1', '拿轉蛋券', '完成每日釣魚任務，或達成魚圖鑑的收藏里程碑，就能領到轉蛋券。'],
+      ['2', '轉一顆蛋', '按下「轉一次」，會用掉 1 張券。看著玻璃球裡的蛋滾一滾，最後一顆蛋會掉進木托盤。'],
+      ['3', '看看拿到什麼', '每顆蛋都有一件小屋裝飾。蛋殼有綠葉、藍星、紫月、金冠和彩虹五種，對應普通到神話五個等級。第一次拿到的裝飾會亮起金色 NEW。'],
+      ['4', '帶回小屋', '新裝飾會收進背包。你可以按「去小屋擺放」，也可以留到下次再布置。'],
+      ['5', '用貝殼換獎品', '如果轉到已經有的裝飾，系統會自動換成貝殼。存夠貝殼後，到「貝殼兌換」挑一件想要的裝飾。']]
+      .map(([n, t, d]) => `<div class="otstep"><i>${n}</i><div><b>${t}</b><p>${d}</p></div></div>`).join('')}
+    <p class="othello">想先看看裡面有什麼？按「本期獎品」就能預覽每件裝飾的樣子、用途和抽中機率。</p></div>`;
+}
+function otterInfo(tab) {
+  const o = otterSt(), box = $('#otinfo'); if (!box) return;
+  if (tab === 'how') box.innerHTML = otterHowHTML();
+  else if (tab === 'prize') box.innerHTML = OT_TIERS.map((t, i) => `<div class="otrow"><img class="otmini" src="assets/eggc-${OT_EGG[i]}.webp" alt=""><b>${t.n}</b>${rchip(i)}<span class="otitems">${t.items.map(k => FURN[k].name).join('、')}</span></div>`).join('');
+  else if (tab === 'odds') box.innerHTML = `<div class="othello">每用 1 張轉蛋券，就會抽出 1 件獎品。</div>
+    <table class="otodds"><tr><th>等級</th><th>總機率</th><th>獎品與單件機率</th></tr>
+    ${OT_TIERS.map((t, i) => `<tr><td><img class="otmini" src="assets/eggc-${OT_EGG[i]}.webp" alt="">${t.n}${rchip(i)}</td><td class="otw">${t.w}%</td>
+      <td class="otit">${t.items.map(k => `<div>${FURN[k].name}<b>${(t.w / t.items.length).toFixed(1).replace(/\.0$/, '')}%</b></div>`).join('')}</td></tr>`).join('')}
+    <tr class="ottot"><td>合計</td><td class="otw">100%</td><td></td></tr></table>
+    <p class="otnote">每次都依照同一張機率表抽獎，之前的結果不會改變下一次的機率。神話獎品的 1% 是每次轉蛋的機會，轉滿 100 次也不保證抽到。已收藏的物品仍有機會抽到，抽中時會自動換成貝殼。</p>`;
+  else box.innerHTML = `<div class="otrow dim">抽到已擁有的獎品會自動換成貝殼（普通1・稀有2・史詩4・傳說8・神話15 枚）。貝殼可以直接兌換本期獎品：</div>` +
+    OT_TIERS.map((t, i) => t.items.map(k => `<div class="otrow"><b>${FURN[k].name}</b>${rchip(i)}<span class="otitems">🐚 ${t.cost} 枚</span><button class="btn sm ${o.shells >= t.cost && !ST.owned[k] ? 'main' : ''}" data-buy="${k}" ${o.shells >= t.cost && !ST.owned[k] ? '' : 'disabled'}>${ST.owned[k] ? '已擁有' : '兌換'}</button></div>`).join('')).join('');
+  box.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => {
+    const k = b.dataset.buy, ti = OT_TIERS.findIndex(t => t.items.includes(k)), o2 = otterSt();
+    if (ST.owned[k] || o2.shells < OT_TIERS[ti].cost) return;
+    o2.shells -= OT_TIERS[ti].cost; ST.owned[k] = 1; save(); sfx('win'); hud();
+    toast(`🐚 用貝殼換到「${FURN[k].name}」！已放進小屋背包`); $('#otshell').textContent = o2.shells; otterInfo('shell');
+  });
+}
+/* 轉蛋：先決定獎品並立即存檔，再播動畫 */
+function otterGo() {
+  const o = otterSt(); if (!o.tix || OTRUN) return;
+  o.tix--; const { k, ti } = otterPull();
+  const dup = !!ST.owned[k], tier = OT_TIERS[ti];
+  if (dup) o.shells += tier.shell; else ST.owned[k] = 1;
+  o.last = { k, ti, dup, at: Date.now() }; save(); hud();
+  const run = ++OTRUN;
+  $('#otgo').disabled = true; const skip = $('#otskip'); skip.hidden = false;
+  const st = $('#otst'), mach = $('#otmach'), egg = $('#otegg'), res = $('#otres');
+  res.innerHTML = '';
+  const eggK = OT_EGG[ti];
+  egg.innerHTML = `<img class="ewhole" src="assets/eggc-${eggK}.webp" alt="">`;
+  egg.hidden = false; egg.className = 'otegg';
+  const sp0 = $('#otspark'); sp0.classList.remove('on'); sp0.hidden = true;
+  const eggOpen = () => { egg.innerHTML = `<img class="et" src="assets/egg-${eggK}-t.webp" alt=""><div class="otp"><svg viewBox="0 0 120 125">${FURN[k].draw()}</svg></div><img class="eb" src="assets/egg-${eggK}-b.webp" alt="">`; egg.classList.add('open'); };
+  const rm = document.documentElement.classList.contains('rm') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const done = () => { if (run !== OTRUN) return; otterShow(k, ti, dup); };
+  skip.onclick = () => { if (run !== OTRUN) return; OTRUN++; clearInterval(OT.iv); OT.ts.forEach(clearTimeout); st.classList.remove('crank'); mach.src = 'assets/gacham-a.webp'; egg.className = 'otegg go'; eggOpen(); otterShow(k, ti, dup); };
+  window.OT = window.OT || {}; OT.ts = [];
+  if (rm) { egg.classList.add('go'); eggOpen(); done(); return; }
+  /* 1. 轉握把：機身兩幀切換＋蛋在玻璃球裡滾動 */
+  st.classList.add('crank');
+  let flip = 0; OT.iv = setInterval(() => { flip ^= 1; mach.src = `assets/gacham-${flip ? 'b' : 'a'}.webp`; }, 160);
+  OT.ts.push(setTimeout(() => { if (run !== OTRUN) return; clearInterval(OT.iv); st.classList.remove('crank'); mach.src = 'assets/gacham-a.webp';
+    /* 2. 抽中的蛋從玻璃球往下掉進木托盤，輕彈停住 */
+    egg.classList.add('go'); sfx('tap');
+  }, 640));
+  /* 3. 打開蛋殼：輕晃→上蓋抬起、獎品升出 */
+  OT.ts.push(setTimeout(() => { if (run !== OTRUN) return; egg.classList.add('shake'); }, 1150));
+  OT.ts.push(setTimeout(() => { if (run !== OTRUN) return; egg.classList.remove('shake'); eggOpen();
+    /* 4. 星光＋結果卡 */
+    const sp = $('#otspark'); sp.hidden = false; sp.classList.add('on');
+    sfx(ti >= 3 ? 'win' : 'ok'); if (ti >= 3) { try { celebrate(true); } catch (e) { } }
+  }, 1750));
+  OT.ts.push(setTimeout(done, 2100));
+}
+function otterShow(k, ti, dup) {
+  const o = otterSt(), f = FURN[k], tier = OT_TIERS[ti], res = $('#otres'), skip = $('#otskip');
+  if (skip) skip.hidden = true;
+  res.innerHTML = `<div class="gprize r${ti} otcard">${!dup ? '<i class="fb-anim fp-new"><img src="assets/fnew.webp" alt="NEW"></i>' : ''}
+    <svg viewBox="0 0 120 125">${f.draw()}</svg><b>${f.name}</b>${rchip(ti)}${typeof furnTagChip === 'function' ? furnTagChip(f) : ''}
+    ${dup ? `<i class="otdup">已收藏，換成 ${tier.shell} 枚貝殼</i><span class="otshells">🐚 貝殼餘額 ${o.shells} 枚</span>` : `<small class="fuse">${f.use || ''}</small>`}
+    <div class="row center" style="margin-top:6px"><button class="btn sm" id="otbag">🎒 收進背包</button><button class="btn sm main" id="othouse">🏠 去小屋擺放</button></div></div>`;
+  $('#ottix').textContent = o.tix; $('#otshell').textContent = o.shells;
+  $('#otgo').disabled = !o.tix;
+  $('#otbag').onclick = () => { res.innerHTML = ''; sfx('ok'); toast(`「${f.name}」收進小屋背包了`); };
+  $('#othouse').onclick = () => { closeModal(); HMODE = 'deco'; goHouse(); toast(`背包裡找到「${f.name}」，拖進房間吧！`); };
+  const eg = $('#otegg'); eg.className = 'otegg go open';
+  otRefill();   /* 扭完自動補充：玻璃球重新排滿蛋 */
+  setTimeout(() => res.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 80);
+}
+
+/* ================= 🛋️ 家具互動與收藏展示 ================= */
+/* f.act：點家具觸發的互動（欣賞模式、參觀同學時有效）
+   f.tag：deco 裝飾 / act 可互動 / show 收藏展示（扭蛋與家具店獎品預覽）
+   f.use：一句話用途說明 */
+
+/* --- 新家具手繪圖（120×125，腳底基準線 ~118）--- */
+const FURN_DRAW = {
+  lilyrug: () => `<ellipse cx="60" cy="98" rx="50" ry="19" fill="#5fae57"/><ellipse cx="60" cy="95" rx="50" ry="19" fill="#8fd77f"/><path d="M60 95 L106 84 L104 96 Z" fill="#fdf6e3"/><g stroke="#5fae57" stroke-width="2" fill="none" opacity=".8"><path d="M60 95 L30 82"/><path d="M60 95 L24 95"/><path d="M60 95 L34 106"/></g><circle cx="42" cy="88" r="4.5" fill="#ffb7c9"/><circle cx="46" cy="84" r="4.5" fill="#ffc9d8"/><circle cx="38" cy="84" r="4.5" fill="#ffc9d8"/><circle cx="42" cy="80" r="4.5" fill="#ffdce8"/><circle cx="42" cy="84" r="2.4" fill="#ffe98c"/>`,
+  starlamp: () => `<circle cx="60" cy="38" r="34" fill="#9fd8ff" opacity=".25"/><rect x="57" y="42" width="6" height="62" rx="3" fill="#8a6a4f"/><path d="M60 12 L67 31 L87 32 L72 44 L78 63 L60 52 L42 63 L48 44 L33 32 L53 31 Z" fill="#7ec8ff" stroke="#4a90d9" stroke-width="3"/><path d="M60 20 L64 33 L78 34 L67 42 L71 55 L60 47 L49 55 L53 42 L42 34 L56 33 Z" fill="#eaf7ff"/><circle cx="60" cy="96" r="5" fill="#5aa8e0"/>`,
+  moonbox: () => `<mask id="fxmoonmask"><rect x="0" y="0" width="120" height="125" fill="#fff"/><circle cx="71" cy="33" r="22" fill="#000"/></mask><circle cx="60" cy="42" r="27" fill="#ffd97a" stroke="#e8b04a" stroke-width="2" mask="url(#fxmoonmask)"/><g transform="translate(50 44)"><path d="M0 0 Q9 -6 18 0 Q9 6 0 0 M18 0 L25 -5 L24 6 Z" fill="#ff9f5a"/><circle cx="4" cy="-1" r="1.2" fill="#5a3a1e"/></g><rect x="22" y="80" width="76" height="32" rx="8" fill="#8a5a3b" stroke="#6b4226" stroke-width="2.5"/><rect x="30" y="72" width="60" height="12" rx="6" fill="#a9714a" stroke="#6b4226" stroke-width="2"/><circle cx="60" cy="96" r="3.5" fill="#ffd97a"/>`,
+  koifount: () => `<ellipse cx="60" cy="106" rx="46" ry="15" fill="#8a96a8"/><path d="M14 106 A46 15 0 0 0 106 106 L106 95 A46 15 0 0 1 14 95 Z" fill="#6f7d92"/><ellipse cx="60" cy="95" rx="46" ry="15" fill="#9fb3cc"/><ellipse cx="60" cy="93" rx="38" ry="11" fill="#bfe0f5"/><path d="M60 86 q-3 -18 2 -30" stroke="#8fd0f0" stroke-width="4" fill="none" opacity=".85" stroke-linecap="round"/><path d="M60 86 q5 -13 12 -19" stroke="#8fd0f0" stroke-width="3" fill="none" opacity=".7" stroke-linecap="round"/><path d="M60 86 q-9 -11 -15 -15" stroke="#8fd0f0" stroke-width="3" fill="none" opacity=".7" stroke-linecap="round"/><g transform="translate(45 28)"><path d="M0 8 Q10 -2 24 4 Q31 6 31 6 Q31 6 24 10 Q10 16 0 8 M31 6 L39 0 L37 12 Z" fill="#ffb347" stroke="#e8932f" stroke-width="1.5"/><circle cx="7" cy="7" r="1.6" fill="#5a3a1e"/></g><circle cx="42" cy="84" r="2.5" fill="#fff" opacity=".85"/><circle cx="80" cy="82" r="2" fill="#fff" opacity=".85"/>`,
+  startank: () => `<defs><clipPath id="fxclip-tank"><rect x="22" y="38" width="76" height="60" rx="9"/></clipPath></defs><rect x="18" y="32" width="84" height="72" rx="10" fill="#0d1b3a" stroke="#5a7db8" stroke-width="3"/><rect x="22" y="38" width="76" height="60" rx="9" fill="#2a4a8a" opacity=".6" clip-path="url(#fxclip-tank)"/><g fill="#cfe6ff" clip-path="url(#fxclip-tank)"><circle cx="34" cy="48" r="1.6"/><circle cx="52" cy="43" r="1.3"/><circle cx="74" cy="50" r="1.6"/><circle cx="90" cy="44" r="1.2"/><circle cx="44" cy="64" r="1.2"/><circle cx="66" cy="70" r="1.4"/><circle cx="86" cy="76" r="1.2"/></g><path d="M34 78 Q44 70 56 76 Q62 79 62 79 Q62 79 56 83 Q44 89 34 78 M62 79 L70 73 L68 85 Z" fill="#7ec8ff" opacity=".9" clip-path="url(#fxclip-tank)"/><rect x="30" y="104" width="60" height="12" rx="4" fill="#8a5a3b" stroke="#6b4226" stroke-width="2"/>`,
+  mailbox: () => `<rect x="55" y="62" width="8" height="50" fill="#8a6a4f"/><rect x="34" y="36" width="56" height="34" rx="16" fill="#e86a5a" stroke="#b84a3f" stroke-width="2.5"/><rect x="34" y="50" width="56" height="8" fill="#b84a3f" opacity=".5"/><rect x="70" y="24" width="6" height="16" fill="#8a6a4f"/><path d="M76 24 L94 29 L76 35 Z" fill="#ffd97a" stroke="#d9a04a" stroke-width="1.5"/><rect x="48" y="44" width="16" height="12" rx="2" fill="#fff" opacity=".9"/><ellipse cx="60" cy="114" rx="18" ry="4" fill="#000" opacity=".12"/>`,
+  memoboard: () => `<rect x="24" y="30" width="72" height="58" rx="8" fill="#c8a26b" stroke="#8a6a4f" stroke-width="3"/><rect x="30" y="36" width="60" height="46" rx="4" fill="#fdf6e3"/><g stroke="#d8c3a0" stroke-width="1.6"><path d="M36 50 h20 M36 58 h26 M36 66 h16"/></g><rect x="64" y="44" width="20" height="16" rx="2" fill="#fff3c4" stroke="#e0c98a"/><path d="M66 50 h16 M66 56 h10" stroke="#c8a26b" stroke-width="1.6"/><circle cx="40" cy="43" r="2.6" fill="#e86a5a"/><circle cx="74" cy="76" r="2.6" fill="#7ec8ff"/>`,
+  camera: () => `<rect x="28" y="52" width="64" height="42" rx="10" fill="#4a5a6e" stroke="#2e3a4a" stroke-width="3"/><rect x="46" y="44" width="28" height="12" rx="4" fill="#2e3a4a"/><circle cx="60" cy="72" r="16" fill="#8fd0f0" stroke="#dfe9f2" stroke-width="5"/><circle cx="60" cy="72" r="8" fill="#2a4a6e"/><circle cx="64" cy="68" r="3.5" fill="#fff" opacity=".9"/><rect x="82" y="46" width="8" height="8" rx="2" fill="#ffd97a"/><circle cx="38" cy="60" r="3" fill="#e86a5a"/><path d="M48 94 L42 116 M72 94 L78 116" stroke="#8a6a4f" stroke-width="4" stroke-linecap="round"/>`,
+  fishrack: () => `<rect x="22" y="34" width="76" height="78" rx="6" fill="#a9714a" stroke="#6b4226" stroke-width="3"/><rect x="22" y="58" width="76" height="5" fill="#6b4226"/><rect x="22" y="82" width="76" height="5" fill="#6b4226"/><rect x="28" y="40" width="22" height="14" rx="7" fill="#bfe0f5"/><path d="M32 47 q6 -4 10 0 q-4 4 -10 0 M42 47 l5 -3 v6 Z" fill="#5aa8e0"/><rect x="60" y="40" width="30" height="14" rx="3" fill="#fff3c4"/><path d="M63 47 h20" stroke="#c8a26b" stroke-width="1.6"/><rect x="28" y="66" width="26" height="12" rx="6" fill="#ffd9d0"/><path d="M32 72 q6 -4 10 0 q-4 4 -10 0 M42 72 l5 -3 v6 Z" fill="#e88a6a"/><rect x="60" y="66" width="30" height="12" rx="3" fill="#d8ecff"/><path d="M63 72 h20" stroke="#8ab0d8" stroke-width="1.6"/><rect x="34" y="90" width="52" height="18" rx="4" fill="#fff" opacity=".3"/>`,
+  keepsake: () => `<rect x="26" y="38" width="68" height="74" rx="6" fill="#8a6a4f" stroke="#5f4a33" stroke-width="3"/><rect x="32" y="44" width="56" height="32" rx="3" fill="#fdf0d0"/><circle cx="47" cy="59" r="9" fill="#ffd97a" stroke="#d9a04a" stroke-width="2"/><path d="M47 53 l2 4 4.5 .5 -3.2 3 .8 4.5 -4.1 -2.2 -4.1 2.2 .8 -4.5 -3.2 -3 4.5 -.5 Z" fill="#e8932f"/><rect x="66" y="50" width="16" height="20" rx="2" fill="#bfe0f5"/><path d="M32 82 h56" stroke="#5f4a33" stroke-width="2"/><path d="M32 96 h56" stroke="#5f4a33" stroke-width="2"/><circle cx="60" cy="89" r="4" fill="#ffd97a"/><circle cx="60" cy="103" r="4" fill="#e86a5a"/>`,
+  acornbed: () => `<ellipse cx="60" cy="98" rx="40" ry="15" fill="#6b4a33"/><ellipse cx="60" cy="93" rx="40" ry="15" fill="#9a6b45"/><ellipse cx="60" cy="91" rx="29" ry="10" fill="#c8a26b"/><path d="M22 66 Q60 34 98 66 L98 78 Q60 56 22 78 Z" fill="#7a5433" stroke="#5f3f26" stroke-width="2"/><path d="M58 38 q4 -9 11 -7" stroke="#5f3f26" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="60" cy="95" rx="17" ry="5" fill="#e8c9a0"/>`,
+  berrybowl: () => `<ellipse cx="60" cy="102" rx="26" ry="7" fill="#000" opacity=".1"/><path d="M30 78 Q60 74 90 78 L86 98 Q60 106 34 98 Z" fill="#e0a45c" stroke="#b8803f" stroke-width="2.5"/><ellipse cx="60" cy="78" rx="30" ry="9" fill="#f7d9a8"/><g fill="#5a6fd8"><circle cx="48" cy="74" r="6"/><circle cx="62" cy="70" r="6"/><circle cx="74" cy="74" r="6"/></g><g fill="#8ea2ee"><circle cx="50" cy="72" r="2"/><circle cx="64" cy="68" r="2"/><circle cx="76" cy="72" r="2"/></g>`,
+  bubblerug: () => `<ellipse cx="60" cy="98" rx="52" ry="19" fill="#5aa8d8"/><ellipse cx="60" cy="95" rx="52" ry="19" fill="#a8dcf5"/><ellipse cx="60" cy="95" rx="38" ry="13" fill="#c9ecfb"/><g fill="#fff" opacity=".8"><circle cx="36" cy="90" r="4"/><circle cx="52" cy="98" r="3"/><circle cx="70" cy="89" r="3.5"/><circle cx="84" cy="97" r="2.6"/><circle cx="60" cy="92" r="2.2"/></g><g fill="#dff4ff" stroke="#9ed4f0" stroke-width="1"><circle cx="42" cy="94" r="1.6"/><circle cx="76" cy="93" r="1.8"/><circle cx="64" cy="99" r="1.4"/></g>`,
+  framepond: () => `<rect x="26" y="30" width="68" height="52" rx="6" fill="#8a5a3b" stroke="#6b4226" stroke-width="3"/><rect x="32" y="36" width="56" height="40" rx="3" fill="#bfe0f5"/><ellipse cx="60" cy="66" rx="24" ry="8" fill="#6fc4a8"/><path d="M48 62 q8 -8 16 -2 q-8 6 -16 2" fill="#8fd77f"/><circle cx="74" cy="60" r="3" fill="#ffb7c9"/><path d="M32 44 q10 -6 20 -2 M70 42 q8 -4 16 0" stroke="#fff" stroke-width="2" fill="none" opacity=".7"/><circle cx="42" cy="42" r="2.5" fill="#ffdce8"/><circle cx="80" cy="48" r="2.5" fill="#ffc9d8"/><rect x="26" y="30" width="68" height="8" rx="4" fill="#a9714a" opacity=".9"/>`,
+  maplewin: () => `<path d="M30 78 L30 44 Q60 22 90 44 L90 78 Z" fill="#8a5a3b" stroke="#6b4226" stroke-width="3"/><path d="M36 72 L36 46 Q60 30 84 46 L84 72 Z" fill="#ffd9a0"/><g fill="#e8853f"><path d="M48 44 l3 7 7 1 -5 5 1 7 -6 -3 -6 3 1 -7 -5 -5 7 -1 Z"/><path d="M68 54 l2 5 5 1 -4 4 1 5 -4 -2 -5 2 1 -5 -4 -4 5 -1 Z"/></g><circle cx="52" cy="66" r="8" fill="#f7b05c" opacity=".7"/><path d="M36 60 h48 M60 32 v40" stroke="#6b4226" stroke-width="2.5"/>`,
+  snowwin: () => `<rect x="28" y="34" width="64" height="46" rx="8" fill="#8a5a3b" stroke="#6b4226" stroke-width="3"/><rect x="34" y="40" width="52" height="34" rx="4" fill="#cfe4f5"/><path d="M34 68 q12 -10 22 -4 q14 -8 30 -2 v12 H34 Z" fill="#f5fbff"/><path d="M52 60 l-4 -10 h8 Z M52 54 l-6 -8 h12 Z" fill="#3f7a55"/><rect x="50" y="58" width="4" height="8" fill="#6b4a33"/><path d="M34 58 h52 M60 40 v34" stroke="#6b4226" stroke-width="2.5"/><g fill="#fff"><circle cx="46" cy="46" r="1.8"/><circle cx="72" cy="50" r="1.5"/><circle cx="66" cy="44" r="1.4"/></g>`,
+  fireflylamp: () => `<rect x="56" y="88" width="8" height="24" rx="3" fill="#8a6a4f"/><ellipse cx="60" cy="114" rx="16" ry="4" fill="#6b4a33"/><rect x="38" y="34" width="44" height="56" rx="14" fill="#2a4a3a" opacity=".9"/><rect x="38" y="34" width="44" height="56" rx="14" fill="#9fd8a8" opacity=".28"/><rect x="42" y="28" width="36" height="10" rx="5" fill="#8a6a4f"/><g fill="#f5ffb0" class="fxlampfly"><circle cx="50" cy="50" r="3"/><circle cx="66" cy="60" r="2.4"/><circle cx="56" cy="72" r="2.8"/><circle cx="70" cy="44" r="2"/></g><ellipse cx="60" cy="62" rx="16" ry="26" fill="#d8ffb0" opacity=".18"/>`,
+  shellchime: () => `<path d="M60 12 L60 26" stroke="#8a6a4f" stroke-width="3"/><circle cx="60" cy="30" r="6" fill="#ffd97a" stroke="#d9a04a" stroke-width="2"/><path d="M40 36 Q60 30 80 36" stroke="#8a6a4f" stroke-width="3" fill="none"/><g stroke="#c8b090" stroke-width="1.5"><path d="M42 38 L42 62"/><path d="M54 36 L54 66"/><path d="M66 36 L66 66"/><path d="M78 38 L78 62"/></g><path d="M36 62 Q42 54 48 62 Q46 70 42 70 Q38 70 36 62" fill="#ffd9d0" stroke="#e8a08a" stroke-width="1.5"/><path d="M48 66 Q54 58 60 66 Q58 74 54 74 Q50 74 48 66" fill="#d8ecff" stroke="#8ab0d8" stroke-width="1.5"/><path d="M60 66 Q66 58 72 66 Q70 74 66 74 Q62 74 60 66" fill="#fff3c4" stroke="#e0c98a" stroke-width="1.5"/><path d="M72 62 Q78 54 84 62 Q82 70 78 70 Q74 70 72 62" fill="#ffd9d0" stroke="#e8a08a" stroke-width="1.5"/>`,
+  bubbletank: () => `<ellipse cx="60" cy="108" rx="30" ry="7" fill="#8a5a3b" stroke="#6b4226" stroke-width="2.5"/><circle cx="60" cy="70" r="34" fill="#bfe0f5" stroke="#6fa8c8" stroke-width="3"/><circle cx="60" cy="70" r="28" fill="#dff2fb" opacity=".7"/><path d="M40 78 Q60 92 80 78 L80 84 Q60 98 40 84 Z" fill="#7ec8e8" opacity=".8"/><path d="M46 66 Q54 60 62 64 Q68 67 68 67 Q68 67 62 70 Q54 74 46 66 M68 67 L74 62 L72 72 Z" fill="#ff9f5a"/><circle cx="52" cy="64" r="1.4" fill="#5a3a1e"/><g fill="#fff" opacity=".85"><circle cx="72" cy="52" r="3"/><circle cx="78" cy="44" r="2.2"/><circle cx="68" cy="58" r="1.8"/><circle cx="44" cy="50" r="1.6"/></g><ellipse cx="50" cy="52" rx="10" ry="6" fill="#fff" opacity=".3"/>`,
+  badgerack: () => `<rect x="24" y="32" width="72" height="58" rx="8" fill="#a9714a" stroke="#6b4226" stroke-width="3"/><rect x="30" y="38" width="60" height="46" rx="4" fill="#fdf0d0"/><g><circle cx="45" cy="52" r="8" fill="#ffd97a" stroke="#d9a04a" stroke-width="2"/><path d="M45 46 l1.8 3.8 4 .5 -3 2.8 .8 4 -3.6 -2 -3.6 2 .8 -4 -3 -2.8 4 -.5 Z" fill="#e8932f"/><path d="M41 60 l-2 8 M49 60 l2 8" stroke="#e86a5a" stroke-width="2.5"/></g><g><circle cx="75" cy="52" r="8" fill="#bfe0f5" stroke="#6fa8c8" stroke-width="2"/><path d="M75 47 l2 4 4 .6 -3 3 .8 4.2 -3.8 -2 -3.8 2 .8 -4.2 -3 -3 4 -.6 Z" fill="#4a90d9"/><path d="M71 60 l-2 8 M79 60 l2 8" stroke="#5a6fd8" stroke-width="2.5"/></g><rect x="38" y="74" width="44" height="6" rx="3" fill="#e0c98a"/><rect x="30" y="88" width="60" height="10" rx="4" fill="#8a5a3b" opacity=".8"/>`,
+  flowerpot: (p) => { const c = ['#ff9fb8', '#ffd24a', '#7ec8ff', '#ff9a5a'][(p && p.v2) || 0]; return `<ellipse cx="60" cy="106" rx="24" ry="6" fill="#000" opacity=".1"/><path d="M38 76 L82 76 L76 106 L44 106 Z" fill="#c8704a" stroke="#a0522d" stroke-width="2.5"/><rect x="34" y="68" width="52" height="12" rx="6" fill="#e08a5f" stroke="#a0522d" stroke-width="2.5"/><path d="M60 68 Q58 48 52 38 M60 68 Q64 50 70 42" stroke="#3f7a55" stroke-width="3" fill="none"/><path d="M52 44 q-8 -2 -10 4 q8 4 10 -4" fill="#5fae57"/><path d="M68 48 q8 -4 10 2 q-8 5 -10 -2" fill="#5fae57"/><g transform="translate(52 34)"><circle cx="0" cy="-5" r="5" fill="${c}"/><circle cx="5" cy="0" r="5" fill="${c}"/><circle cx="0" cy="5" r="5" fill="${c}"/><circle cx="-5" cy="0" r="5" fill="${c}"/><circle r="3" fill="#fff3c4"/></g><g transform="translate(70 38)"><circle cx="0" cy="-4" r="4" fill="${c}"/><circle cx="4" cy="0" r="4" fill="${c}"/><circle cx="0" cy="4" r="4" fill="${c}"/><circle cx="-4" cy="0" r="4" fill="${c}"/><circle r="2.4" fill="#fff3c4"/></g>`; },
+  shroomchair: () => `<ellipse cx="60" cy="110" rx="26" ry="6" fill="#000" opacity=".1"/><rect x="48" y="72" width="24" height="38" rx="10" fill="#f5e8d0" stroke="#d8c3a0" stroke-width="2"/><path d="M28 74 Q60 30 92 74 Q60 62 28 74" fill="#e86a5a" stroke="#b84a3f" stroke-width="3"/><g fill="#fff"><circle cx="46" cy="60" r="5"/><circle cx="66" cy="50" r="6"/><circle cx="76" cy="64" r="4"/><circle cx="56" cy="68" r="3"/></g>`,
+  lilysofa: () => `<ellipse cx="60" cy="104" rx="50" ry="16" fill="#5fae57"/><ellipse cx="60" cy="100" rx="50" ry="16" fill="#8fd77f"/><path d="M60 100 L104 90 L102 101 Z" fill="#7ec86f"/><path d="M24 82 Q30 62 50 62 Q46 78 36 86 Z" fill="#5fae57"/><path d="M74 62 Q94 60 98 78 Q88 88 74 84 Z" fill="#5fae57"/><g fill="#ffb7c9"><circle cx="88" cy="66" r="4"/><circle cx="84" cy="62" r="3.4"/><circle cx="92" cy="61" r="3.4"/></g><circle cx="88" cy="64" r="2.2" fill="#ffe98c"/>`,
+  moonbed: () => `<ellipse cx="60" cy="104" rx="48" ry="12" fill="#000" opacity=".1"/><path d="M30 96 Q60 112 92 94 Q84 66 60 60 Q38 68 30 96" fill="#ffd97a" stroke="#e8b04a" stroke-width="3"/><path d="M40 92 Q60 104 82 90 Q76 74 60 70 Q46 76 40 92" fill="#fff3c4"/><g fill="#fff8e0"><circle cx="46" cy="82" r="6"/><circle cx="72" cy="84" r="5"/></g><path d="M24 66 Q18 56 26 48 Q22 60 32 62 Q28 66 24 66" fill="#ffe9a0"/><g fill="#fff"><circle cx="34" cy="52" r="1.8"/><circle cx="42" cy="46" r="1.4"/><circle cx="28" cy="58" r="1.3"/></g>`,
+  stage: () => `<rect x="18" y="92" width="84" height="18" rx="4" fill="#8a5a3b" stroke="#6b4226" stroke-width="3"/><rect x="18" y="92" width="84" height="6" fill="#a9714a"/><path d="M14 20 Q60 12 106 20 L106 34 Q60 26 14 34 Z" fill="#b84a5f" stroke="#8a3040" stroke-width="2.5"/><path d="M14 34 Q22 60 16 92 L30 92 Q24 58 30 32 Z" fill="#c85a6e" stroke="#8a3040" stroke-width="2.5"/><path d="M106 34 Q98 60 104 92 L90 92 Q96 58 90 32 Z" fill="#c85a6e" stroke="#8a3040" stroke-width="2.5"/><rect x="34" y="40" width="52" height="52" rx="4" fill="#fdf0d0"/><g fill="#ffd97a"><circle cx="40" cy="30" r="2.6"/><circle cx="52" cy="27" r="2.6"/><circle cx="64" cy="27" r="2.6"/><circle cx="76" cy="27" r="2.6"/><circle cx="86" cy="30" r="2.6"/></g><ellipse cx="60" cy="92" rx="24" ry="5" fill="#fff3c4" opacity=".6"/>`,
+  partywall: () => `<path d="M14 22 Q60 42 106 22" stroke="#8a6a4f" stroke-width="2.5" fill="none"/><g><path d="M22 26 L30 44 L36 29 Z" fill="#e86a5a"/><path d="M40 32 L47 50 L54 34 Z" fill="#ffd97a"/><path d="M58 35 L64 52 L72 34 Z" fill="#7ec8e8"/><path d="M76 32 L82 49 L90 28 Z" fill="#8fd77f"/><path d="M94 26 L100 41 L106 24 Z" fill="#ffb7c9"/></g><g fill="#fff" opacity=".9"><circle cx="30" cy="60" r="1.8"/><circle cx="55" cy="68" r="1.5"/><circle cx="80" cy="58" r="1.8"/><circle cx="44" cy="74" r="1.4"/><circle cx="70" cy="76" r="1.6"/></g>`,
+  woodfloor: () => `<ellipse cx="60" cy="98" rx="54" ry="18" fill="#a9714a"/><ellipse cx="60" cy="95" rx="54" ry="18" fill="#c89568"/><g stroke="#a9714a" stroke-width="2"><path d="M14 88 Q60 80 106 88"/><path d="M10 95 Q60 87 110 95"/><path d="M14 102 Q60 94 106 102"/></g><g fill="#8a5a3b" opacity=".5"><ellipse cx="38" cy="92" rx="3" ry="1.6"/><ellipse cx="72" cy="98" rx="3" ry="1.6"/><ellipse cx="54" cy="88" rx="2.4" ry="1.3"/></g>`,
+  shelldeco: () => `<ellipse cx="60" cy="104" rx="30" ry="7" fill="#000" opacity=".1"/><path d="M60 44 Q86 52 92 82 Q88 100 60 102 Q32 100 28 82 Q34 52 60 44" fill="#ffd9d0" stroke="#e8a08a" stroke-width="2.5"/><path d="M60 44 L60 100 M47 49 L44 97 M73 49 L76 97 M38 60 L34 88 M82 60 L86 88" stroke="#e8a08a" stroke-width="2" fill="none"/><path d="M28 82 Q60 96 92 82 L90 92 Q60 106 30 92 Z" fill="#f7d9a8"/><circle cx="60" cy="88" r="5" fill="#fff"/><circle cx="60" cy="88" r="5" fill="none" stroke="#e0c98a" stroke-width="1.5"/>`,
+};
+/* 使用者提供的家具圖（切片 webp）：底部對齊 y=118 基準線 */
+const FURN_IMG = (k, style = '') => `<image href="assets/fui-${k}.webp" x="0" y="-7" width="120" height="125" preserveAspectRatio="xMidYMax meet"${style ? ` style="${style}"` : ''}/>`;
+/* 扭蛋五級代表獎品＋生活用品＋收藏展示＋寵物用品 */
+Object.assign(FURN, {
+  lilyrug: { name: '荷葉地毯', cat: 'R', r: 0, w: 1.6, price: 120, act: 'rug', use: '鋪在地板上改變配色；寵物踩過會冒幾顆泡泡', draw: FURN_DRAW.lilyrug },
+  starlamp: { name: '藍星魚壁燈', cat: 'L', r: 1, w: 0.8, wall: true, price: 200, act: 'lamp', use: '點一下亮起星光，可以當夜燈', draw: FURN_DRAW.starlamp },
+  moonbox: { name: '月光鯉魚音樂盒', cat: 'S', r: 2, w: 0.9, price: 300, act: 'music', use: '點一下播放短旋律，月牙跟著亮起來', draw: () => FURN_IMG('moonbox') },
+  koifount: { name: '金鯉噴泉', cat: 'S', r: 3, w: 1.4, price: 600, act: 'fountain', use: '點一下，金鯉躍出水面再落回噴泉', draw: () => FURN_IMG('koifount') },
+  startank: { name: '星河水族箱', cat: 'S', r: 4, w: 1.5, price: 900, act: 'aqua', use: '展示已登錄的魚，還能換池塘景色和白天夜晚', draw: () => FURN_IMG('startank') },
+  mailbox: { name: '小屋信箱', cat: 'S', r: 0, w: 0.7, price: 150, act: 'mail', use: '打開「派對消息」，看看有沒有新公告', draw: () => FURN_IMG('mailbox') },
+  memoboard: { name: '森林記事板', cat: 'B', r: 0, w: 1.0, wall: true, price: 180, act: 'board', use: '查看今日任務與完成進度', draw: () => FURN_IMG('memoboard') },
+  camera: { name: '森林相機', cat: 'S', r: 1, w: 0.8, price: 220, act: 'photo', use: '選站位和背景，拍一張小屋合照', draw: () => FURN_IMG('camera') },
+  fishrack: { name: '魚圖鑑架', cat: 'C', r: 1, w: 1.0, price: 280, act: 'show', show: 'fish', use: '點一下翻看釣魚圖鑑', draw: () => FURN_IMG('fishrack') },
+  keepsake: { name: '紀念品櫃', cat: 'C', r: 1, w: 1.0, price: 280, act: 'show', show: 'badge', use: '點一下翻看徽章收藏冊', draw: () => FURN_IMG('keepsake') },
+  acornbed: { name: '橡果窩', cat: 'T', r: 0, w: 0.9, price: 130, act: 'seat', use: '寵物可以窩在裡面休息', draw: () => FURN_IMG('acornbed') },
+  berrybowl: { name: '藍莓小碗', cat: 'T', r: 0, w: 0.6, price: 120, act: 'petfood', use: '點一下，寵物跑來吃點心', draw: () => FURN_IMG('berrybowl') },
+  bubblerug: { name: '泡泡地毯', cat: 'R', r: 0, w: 1.7, price: 140, act: 'rug', use: '踩上去點一下，會冒出幾顆泡泡', draw: FURN_DRAW.bubblerug },
+  woodfloor: { name: '森林木地板', cat: 'R', r: 0, w: 1.9, price: 150, use: '鋪在地板上，改變房間風格', draw: FURN_DRAW.woodfloor },
+  framepond: { name: '櫻花池相框', cat: 'B', r: 1, w: 1.0, wall: true, price: 200, act: 'frame', use: '點一下放大看池塘，還能換一幅畫', draw: FURN_DRAW.framepond },
+  maplewin: { name: '秋楓窗', cat: 'B', r: 1, w: 1.0, wall: true, price: 220, act: 'win', win: 'leaf', use: '點一下，窗外飄起楓葉', draw: FURN_DRAW.maplewin },
+  snowwin: { name: '雪松窗', cat: 'B', r: 1, w: 1.0, wall: true, price: 220, act: 'win', win: 'snow', use: '點一下，窗外飄起雪花', draw: FURN_DRAW.snowwin },
+  fireflylamp: { name: '螢火蟲水景燈', cat: 'L', r: 1, w: 0.8, price: 240, act: 'lamp', use: '點一下開關燈，房間跟著變亮變暗', draw: FURN_DRAW.fireflylamp },
+  shellchime: { name: '貝殼風鈴', cat: 'B', r: 1, w: 0.9, wall: true, price: 200, act: 'music', use: '點一下播放短旋律，風鈴輕輕搖', draw: () => FURN_IMG('shellchime') },
+  bubbletank: { name: '泡泡水族箱', cat: 'S', r: 2, w: 1.0, price: 320, act: 'aqua', use: '放進已登錄的魚，在小屋裡游泳', draw: () => FURN_IMG('bubbletank') },
+  badgerack: { name: '徽章架', cat: 'C', r: 1, w: 1.0, price: 260, act: 'show', show: 'badge', use: '點一下翻看徽章收藏冊', draw: () => FURN_IMG('badgerack') },
+  flowerpot: { name: '花盆', cat: 'T', r: 0, w: 0.7, price: 110, act: 'plant', use: '點一下幫花換顏色', draw: p => FURN_IMG('flowerpot', p && p.v2 ? `filter:hue-rotate(${[0, 85, 190, 25][p.v2]}deg)` : '') },
+  shroomchair: { name: '蘑菇椅', cat: 'F', r: 0, w: 0.8, price: 160, act: 'seat', use: '點一下，寵物會跑來坐坐休息', draw: FURN_DRAW.shroomchair },
+  lilysofa: { name: '荷葉沙發', cat: 'F', r: 1, w: 1.5, price: 260, act: 'seat', use: '點一下，寵物會跑來坐坐休息', draw: () => FURN_IMG('lilysofa') },
+  moonbed: { name: '月牙床', cat: 'F', r: 2, w: 1.6, price: 380, act: 'seat', use: '點一下，寵物會跑來打盹', draw: () => FURN_IMG('moonbed') },
+  stage: { name: '小舞台', cat: 'S', r: 2, w: 1.6, price: 340, act: 'photo', use: '選站位和背景，拍一張小屋合照', draw: () => FURN_IMG('stage') },
+  partywall: { name: '派對布幕', cat: 'B', r: 0, w: 1.2, wall: true, price: 160, act: 'photo', use: '選站位和背景，拍一張小屋合照', draw: () => FURN_IMG('partywall') },
+  shelldeco: { name: '小貝殼擺件', cat: 'S', r: 0, w: 0.6, price: 90, use: '擺在桌面或地板，紀念今天的池塘', draw: FURN_DRAW.shelldeco },
+});
+/* 舊家具依分類自動配上互動與用途 */
+Object.entries(FURN).forEach(([k, f]) => {
+  if (!f.act) {
+    if (f.cat === 'L') f.act = 'lamp';
+    else if (f.cat === 'B' && /窗/.test(f.name)) f.act = 'win';
+    else if (f.cat === 'F' && /椅|沙發|床|凳|搖/.test(f.name)) f.act = 'seat';
+    else if (/水族|魚缸/.test(f.name)) f.act = 'aqua';
+    else if (f.cat === 'C') f.act = 'show';
+    else if (f.cat === 'T') f.act = 'petitem';
+  }
+  if (f.act === 'win' && !f.win) f.win = /雪/.test(f.name) ? 'snow' : /楓|山景|秋/.test(f.name) ? 'leaf' : 'petal';
+  if (!f.use) f.use = { lamp: '點一下開關燈，房間跟著變亮變暗', win: '點一下，窗外會飄起花瓣', seat: '點一下，寵物會跑來坐坐休息', aqua: '打開水族箱，看看已登錄的魚', show: '點一下翻看收藏', petitem: '點一下，寵物會跑來玩' }[f.act] || '擺在小屋裡做裝飾';
+  if (!f.tag) f.tag = f.act === 'show' || f.act === 'aqua' ? 'show' : f.act ? 'act' : 'deco';
+});
+const FTAGS = { deco: '裝飾', act: '可互動', show: '收藏展示' };
+const furnTagChip = f => `<i class="ftag t-${f.tag || 'deco'}">${FTAGS[f.tag || 'deco']}</i>`;
+const POND_BGS = [['lotus', '荷花'], ['dock', '木棧'], ['sakura', '櫻花'], ['moss', '苔蘚'], ['maple', '楓葉'], ['rainbow', '彩虹'], ['bamboo', '竹林'], ['night', '月夜'], ['snow', '雪景'], ['cave', '奇幻祕池']];
+
+/* --- 房間特效層 --- */
+const HFX = { room: '', lamp: 0, win: '', pond: 0 };
+const hfxEl = () => { const box = document.querySelector('.hroombox'); if (!box) return null; let e = box.querySelector('#hfx'); if (!e) { e = document.createElement('div'); e.id = 'hfx'; box.appendChild(e); } return e; };
+const itemAnchor = (p, g) => { const f = FURN[p.id], k = kindOf(f); if (k === 'wall') { const w = f.w * 0.75 * g.cw(0) * (p.s || 1); return [p.x, p.y + w * 0.5]; } const [fw, fd] = foot(f, g), u = (p.c + fw / 2) / g.c, v = k === 'rug' ? (p.r + fd * 0.9) / g.r : (p.r + 0.82) / g.r; return g.P(u, v); };
+const fxSpot = (x, y) => { const svg = document.getElementById('room'); if (!svg) return [0, 0]; const r = svg.getBoundingClientRect(), g = RG(roomKey()), s = Math.min(r.width / 800, r.height / g.H); return [(r.width - 800 * s) / 2 + x * s, (r.height - g.H * s) / 2 + y * s]; };
+function fxBurst(x, y, chars, cls, n = 5) {
+  const h = hfxEl(); if (!h) return; const [px, py] = fxSpot(x, y);
+  for (let i = 0; i < n; i++) { const d = document.createElement('span'); d.className = 'fxpop ' + cls; d.textContent = chars[i % chars.length]; d.style.left = (px - 12 + (Math.random() * 56 - 28)) + 'px'; d.style.top = (py - 10) + 'px'; d.style.setProperty('--dx', (Math.random() * 60 - 30).toFixed(0) + 'px'); d.style.setProperty('--dd', (Math.random() * 0.5).toFixed(2) + 's'); h.appendChild(d); setTimeout(() => d.remove(), 2000); }
+}
+function furnTap(i) {
+  const list = curList(), p = list[i], f = p && FURN[p.id];
+  if (!f || !f.act) return;
+  sfx('tap');
+  const g = RG(roomKey()), [ax, ay] = itemAnchor(p, g);
+  const fn = { lamp: furnLamp, win: furnWin, seat: furnSeat, petitem: furnPetItem, petfood: furnPetItem, music: furnMusic, rug: furnRug, aqua: furnAqua, show: furnShow, mail: furnMail, board: furnBoard, photo: furnPhoto, fountain: furnFountain, frame: furnFrame, plant: furnPlant }[f.act];
+  if (fn) fn(p, i, f, g, ax, ay);
+}
+/* 燈具：關→暖光→夜燈→關 */
+function furnLamp() { HFX.lamp = (HFX.lamp + 1) % 3; lampApply(); toast(['燈關掉了', '亮起暖暖的燈光 ✨', '換成柔和的夜燈 🌙'][HFX.lamp]); }
+function lampApply() {
+  const svg = document.getElementById('room'); if (!svg) return;
+  const old = svg.querySelector('#fxglow'); if (old) old.remove();
+  if (!HFX.lamp) return;
+  const g = RG(roomKey()), warm = HFX.lamp === 1;
+  const grad = warm ? '<radialGradient id="fxgg" cx="50%" cy="45%" r="75%"><stop offset="0%" stop-color="#ffe9a8" stop-opacity=".4"/><stop offset="60%" stop-color="#ffca6a" stop-opacity=".15"/><stop offset="100%" stop-color="#5a3a1e" stop-opacity=".3"/></radialGradient>'
+    : '<radialGradient id="fxgg" cx="50%" cy="42%" r="80%"><stop offset="0%" stop-color="#26346e" stop-opacity=".32"/><stop offset="55%" stop-color="#1b2350" stop-opacity=".45"/><stop offset="100%" stop-color="#0d1230" stop-opacity=".62"/></radialGradient>';
+  const el = document.createElementNS('http://www.w3.org/2000/svg', 'g'); el.id = 'fxglow';
+  el.innerHTML = `<defs>${grad}</defs><rect width="800" height="${g.H.toFixed(1)}" fill="url(#fxgg)" style="pointer-events:none"/>` + (warm ? '' : [...Array(8)].map(() => `<circle class="fxfirefly" cx="${(60 + Math.random() * 680).toFixed(0)}" cy="${(30 + Math.random() * g.H * 0.8).toFixed(0)}" r="2.5" fill="#d8f6a0" opacity=".85"/>`).join(''));
+  svg.appendChild(el);
+}
+/* 窗外飄花/楓葉/雪 */
+function furnWin(p, i, f) { HFX.win = HFX.win === f.win ? '' : (f.win || 'petal'); winApply(); toast(HFX.win ? '窗外飄起了' + { petal: '櫻花花瓣 🌸', leaf: '楓葉 🍁', snow: '雪花 ❄️' }[HFX.win] : '窗外恢復平靜了'); }
+function winApply() {
+  const h = hfxEl(); if (!h) return;
+  h.querySelectorAll('.fxwin').forEach(e => e.remove());
+  if (!HFX.win) return;
+  const d = document.createElement('div'); d.className = 'fxwin ' + HFX.win;
+  d.innerHTML = [...Array(14)].map(() => `<span style="--x:${(4 + Math.random() * 92).toFixed(0)}%;--dd:${(Math.random() * 4).toFixed(1)}s;--tt:${(4 + Math.random() * 3).toFixed(1)}s">${{ petal: '🌸', leaf: '🍁', snow: '❄️' }[HFX.win]}</span>`).join('');
+  h.appendChild(d);
+}
+/* 寵物坐上去 / 來吃點心 / 來玩 */
+function furnSeat(p, i, f, g, ax, ay) {
+  if (p.sit) { const k = p.sit, el = document.querySelector(`.pet[data-p="${k}"] .petb`); if (el) el.classList.remove('rest', 'play'); p.sit = null; save(); toast(`${PETS[k] || '寵物'}站起來了`); return; }
+  const ks = petsHere(); if (!ks.length) return toast('還沒有寵物入住，先去領養一隻吧！');
+  const k = ks.find(x => !curList().some(q => q.sit === x)) || ks[0];
+  const [u, v] = g.inv(ax, ay + 4);
+  PETPOS[k] = { u: Math.max(.08, Math.min(.92, u)), v: Math.max(.25, Math.min(.95, v)) };
+  const el = document.querySelector(`.pet[data-p="${k}"]`);
+  if (el) { const [x, y] = g.P(PETPOS[k].u, PETPOS[k].v); el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; }
+  p.sit = k; save();
+  setTimeout(() => { const b = document.querySelector(`.pet[data-p="${k}"] .petb`); if (b && p.sit === k) b.classList.add('rest'); }, 1650);
+  toast(`${PETS[k] || '寵物'}跑去${f.name}上休息 💤`);
+}
+function furnPetItem(p, i, f, g, ax, ay) {
+  const ks = petsHere(); if (!ks.length) return toast('還沒有寵物入住，先去領養一隻吧！');
+  const k = ks[Math.floor(Math.random() * ks.length)], [u, v] = g.inv(ax, ay + 4);
+  PETPOS[k] = { u: Math.max(.08, Math.min(.92, u)), v: Math.max(.25, Math.min(.95, v)) };
+  const el = document.querySelector(`.pet[data-p="${k}"]`);
+  if (el) { const [x, y] = g.P(PETPOS[k].u, PETPOS[k].v); el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; }
+  setTimeout(() => { const b = document.querySelector(`.pet[data-p="${k}"] .petb`); if (b) b.classList.add('play'); }, 1500);
+  fxBurst(ax, ay - 14, f.act === 'petfood' ? ['🫐', '💕', '😋'] : ['💕', '⭐', '🐾'], 'fxheart');
+}
+/* 音樂盒：短旋律＋音符＋月牙亮一下 */
+function furnMusic(p, i, f, g, ax, ay) {
+  if (soundOn) { const a = ac(); if (a) [523, 659, 784, 988, 784, 659, 523, 392].forEach((fr, n) => { const o = a.createOscillator(), gn = a.createGain(), t = a.currentTime + n * 0.22; o.type = 'sine'; o.frequency.value = fr; gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(0.16, t + 0.03); gn.gain.exponentialRampToValueAtTime(0.0001, t + 0.4); o.connect(gn); gn.connect(a.destination); o.start(t); o.stop(t + 0.45); }); }
+  fxBurst(ax, ay - 20, ['🎵', '🎶', '♪'], 'fxnote', 7);
+  if (p.id === 'moonbox') { const h = hfxEl(); if (h) { const [px, py] = fxSpot(ax, ay - 30), d = document.createElement('span'); d.className = 'fxmoon'; d.textContent = '🌙'; d.style.left = (px - 22) + 'px'; d.style.top = (py - 22) + 'px'; h.appendChild(d); setTimeout(() => d.remove(), 2100); } }
+}
+/* 泡泡地毯 */
+function furnRug(p, i, f, g, ax, ay) { fxBurst(ax, ay - 8, ['🫧', '🫧', '🫧'], 'fxbub', 6); }
+/* 水族箱：放已登錄的魚；星河水族箱還能換池塘景色與日夜 */
+function furnAqua(p, i, f) {
+  const dex = fishSt().dex, got = FISH.filter(sp => dex[sp.id]), star = p.id === 'startank';
+  const bgs = POND_BGS.filter(([k]) => k !== 'cave' || fishUnlocked());
+  modal(`<h2>${f.name}</h2><p class="mnote center">選一隻已登錄的魚放進水族箱${star ? '，還能換池塘景色和日夜' : ''}。</p>
+    ${star ? `<div class="fxaopt"><b>池塘景色</b><div class="fxabgs">${bgs.map(([k, n]) => `<button class="btn sm ${p.bg === k ? 'main' : ''}" data-abg="${k}">${n}</button>`).join('')}</div><div class="row center" style="gap:8px"><button class="btn sm ${p.night ? '' : 'main'}" data-anight="0">☀️ 白天</button><button class="btn sm ${p.night ? 'main' : ''}" data-anight="1">🌙 夜晚</button></div></div>` : ''}
+    <div class="fxagrid">${got.length ? got.map(sp => `<button class="fxafish ${p.fish === sp.img ? 'on' : ''}" data-afish="${sp.img}">${fishImg(sp.img)}<b>${sp.n}</b></button>`).join('') : '<p class="mnote center">圖鑑還是空的，先去釣魚池釣幾條魚吧！</p>'}</div>`);
+  $('#mbox').querySelectorAll('[data-afish]').forEach(b => b.onclick = () => { p.fish = b.dataset.afish; save(); drawRoom(); sfx('ok'); closeModal(); toast(`${FISH.find(s => s.img === p.fish).n}游進水族箱了！`); });
+  $('#mbox').querySelectorAll('[data-abg]').forEach(b => b.onclick = () => { p.bg = b.dataset.abg; save(); drawRoom(); furnAqua(p, i, f); });
+  $('#mbox').querySelectorAll('[data-anight]').forEach(b => b.onclick = () => { p.night = +b.dataset.anight; save(); drawRoom(); furnAqua(p, i, f); });
+}
+/* 收藏展示 */
+function furnShow(p, i, f) { (f.show || (/魚|圖鑑/.test(f.name) ? 'fish' : 'badge')) === 'fish' ? fishDex() : openBook('m'); }
+function furnMail() { (typeof loadMod === 'function' ? loadMod('party-news') : Promise.resolve()).then(() => openPartyNews()).catch(() => toast('消息暫時載不進來，稍後再看')); }
+function furnBoard() { openToday(); }
+/* 金鯉噴泉：金魚躍出再落回 */
+function furnFountain(p, i, f, g, ax, ay) {
+  const h = hfxEl(); if (!h) return;
+  const [px, py] = fxSpot(ax, ay - 20), d = document.createElement('div');
+  d.className = 'fxkoi'; d.innerHTML = '<img src="assets/fp-f20.webp" alt="">';
+  d.style.left = (px - 34) + 'px'; d.style.top = py + 'px';
+  h.appendChild(d); setTimeout(() => fxBurst(ax, ay + 4, ['💧', '💦'], 'fxbub', 5), 900); setTimeout(() => d.remove(), 1700);
+}
+/* 森林相機：拍照小合照 */
+function furnPhoto() {
+  const pets = petsHere();
+  const roomIm = document.getElementById('sc-rm_' + roomKey());
+  const bgs = [['room', '現在的房間', roomIm ? roomIm.getAttribute('href') : ''], ...POND_BGS.filter(([k]) => k !== 'cave' || fishUnlocked()).map(([k, n]) => [k, n + '池塘', `assets/pond-${k}.webp`])];
+  modal(`<h2>📷 森林相機</h2>
+    <div class="fxphoto">
+      <div class="fxprow"><b>背景</b><select id="pbg">${bgs.map(([k, n], j) => `<option value="${j}">${n}</option>`).join('')}</select>
+        <b>動物</b><select id="ppet"><option value="">不要動物</option>${pets.map(k => `<option value="${k}">${PETS[k] || k}</option>`).join('')}</select></div>
+      <canvas id="pcv" width="640" height="430"></canvas>
+      <div class="row center"><button class="btn main" id="psnap">📸 拍照</button><a class="btn sm" id="pdl" download="小屋合照.png" style="display:none">💾 存下來</a></div>
+    </div>`);
+  const load = src => new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
+  $('#psnap').onclick = async () => {
+    const cv = $('#pcv'), x = cv.getContext('2d'), [k, , src] = bgs[+$('#pbg').value];
+    x.fillStyle = '#f7eeda'; x.fillRect(0, 0, 640, 430);
+    const bg = await load(src);
+    if (bg) { const s = Math.max(640 / bg.naturalWidth, 430 / bg.naturalHeight); x.drawImage(bg, (640 - bg.naturalWidth * s) / 2, (430 - bg.naturalHeight * s) / 2, bg.naturalWidth * s, bg.naturalHeight * s); }
+    const pk = $('#ppet').value;
+    if (pk) { const def = document.getElementById('sc-' + petKey(pk)); const im = def ? await load(def.getAttribute('href')) : null;
+      if (im) { const w = 200, h = w * im.naturalHeight / im.naturalWidth; x.fillStyle = 'rgba(0,0,0,.12)'; x.beginPath(); x.ellipse(320, 392, w * 0.42, 14, 0, 0, 7); x.fill(); x.drawImage(im, 320 - w / 2, 392 - h, w, h); } }
+    x.strokeStyle = '#8b6a4f'; x.lineWidth = 14; x.strokeRect(7, 7, 626, 416);
+    x.strokeStyle = '#d9b98a'; x.lineWidth = 3; x.strokeRect(14, 14, 612, 402);
+    $('#pdl').href = cv.toDataURL('image/png'); $('#pdl').style.display = '';
+    const fl = document.createElement('div'); fl.className = 'fxflash'; document.querySelector('.fxphoto').appendChild(fl); setTimeout(() => fl.remove(), 500);
+    sfx('coin');
+  };
+}
+/* 櫻花池相框：放大看池塘，可換一幅畫 */
+function furnFrame(p, i, f) {
+  const bgs = POND_BGS.filter(([k]) => k !== 'cave' || fishUnlocked()), cur = p.bg || 'sakura';
+  modal(`<h2>${f.name}</h2><p class="mnote center">牆上的小池塘，可以換一幅喜歡的風景。</p>
+    <div class="fxphoto"><img src="assets/pond-${cur}.webp" alt="" style="width:100%;border-radius:12px;display:block"></div>
+    <div class="fxaopt"><b>換一幅畫</b><div class="fxabgs">${bgs.map(([k, n]) => `<button class="btn sm ${cur === k ? 'main' : ''}" data-fbg="${k}">${n}</button>`).join('')}</div></div>`);
+  $('#mbox').querySelectorAll('[data-fbg]').forEach(b => b.onclick = () => { p.bg = b.dataset.fbg; save(); drawRoom(); sfx('tap'); furnFrame(p, i, f); });
+}
+/* 花盆：點一下換花色 */
+function furnPlant(p) {
+  p.v2 = ((p.v2 || 0) + 1) % 4; save(); drawRoom(); sfx('tap');
+  toast('花變成' + ['粉紅色', '金黃色', '水藍色', '橘紅色'][p.v2] + '了！🌼');
+}
+/* 佈置存檔：同一間房各存一套白天／夜晚佈置 */
+function hLayouts() {
+  if (VIEW || HMODE !== 'deco') return;
+  const key = roomKey(), all = ST.house.lay = ST.house.lay || {}, lay = all[key] = all[key] || {};
+  modal(`<h2>🖼️ 佈置存檔</h2><p class="mnote center">「${ROOMS[key].name}」可以各存一套白天與夜晚佈置，隨時切換氣氛。</p>
+    ${[['day', '☀️ 白天'], ['night', '🌙 夜晚']].map(([k, n]) => `<div class="fxaopt"><b>${n}佈置</b><p class="mnote">${lay[k] ? `已存 ${lay[k].length} 件家具的擺法` : '還沒存過佈置'}</p><div class="row center"><button class="btn sm" data-ls="${k}">📥 存現在的樣子</button>${lay[k] ? `<button class="btn sm main" data-ll="${k}">✨ 套用這套佈置</button>` : ''}</div></div>`).join('')}`);
+  $('#mbox').querySelectorAll('[data-ls]').forEach(b => b.onclick = () => { lay[b.dataset.ls] = JSON.parse(JSON.stringify(curList())); save(); sfx('ok'); toast('佈置存好了！'); hLayouts(); });
+  $('#mbox').querySelectorAll('[data-ll]').forEach(b => b.onclick = () => { const a = lay[b.dataset.ll]; if (!a) return; hPushUndo(); const cl = curList(); cl.splice(0, cl.length, ...JSON.parse(JSON.stringify(a))); HSEL = -1; save(); closeModal(); drawRoom(); invUpdate(); sfx('ok'); toast('換好佈置了！'); });
+}
+/* 套裝效果：荷葉地毯＋藍星魚壁燈＋金鯉噴泉同在一房 → 池塘之夜 */
+const pondSetOn = () => { const ids = new Set(curList().map(p => p.id)); return ['lilyrug', 'starlamp', 'koifount'].every(k => ids.has(k)); };
+function pondSetApply() {
+  const h = hfxEl(); if (!h) return;
+  let b = h.querySelector('#pondset');
+  if (!pondSetOn() || VIEW) { if (b) b.remove(); if (HFX.pond) { HFX.pond = 0; pondApply(); } return; }
+  if (!b) { b = document.createElement('button'); b.id = 'pondset'; b.className = 'pondset'; b.innerHTML = '🌙 池塘之夜'; h.appendChild(b); b.onclick = () => { HFX.pond = !HFX.pond; b.classList.toggle('on', HFX.pond); pondApply(); sfx('tap'); toast(HFX.pond ? '小屋變成寧靜的池塘之夜 🌙' : '恢復原本的氣氛了'); }; }
+  b.classList.toggle('on', !!HFX.pond);
+}
+function pondApply() {
+  const svg = document.getElementById('room'); if (!svg) return;
+  const old = svg.querySelector('#fxpond'); if (old) old.remove();
+  if (!HFX.pond) return;
+  const g = RG(roomKey()), el = document.createElementNS('http://www.w3.org/2000/svg', 'g'); el.id = 'fxpond';
+  el.innerHTML = `<rect width="800" height="${g.H.toFixed(1)}" fill="#16224e" opacity=".4" style="pointer-events:none"/>` + [...Array(12)].map(() => `<circle class="fxfirefly" cx="${(50 + Math.random() * 700).toFixed(0)}" cy="${(30 + Math.random() * g.H * 0.75).toFixed(0)}" r="${(1.5 + Math.random() * 2).toFixed(1)}" fill="#c9e89a" opacity=".8"/>`).join('');
+  svg.appendChild(el);
+}
+function roomFxApply() {
+  const key = roomKey();
+  if (HFX.room !== key) { HFX.room = key; HFX.lamp = 0; HFX.win = ''; HFX.pond = 0; const h = hfxEl(); if (h) h.innerHTML = ''; }
+  lampApply(); pondSetApply();
+}
+/* 寵物踩過泡泡地毯 → 冒泡泡（順便清掉已離開座位的寵物狀態） */
+setInterval(() => {
+  if (typeof SCREEN === 'undefined' || SCREEN !== 'house' || VIEW) return;
+  const g = RG(roomKey()), list = curList();
+  list.forEach(p => { if (p.sit && PETPOS[p.sit]) { const [u, v] = g.inv(...itemAnchor(p, g)); if (Math.hypot(PETPOS[p.sit].u - u, PETPOS[p.sit].v - v) > 0.12) { const b = document.querySelector(`.pet[data-p="${p.sit}"] .petb`); if (b) b.classList.remove('rest'); p.sit = null; } } });
+  const rugs = list.filter(p => FURN[p.id] && FURN[p.id].act === 'rug' && p.c !== undefined); if (!rugs.length) return;
+  petsHere().forEach(k => { const P = PETPOS[k]; if (!P) return;
+    rugs.forEach(p => { const [fw, fd] = foot(FURN[p.id], g); if (P.u * g.c >= p.c - 0.3 && P.u * g.c <= p.c + fw + 0.3 && P.v * g.r >= p.r - 0.2 && P.v * g.r <= p.r + fd + 0.6) { const now = Date.now(); if (!p.__bub || now - p.__bub > 3500) { p.__bub = now; const [ax, ay] = itemAnchor(p, g); fxBurst(ax, ay - 8, ['🫧'], 'fxbub', 4); } } }); });
+}, 1600);
 
 /* ================= 🏃 森林運動會 ================= */
 const RACE_STEPS = 10, RACE_LANES = ['bunny', 'cat', 'corgi', 'chick', 'hedgehog', 'deer', 'sheep'];
