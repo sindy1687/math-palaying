@@ -681,11 +681,39 @@ function route_(action, d) {
     if (action === 'ping') return { ok: true, v: SY_V, storage: 'drive', now: Date.now() };
     if (/^t?nm/.test(String(action || ''))) return nm_(action, d);
     if (action === 'ann') return { ok: true, list: (sysRead_('announcements.json', { list: [] }).list || []) };
+    if (action === 'hsend' || action === 'hinbox') return soc_(action, d);
   } catch (err) { return { ok: false, err: 'server', msg: String(err).slice(0, 120) }; }
   return null;
 }
 /* 給檢測區用：用金鑰確認學生身分；學生名單 */
 function authKey_(u, k) { if (!ID_RE.test(u)) return false; const P = sysRead_('players.json', PL0()), e = P.players[u]; if (!e) return true; try { return keyOkS_(saveLoad_(e, u), k, u); } catch (err) { return false; } }
+/* 小屋按讚・留言：social_<uid>.json 存 { list:[{t,n,u6,type,v}], likes, likers } */
+function soc_(action, d) {
+  return lockOr_(() => {
+    const u = clean_(d.u, 40), k = String(d.k || '').slice(0, 64);
+    if (!ID_RE.test(u)) return { ok: false, err: 'bad id' };
+    const P = sysRead_('players.json', PL0()), B = sysRead_('leaderboard.json', LB0()), A = sysRead_('accounts.json', AC0());
+    const e = findPlayer_(P, B, A, u, false); if (!e) return { ok: false, err: 'norow' };
+    if (!k || !keyOkS_(saveLoad_(e, u), k, u)) return { ok: false, err: 'auth' };
+    const file = x => 'social_' + x + '.json';
+    if (action === 'hinbox') {
+      const S = sysRead_(file(u), { list: [], likes: 0, likers: {} });
+      return { ok: true, likes: S.likes || 0, list: (S.list || []).slice(-30).reverse() };
+    }
+    const to = clean_(d.to, 40);
+    if (!ID_RE.test(to)) return { ok: false, err: 'bad id' };
+    if (to === u) return { ok: false, err: 'self' };
+    if (!P.players[to]) return { ok: false, err: 'norow' };
+    const type = d.type === 'like' ? 'like' : 'stamp', v = clean_(d.v, 4) || (type === 'like' ? '❤️' : '💌'), n = clean_(d.n, 6) || '同學';
+    const S = sysRead_(file(to), { list: [], likes: 0, likers: {} });
+    S.list = S.list || []; S.likers = S.likers || {};
+    if (type === 'like') { if (S.likers[u]) return { ok: false, err: 'liked' }; S.likers[u] = 1; S.likes = (S.likes || 0) + 1; }
+    S.list.push({ t: Date.now(), n: n, u6: u.slice(-6), type: type, v: v });
+    S.list = S.list.slice(-60);
+    sysWrite_(file(to), S);
+    return { ok: true, likes: S.likes };
+  });
+}
 
 /* ================= 老師專區：多老師帳號＋學生學習紀錄 =================
  * System/teachers.json：{ accounts: {帳號: {name,h,salt,ct,last,fail,lock,off}}, tokens: {tok:{acc,exp}} }

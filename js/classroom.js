@@ -102,11 +102,20 @@ function classroomSetup(teacher = false) {
   const config = CLASSROOM.config();
   let enrollment;
   modal(`<h2>${teacher ? '班級雲端登入' : '加入班級雲端'}</h2><div class="classroom-form">
+    ${!teacher && config.student ? '<p class="clok">✅ 已加入班級，學習紀錄同步中。要換班級或重新連結才需要改下面的資料。</p>' : ''}
+    ${teacher ? '' : '<label>貼上老師給的加入資訊<textarea id="clPaste" class="clpaste" rows="3" placeholder="把老師傳的整段訊息貼在這裡，會自動填好下面的網址和邀請碼"></textarea></label>'}
     <label>班級雲端網址 <input id="clUrl" type="url" value="${fmEsc(config.url || '')}" placeholder="https://script.google.com/macros/s/…/exec"></label>
     <label>${teacher ? '班級教師密碼' : '老師給的邀請碼'} <input id="clCode" type="${teacher ? 'password' : 'text'}" autocomplete="off"></label>
-    ${teacher ? '' : '<p class="small">加入後，老師可以看到你送出的檢測卷、平時練習進度和每次送出的答案。</p>'}
+    ${teacher ? '' : '<p class="small">加入後，老師可以看到你送出的檢測卷、平時練習進度和每次送出的答案；你也可以看到老師的評語和訂正通知。</p>'}
     <p id="clStatus" role="status"></p><div class="row wrap"><button class="btn main" id="clJoin">${teacher ? '登入' : '加入班級'}</button>
     ${!teacher && config.student ? '<button class="btn" id="clLeave">停止同步</button>' : ''}<button class="btn" id="clBack">返回</button></div></div>`, 'wide');
+  { const paste = $('#clPaste'); if (paste) paste.oninput = () => {
+    const t = paste.value, u = t.match(/https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec/i);
+    if (u) $('#clUrl').value = u[0];
+    const rest = u ? t.replace(u[0], ' ') : t, c = rest.match(/[0-9A-Fa-f]{12}/);
+    if (c) $('#clCode').value = c[0].toUpperCase();
+    if (u || c) $('#clStatus').textContent = '已幫你填好' + (u ? '網址' : '') + (u && c ? '和' : '') + (c ? '邀請碼' : '') + '，檢查一下再按「加入班級」。';
+  }; }
   $('#clBack').onclick = () => fmOpen(teacher ? 'tch' : 'cloud');
   if ($('#clLeave')) $('#clLeave').onclick = () => {
     CLASSROOM.queue = [];
@@ -180,8 +189,14 @@ function classroomTeacher(tab = 'submissions') {
   $('#clInvite').onclick = async () => {
     const result = await CLASSROOM.call('teacher.invite');
     if (!status.isConnected) return;
-    status.textContent = result.ok ? '邀請碼 ' + result.code + '。請把此碼和班級雲端網址提供給學生。每個碼限一位學生使用。' : result.error;
     status.dataset.invite = 'true';
+    if (!result.ok) { status.textContent = result.error; return; }
+    const share = `🏫 動物派對・班級雲端 加入資訊\n班級雲端網址：${CLASSROOM.config().url}\n邀請碼：${result.code}\n（每個邀請碼限一位學生使用，7 天內有效。在遊戲的「班級雲端」貼上這整段就能加入）`;
+    status.innerHTML = `<div class="clinvite"><b>新邀請碼：<span class="clcode">${fmEsc(result.code)}</span></b>
+      <textarea class="hcode" id="clInvTxt" readonly rows="5">${fmEsc(share)}</textarea>
+      <div class="row wrap"><button class="btn sm main" id="clInvCopy">📋 複製加入資訊</button></div>
+      <p class="small dim">把這段訊息傳給學生（LINE、訊息、公布欄都可以）；學生整段貼上就會自動填好網址和邀請碼。</p></div>`;
+    $('#clInvCopy').onclick = () => { const t = $('#clInvTxt'); t.select(); try { navigator.clipboard.writeText(t.value); } catch (e) { document.execCommand('copy'); } toast('加入資訊複製好了！'); };
   };
   let requesting = false;
   const refresh = async () => {

@@ -1,0 +1,13 @@
+# 系統與工具產生的檔案，不屬於網站
+incoming/
+site-checkout/
+node_modules/
+
+# Windows / OneDrive 垃圾檔
+Thumbs.db
+desktop.ini
+~$*
+*.tmp
+
+# 每次修改另存的「檔名_日期」副本（tools/_dated_copy.js 產生）
+版本備份/

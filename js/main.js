@@ -137,7 +137,7 @@ function villageGuideActive() { return document.body.dataset.villageGuide === 'b
 function setVillageGuide(step) {
   document.body.dataset.villageGuide = step || '';
   const status = $('#villageGuidePrompt'), banner = $('#villageGuideBanner'), skip = $('#villageGuideSkip');
-  if (status) status.textContent = step === 'board' ? '新手引導：請點公告牌查看公告' : step === 'house' ? '接著點上方工具列的「小屋」' : '';
+  if (status) status.textContent = step === 'board' ? '新手引導：請點公告牌查看公告' : step === 'house' ? '接著點村莊裡的「我的小屋」' : '';
   if (banner) banner.classList.toggle('hidden', !step);
   if (skip) skip.classList.toggle('hidden', !step);
 }
@@ -179,7 +179,7 @@ function setupVillageControls() {
       return;
     }
     e.preventDefault(); e.stopImmediatePropagation();
-    toast(readingBoard ? '先點公告牌查看公告喔！' : '接著點上方工具列的「小屋」');
+    toast(readingBoard ? '先點公告牌查看公告喔！' : '接著點村莊裡的「我的小屋」');
   }, true);
 }
 let homeLayoutPending = false;
@@ -190,12 +190,13 @@ function goHome() { setTimeout(() => { if (typeof exBadge === 'function') { exBa
   const st = { badges: badgeCount(), avatar: ST.avatar || 'bunny',
     friends: STAGES.concat(G1_STAGES).filter(k => ST.badges[k]).map(k => AREAS[k].friend) };
   const wide = wideVillage.matches;
-  setScreen(`<div class="full-scene village-glade${wide ? ' village-glade-wide' : ''}">${villageGladeSVG(st, wide)}</div><div class="village-task-wrap"><button class="village-task" id="villageTaskBtn" type="button" aria-label="今日任務 ${dailyProgress()}，查看任務"><span>⭐ 今日任務</span><b>${dailyProgress()}</b></button></div><div class="village-controls"><div class="floatTip"><span class="village-tip-copy">點選村莊中的建築或角色，查看內容</span><span class="village-tip-short">點建築或角色查看內容</span></div><button class="village-help-btn" id="villageHelpBtn" type="button" aria-label="村莊操作說明" aria-expanded="false" aria-controls="villageHelpPanel">？</button><div class="village-guide-banner hidden" id="villageGuideBanner"><span id="villageGuidePrompt" role="status" aria-live="polite"></span><button class="village-guide-skip" id="villageGuideSkip" type="button">略過引導</button></div><div class="village-help-panel hidden" id="villageHelpPanel"><b>村莊操作說明</b><ul><li>點公告牌：查看公告</li><li>點上方「小屋」：進入自己的小屋</li><li>點角色：查看角色資訊或互動</li></ul></div></div>`, 'home');
+  setScreen(`<div class="full-scene village-glade${wide ? ' village-glade-wide' : ''}">${villageGladeSVG(st, wide)}</div><div class="village-task-wrap"><button class="village-task" id="villageTaskBtn" type="button" aria-label="今日任務 ${dailyProgress()}，查看任務"><span>⭐ 今日任務</span><b>${dailyProgress()}</b></button></div><div class="village-controls"><div class="floatTip"><span class="village-tip-copy">點選村莊中的建築或角色，查看內容</span><span class="village-tip-short">點建築或角色查看內容</span></div><button class="village-help-btn" id="villageHelpBtn" type="button" aria-label="村莊操作說明" aria-expanded="false" aria-controls="villageHelpPanel">？</button><div class="village-guide-banner hidden" id="villageGuideBanner"><span id="villageGuidePrompt" role="status" aria-live="polite"></span><button class="village-guide-skip" id="villageGuideSkip" type="button">略過引導</button></div><div class="village-help-panel hidden" id="villageHelpPanel"><b>村莊操作說明</b><ul><li>點公告牌：查看公告</li><li>點「我的小屋」：進入自己的小屋</li><li>點角色：查看角色資訊或互動</li></ul></div></div>`, 'home');
   fitScene();
-  bindHot({ 'hs-shop': () => openShop('F'), 'hs-pond': openToday, 'hs-board': () => openBoard({ 1: 'bank1', 2: 'bank2' }[ST.grade || 4] || 'bank'), 'hs-stars': openBook, 'hs-me': openProfile,
+  bindHot({ 'hs-shop': () => openShop('F'), 'hs-pond': () => fishOpen(), 'hs-race': () => raceOpen(), 'hs-board': () => openBoard({ 1: 'bank1', 2: 'bank2' }[ST.grade || 4] || 'bank'), 'hs-stars': openBook, 'hs-me': openProfile,
     'hs-farm': goFarm, 'hs-nm': () => openNM('hub'),
+    'hs-house': () => { if (ST.villageGuide === 'house') { ST.villageGuide = 'done'; save(); setVillageGuide(''); toast('引導完成！可按「？」查看操作說明'); } sfx('tap'); goHouse(); },
     'hs-go-world': goWorld, 'hs-lb': () => { sfx('ok'); openLB('adv'); }, 'hs-exam': () => { sfx('ok'); openExam('asg'); }, 'hs-map': () => { sfx('tap'); goWorld(); }, 'hs-map2': () => { sfx('tap'); goWorld(); }, 'hs-party': () => { sfx('ok'); toast('🎉 森林動物們在開派對！收集徽章可以讓牠們搬進你的小屋喔'); }, 'hs-go-g4': () => goGrade(ST.grade || 4), 'hs-go-next': () => GMAP[ST.grade || 4] ? gOpen(ST.grade || 4, gNext(ST.grade || 4) || GMAP[ST.grade || 4].map[0]) : startTask(nextStage()) });
-  $('#villageTaskBtn').addEventListener('click', () => { if (villageGuideActive()) { toast(document.body.dataset.villageGuide === 'board' ? '先點公告牌查看公告喔！' : '接著點上方工具列的「小屋」'); return; } sfx('tap'); openToday(); });
+  $('#villageTaskBtn').addEventListener('click', () => { if (villageGuideActive()) { toast(document.body.dataset.villageGuide === 'board' ? '先點公告牌查看公告喔！' : '接著點村莊裡的「我的小屋」'); return; } sfx('tap'); openToday(); });
   $('#hs-pond').setAttribute('aria-label', '池塘：查看今日任務');
   setupVillageControls();
   document.querySelectorAll('#screen [data-friend]').forEach(el => {
@@ -802,7 +803,7 @@ function openShop(cat) {
     const tab = (key, label, count = '') => `<button class="tab ${key === SHOPCAT ? 'on' : ''}" data-cat="${key}" aria-pressed="${key === SHOPCAT}">${label}${count ? `<small>${count}</small>` : ''}</button>`;
     const title = SHOPCAT === 'FARM' ? '農場用品' : SHOPCAT === 'I' ? '森林道具店' : '森林家具店';
     modal(`<header class="shop-header"><div><h2>${title}</h2>${SHOPCAT === 'FARM' || SHOPCAT === 'I' ? '' : '<p>選好家具後，回小屋就能布置。</p>'}</div><span class="shop-balance">🍃 <b>${ST.leaves.toLocaleString()}</b> 葉子幣</span></header>
-      <div class="tabs shoptabs" role="group" aria-label="商城分類">${FCATS.map(([c, n]) => tab(c, n, cnt(c))).join('')}${tab('I', '🎫 道具')}${tab('FARM', '🌾 農場用品')}<button class="tab" onclick="openGuides()">🎭 引導角色</button><button class="tab" id="shopBag">🎒 背包</button></div>
+      <div class="tabs shoptabs" role="group" aria-label="商城分類">${FCATS.map(([c, n]) => tab(c, n, cnt(c))).join('')}${tab('I', '🎫 道具')}${tab('FARM', '🌾 農場用品')}<button class="tab" onclick="openGuides()">🎭 引導角色</button><button class="tab" id="shopGacha">🥚 扭蛋機</button><button class="tab" id="shopBag">🎒 背包</button></div>
       ${SHOPCAT === 'I' ? itemShopHTML() : ''}${SHOPCAT === 'FARM' ? farmShopHTML() + legendHTML() : ''}${ids.length ? `<div class="shopgrid shop-catalog">${ids.map(k => {
         const { price, name, r } = FURN[k], own = ST.owned[k], can = ST.leaves >= price;
         return `<article class="si ${own ? 'own' : ''}"><div class="shop-product-art"><svg viewBox="0 0 120 125" aria-hidden="true">${FURN[k].draw()}</svg></div><b>${name}</b>${rchip(r || 0)}${own ? '<span class="tagown">已擁有</span>' : `<button class="btn sm ${can ? 'main' : ''}" ${can ? `data-buy="${k}"` : 'disabled'} aria-label="購買${name}，${price} 葉子幣">${price.toLocaleString()} 🍃</button>${can ? '' : `<span class="lack">還差 ${(price - ST.leaves).toLocaleString()} 葉子幣</span>`}`}</article>`;
@@ -817,6 +818,7 @@ function openShop(cat) {
     });
     if ($('#goH')) $('#goH').onclick = () => { closeModal(); goHouse(); };
     $('#shopBag').onclick = () => { sfx('tap'); openBag(); };
+    $('#shopGacha').onclick = () => gachaOpen();
     if (SHOPCAT === 'FARM') { farmShopBind(render); if ($('#lgBuy')) $('#lgBuy').onclick = () => { if (ST.leaves < 30000) return; ST.leaves -= 30000; ST.owned.starharvest = 1; save(); hud(); sfx('win'); toast('🌟 兌換「星光豐收樹」成功！已放進小屋背包'); render(); }; }
     document.querySelectorAll('[data-ibuy]').forEach(b => b.onclick = () => { const k = b.dataset.ibuy, it = ITEMS2[k]; if (ST.leaves < it.price) return; ST.leaves -= it.price; ST.items = ST.items || {}; ST.items[k] = (ST.items[k] || 0) + 1; save(); hud(); sfx('buy'); toast(`買到「${it.name}」了！已放進背包`); render(); });
   };
@@ -1143,13 +1145,6 @@ function doSign() {
 function boot() {
   try { if (ST.avatar) lbWeek(); } catch (e) {}
   $('#homeBtn').onclick = () => { sfx('tap'); goHome(); };
-  $('#houseBtn').onclick = () => {
-    if (SCREEN === 'home' && ST.villageGuide === 'house') {
-      ST.villageGuide = 'done'; save(); setVillageGuide('');
-      toast('引導完成！可按「？」查看操作說明');
-    }
-    sfx('tap'); goHouse();
-  };
   $('#mapBtn').onclick = () => { sfx('tap'); if (SCREEN === 'task' && CUR && AREAS[CUR.id]) goGrade(AREAS[CUR.id].grade || 4); else if (SCREEN === 'task' && CUR && CUR.A.isBank && CUR.A.grade <= 3) goGrade(CUR.A.grade); else goWorld(); };
   $('#bookBtn').onclick = () => { sfx('tap'); openBook(); };
   $('#tchBtn').onclick = () => { sfx('tap'); teacherZone(); };
@@ -1295,7 +1290,13 @@ function autoSpot(list, id, g, pc, pr) {
 }
 /* ---------- 畫房間 ---------- */
 let petRe = 0;
-let HMODE = 'deco', HSEL = -1, HCAT = 'F', VIEW = null, hdrag = null, PETPOS = {}, petTimer = null, bagDrag = null;
+let HMODE = 'deco', HSEL = -1, HCAT = 'F', VIEW = null, hdrag = null, PETPOS = {}, petTimer = null, bagDrag = null, HUNDO = [];
+const hPushUndo = () => { if (VIEW) return; HUNDO.push(JSON.stringify(curList())); if (HUNDO.length > 30) HUNDO.shift(); };
+function hUndo() {
+  if (!HUNDO.length || VIEW || HMODE !== 'deco') return;
+  const list = curList(); list.length = 0; JSON.parse(HUNDO.pop()).forEach(p => list.push(p));
+  HSEL = -1; sfx('tap'); save(); drawRoom(); invUpdate(); toast('還原上一步了');
+}
 const HD = () => VIEW || ST.house;
 const roomKey = () => HLV[HD().lv].rooms[HD().cur || 0];
 const curList = () => HD().rooms[roomKey()] || (HD().rooms[roomKey()] = []);
@@ -1347,6 +1348,7 @@ function petSVG({ k, P }, g) { const [x, y] = g.P(P.u, P.v), w = g.cw(P.v) * 0.7
 function hPt(e) { const svg = document.getElementById('room'), pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; return pt.matrixTransform(svg.getScreenCTM().inverse()); }
 function hStartDrag(e) {
   e.preventDefault(); e.stopPropagation(); const k = +e.currentTarget.dataset.k, p = curList()[k]; HSEL = k;
+  hPushUndo();
   const q = hPt(e); hdrag = { k, start: Object.assign({}, p), ox: q.x - (p.x || 0), oy: q.y - (p.y || 0), ok: true, moved: false }; drawRoom();
 }
 function hDragTo(p, q, g) {
@@ -1385,20 +1387,25 @@ function bagEnd(e) {
     const q = hPt(e); p = { id: b.id }; if (kindOf(FURN[b.id]) === 'wall') hDragTo(p, q, g); else { p.c = 0; p.r = 0; hDragTo(p, q, g); if (!canPlace(list, -1, p, g)) p = autoSpot(list, b.id, g, p.c, p.r); } }
   else p = autoSpot(list, b.id, g);
   if (!p) { sfx('bad'); return toast('這個房間放不下了！收起一些家具、或升級小屋換大空間吧'); }
-  list.push(p); HSEL = list.length - 1; sfx('tap'); save(); drawRoom(); invUpdate();
+  hPushUndo(); list.push(p); HSEL = list.length - 1; sfx('tap'); save(); drawRoom(); invUpdate();
 }
 /* ---------- 工具列 ---------- */
 function toolUpdate() {
   const t = $('#htool'); if (!t) return;
   const it = !VIEW && HMODE === 'deco' && HSEL >= 0 ? curList()[HSEL] : null;
-  if (!it) { t.innerHTML = VIEW ? '' : HMODE === 'deco' ? '<span class="hhint">👆 拖曳家具會自動對齊地板格子；紅色代表撞到別的家具或擋住通道 👣</span>' : '<span class="hhint">參觀模式：家具不會被移動，點寵物可以摸摸牠 ❤️</span>'; return; }
+  if (!it) {
+    const undoBtn = !VIEW && HMODE === 'deco' && HUNDO.length ? `<button class="tb" id="hUndoBtn">↩️<span>還原</span></button>` : '';
+    t.innerHTML = VIEW ? '' : HMODE === 'deco' ? `<span class="hhint">👆 點一下背包家具自動擺進房間，拖曳可對齊格子；紅色代表撞到別的家具或擋住通道 👣</span>${undoBtn}` : '<span class="hhint">欣賞模式：家具不會被移動，點寵物可以摸摸牠 ❤️</span>';
+    if ($('#hUndoBtn')) $('#hUndoBtn').onclick = hUndo;
+    return;
+  }
   t.innerHTML = `<b>${FURN[it.id].name}</b>${rchip(FURN[it.id].r || 0)}
     <button class="tb" data-t="flip">🔄<span>轉向</span></button><button class="tb" data-t="big">➕<span>放大</span></button><button class="tb" data-t="small">➖<span>縮小</span></button>
     <button class="tb" data-t="store">📦<span>收回</span></button><button class="tb ok" data-t="done">✅<span>完成</span></button>`;
   t.querySelectorAll('[data-t]').forEach(b => b.onclick = () => {
     const list = curList(), p = list[HSEL]; if (!p) return; sfx('tap');
     ({ flip: () => p.f = !p.f, big: () => p.s = Math.min(1.3, +((p.s || 1) + 0.1).toFixed(2)), small: () => p.s = Math.max(0.7, +((p.s || 1) - 0.1).toFixed(2)),
-      store: () => { list.splice(HSEL, 1); HSEL = -1; toast('收回背包了'); }, done: () => { HSEL = -1; } })[b.dataset.t]();
+      store: () => { hPushUndo(); list.splice(HSEL, 1); HSEL = -1; toast('收回背包了'); }, done: () => { HSEL = -1; } })[b.dataset.t]();
     save(); drawRoom(); if (b.dataset.t === 'store') invUpdate();
   });
 }
@@ -1406,21 +1413,27 @@ function toolUpdate() {
 const placedAll = () => Object.values(ST.house.rooms).flat().map(p => p.id);
 function invUpdate() {
   const box = $('#hinv'); if (!box) return;
-  if (VIEW || HMODE !== 'deco') { box.innerHTML = VIEW ? `<div class="hview">👀 正在參觀「${VIEW.n || '同學'}」的${HLV[VIEW.lv].name}，只能看不能改。<button class="btn sm main" id="vback">回我的小屋</button></div>` : `<div class="hview">👀 參觀模式中，切回「🛠️ 裝飾模式」就能布置。</div>`; if ($('#vback')) $('#vback').onclick = () => { VIEW = null; goHouse(); }; return; }
+  if (VIEW || HMODE !== 'deco') { box.innerHTML = VIEW ? `<div class="hview">👀 正在參觀「${VIEW.n || '同學'}」的${HLV[VIEW.lv].name}，只能看不能改。<button class="btn sm main" id="vback">回我的小屋</button></div>` : `<div class="hview">👀 欣賞模式中，切回「🛠️ 裝飾模式」就能布置。</div>`; if ($('#vback')) $('#vback').onclick = () => { VIEW = null; goHouse(); }; return; }
   const used = placedAll(), inv = Object.keys(ST.owned).filter(k => FURN[k] && !used.includes(k));
   const cnt = c => inv.filter(k => FURN[k].cat === c).length;
   const list = inv.filter(k => FURN[k].cat === HCAT).sort((a, b) => (FURN[b].r || 0) - (FURN[a].r || 0));
-  box.innerHTML = `<div class="htabs"><b class="hbagt">🎒 家具背包</b>${HCATS.map(([c, ic, n]) => `<button class="htab ${HCAT === c ? 'on' : ''}" data-c="${c}">${ic}<span>${n}</span><small>${cnt(c)}</small></button>`).join('')}</div>` +
+  box.innerHTML = `<div class="htabs"><b class="hbagt">🎒 家具背包<small class="hcount">這個房間已擺 ${curList().length} 件</small></b>${HCATS.map(([c, ic, n]) => `<button class="htab ${HCAT === c ? 'on' : ''}" data-c="${c}">${ic}<span>${n}</span><small>${cnt(c)}</small></button>`).join('')}<button class="htab hdanger" id="hClearAll" title="把這個房間的家具全部收回背包">🧹 全部收回</button></div>` +
     (list.length ? `<div class="hgrid">${list.map(k => `<button class="hitem r${FURN[k].r || 0}" data-i="${k}"><svg viewBox="0 0 120 125">${FURN[k].draw()}</svg><span>${FURN[k].name}</span></button>`).join('')}</div>`
       : `<div class="dim hempty">這一類的家具都擺出來了，或還沒有。過關拿家具獎勵、或去家具店買吧！🍃</div>`);
   box.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { HCAT = b.dataset.c; sfx('tap'); invUpdate(); });
+  $('#hClearAll').onclick = () => {
+    if (!curList().length) return toast('這個房間本來就是空的');
+    modal(`<h2>🧹 全部收回？</h2><p class="mnote">會把「${ROOMS[roomKey()].name}」裡的 ${curList().length} 件家具全部收回背包（可以反悔，按工具列的 ↩️ 還原）。</p><div class="row center"><button class="btn" id="hClearNo">取消</button><button class="btn main" id="hClearYes">全部收回</button></div>`);
+    $('#hClearNo').onclick = closeModal;
+    $('#hClearYes').onclick = () => { closeModal(); hPushUndo(); curList().length = 0; HSEL = -1; sfx('ok'); save(); drawRoom(); invUpdate(); toast('家具都收回背包了'); };
+  };
   box.querySelectorAll('[data-i]').forEach(b => b.addEventListener('pointerdown', e => bagStart(e, b.dataset.i)));
 }
 /* ---------- 樓層 / 房間切換 ---------- */
 function floorTabs() {
   const box = $('#hfloors'); if (!box) return; const D = HD(), rs = HLV[D.lv].rooms;
   box.innerHTML = rs.length < 2 ? `<span class="hft one">🏠 ${ROOMS[rs[0]].name}</span>` : rs.map((k, i) => `<button class="hft ${i === (D.cur || 0) ? 'on' : ''}" data-room="${i}">${ROOMS[k].name}</button>`).join('');
-  box.querySelectorAll('[data-room]').forEach(b => b.onclick = () => { D.cur = +b.dataset.room; HSEL = -1; PETPOS = {}; sfx('tap'); if (!VIEW) save(); floorTabs(); drawRoom(); });
+  box.querySelectorAll('[data-room]').forEach(b => b.onclick = () => { D.cur = +b.dataset.room; HSEL = -1; HUNDO = []; PETPOS = {}; sfx('tap'); if (!VIEW) save(); floorTabs(); drawRoom(); });
 }
 /* ---------- 小屋升級 ---------- */
 const extImg = l => { const [w, h] = SC_DIM['ext' + l]; return `<svg viewBox="0 0 ${w} ${h}" class="hhouse"><use href="#sc-ext${l}"/></svg>`; };
@@ -1494,7 +1507,7 @@ function petWander() {
 }
 /* ---------- 分享與參觀 ---------- */
 function houseCode() {
-  const H = ST.house, d = { n: ST.name || '', lv: H.lv, r: {}, pt: {} };
+  const H = ST.house, d = { n: ST.name || '', u: ST.uid || '', lv: H.lv, r: {}, pt: {} };
   HLV[H.lv].rooms.forEach(k => d.r[k] = (H.rooms[k] || []).map(p => p.c !== undefined ? [p.id, p.c, p.r, p.f ? 1 : 0, p.s || 1] : [p.id, 'w', p.x, p.y, p.f ? 1 : 0, p.s || 1]));
   Object.keys(H.pets).filter(k => H.pets[k].home).forEach(k => d.pt[k] = H.pets[k].room || '');
   return 'MF2' + btoa(unescape(encodeURIComponent(JSON.stringify(d))));
@@ -1503,7 +1516,7 @@ function readCode(c) {
   c = (c || '').trim(); if (!c.startsWith('MF2')) throw 0;
   const d = JSON.parse(decodeURIComponent(escape(atob(c.slice(3))))), lv = Math.min(5, Math.max(1, d.lv | 0)), rooms = {};
   HLV[lv].rooms.forEach(k => rooms[k] = ((d.r || {})[k] || []).filter(a => FURN[a[0]]).map(a => a[1] === 'w' ? { id: a[0], x: +a[2], y: +a[3], f: !!a[4], s: +a[5] || 1 } : { id: a[0], c: a[1] | 0, r: a[2] | 0, f: !!a[3], s: +a[4] || 1 }));
-  return { n: String(d.n || '').slice(0, 6), lv, cur: 0, rooms, pets: Object.fromEntries(Object.entries(d.pt || {}).filter(([k]) => PETS[k]).map(([k, r]) => [k, { home: true, love: 0, room: r || undefined }])) };
+  return { n: String(d.n || '').slice(0, 6), u: String(d.u || ''), lv, cur: 0, rooms, pets: Object.fromEntries(Object.entries(d.pt || {}).filter(([k]) => PETS[k]).map(([k, r]) => [k, { home: true, love: 0, room: r || undefined }])) };
 }
 function openShare() {
   modal(`<h2>📤 分享我的小屋</h2><p class="mnote">把這串代碼傳給同學，同學在「🔍 參觀同學」貼上，就能參觀你的小屋（只能看不能改）。</p>
@@ -1517,10 +1530,10 @@ function openVisit() {
 /* ---------- 進入小屋 ---------- */
 function goHouse(keepView) {
   if (keepView !== true) VIEW = null;
-  ensureHouse(); HSEL = -1; PETPOS = {};
-  const mode = VIEW ? '' : `<div class="hmodes"><button class="hm ${HMODE === 'deco' ? 'on' : ''}" data-m="deco">🛠️ 裝飾模式</button><button class="hm ${HMODE === 'view' ? 'on' : ''}" data-m="view">👀 參觀模式</button>${typeof nmWallHtml === 'function' && nmWallHtml() ? '<button class="hm" id="nmWallBtn">🏅 徽章牆</button>' : ''}</div>`;
+  ensureHouse(); HSEL = -1; HUNDO = []; PETPOS = {};
+  const mode = VIEW ? '' : `<div class="hmodes"><button class="hm ${HMODE === 'deco' ? 'on' : ''}" data-m="deco">🛠️ 裝飾模式</button><button class="hm ${HMODE === 'view' ? 'on' : ''}" data-m="view">👀 欣賞模式</button>${typeof nmWallHtml === 'function' && nmWallHtml() ? '<button class="hm" id="nmWallBtn">🏅 徽章牆</button>' : ''}</div>`;
   setScreen(`<div class="hz ${VIEW ? 'visiting' : ''}">
-    <div class="htop"><h1 class="house-title">動物小屋</h1>${mode}<span class="grow"></span>${VIEW ? '' : '<button class="btn sm" id="hshare">📤 分享代碼</button>'}<button class="btn sm" id="hvisit">🔍 參觀同學</button>${VIEW ? '' : '<button class="btn sm main" id="hshop">🪑 家具店</button>'}</div>
+    <div class="htop"><h1 class="house-title">動物小屋</h1>${mode}<span class="grow"></span>${VIEW && VIEW.u ? '<button class="btn sm" id="hlike">❤️ 按讚</button><button class="btn sm" id="hstamp">💌 留貼紙</button>' : ''}${VIEW ? '' : '<button class="btn sm" id="hgb">💌 留言本</button><button class="btn sm" id="hshare">📤 分享代碼</button>'}<button class="btn sm" id="hvisit">🔍 參觀同學</button>${VIEW ? '' : '<button class="btn sm main" id="hshop">🪑 家具店</button>'}</div>
     <aside class="hup" id="hup"></aside>
     <div class="hroom"><div class="hfloors" id="hfloors"></div><div class="hroombox"><svg viewBox="0 0 800 533" id="room" class="scene-svg"></svg></div><div class="htool" id="htool"></div></div>
     <aside class="hpet" id="hpet"></aside>
@@ -1529,6 +1542,9 @@ function goHouse(keepView) {
   { const w = $('#nmWallBtn'); if (w) w.onclick = () => { sfx('tap'); modal(nmWallHtml(), 'wide'); }; }
   if ($('#hshare')) $('#hshare').onclick = openShare;
   $('#hvisit').onclick = openVisit;
+  if ($('#hlike')) $('#hlike').onclick = hsLike;
+  if ($('#hstamp')) $('#hstamp').onclick = hsStampModal;
+  if ($('#hgb')) $('#hgb').onclick = hsGuestbook;
   if ($('#hshop')) $('#hshop').onclick = () => openShop('F');
   document.getElementById('room').addEventListener('pointerdown', e => { if (!e.target.closest('.fi') && !e.target.closest('.pet') && HSEL >= 0) { HSEL = -1; drawRoom(); } });
   floorTabs(); drawRoom(); upUpdate(); petUpdate(); invUpdate(); petWander();
@@ -3079,7 +3095,7 @@ function syPush(pid = PL.cur, why = 'auto') {
 /* 檢查目前玩家：有變更才連線 */
 let SY_T = 0;
 /* 重要操作：換角色、換裝／寵物、商城購買、使用道具、改名、過關、檢測、升級、徽章 → 立即同步；其他每 30 分鐘 */
-const SY_IMP = ['name', 'nameLocked', 'avatar', 'grade', 'best', 'badges', 'owned', 'house', 'placed', 'xpDone', 'xpTest', 'exam', 'weekly', 'lastWeek', 'guard', 'nonMath', 'pageLay', 'homePos'];
+const SY_IMP = ['name', 'nameLocked', 'avatar', 'grade', 'best', 'badges', 'owned', 'house', 'placed', 'xpDone', 'xpTest', 'exam', 'weekly', 'lastWeek', 'guard', 'nonMath', 'pageLay', 'homePos', 'fish', 'race', 'gacha'];
 const SY_FORCE = ['manual', 'login', 'focus', 'logout', 'hide', 'online', 'lb', 'rename', 'home'];
 const SY_GEN_EVERY = 30 * 60000;
 /* 遊戲設定（音樂、動畫、工具箱設定…）也放進存檔 */
@@ -3114,7 +3130,7 @@ xpForTest = (o => function (unit) { const r = o.apply(this, arguments); try { sy
 save = (o => function () { const r = o.apply(this, arguments); if (!SY_MUTE) syKick(4000); return r; })(save);
 /* ---------- 雲端存檔管理中心 ---------- */
 const syTime = t => t ? new Date(t).toLocaleString('zh-TW', { timeZone: 'Asia/Taipei', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '還沒有';
-const SY_CATS = [['角色與裝扮', ['avatar', 'name', 'nameLocked', 'grade']], ['關卡與學習紀錄', ['best', 'rec', 'xpDone', 'xpTest', 'exam', 'oplog', 'qUse', 'weekly', 'lastWeek', 'daily']], ['背包與商城', ['items', 'owned']], ['小屋與家具', ['house', 'placed', 'homePos']], ['農場與寵物', ['farm', 'house']], ['徽章與排行榜', ['badges', 'guard', 'sign']], ['遊戲設定', ['cfg', 'pageLay', 'mapLay', 'guide']]];
+const SY_CATS = [['角色與裝扮', ['avatar', 'name', 'nameLocked', 'grade']], ['關卡與學習紀錄', ['best', 'rec', 'xpDone', 'xpTest', 'exam', 'oplog', 'qUse', 'weekly', 'lastWeek', 'daily']], ['背包與商城', ['items', 'owned']], ['小屋與家具', ['house', 'placed', 'homePos']], ['農場與寵物', ['farm', 'house']], ['徽章與排行榜', ['badges', 'guard', 'sign']], ['小樂園', ['fish', 'race', 'gacha']], ['遊戲設定', ['cfg', 'pageLay', 'mapLay', 'guide']]];
 const syMsg = t => { const m = $('#syMsg'); if (m) m.innerHTML = t; };
 function syCatState(sv, fs) { return fs.some(f => sv.dirty[f]) || (fs.indexOf('items') >= 0 && sv.q.some(o => o.k === 'item')) ? '📦' : sv.ver ? '✅' : '⏳'; }
 function syCenter(msg) {
@@ -3137,9 +3153,14 @@ function syCenter(msg) {
     <div class="syrow"><b>錯誤原因</b><span>${sv.err ? `${lbEsc(sv.why || sv.err)}<br><small class="dim">${syTime(sv.et)}</small>` : '無'}${sv.rej && Date.now() - sv.rej.t < 864e5 ? `<br><small class="dim">雲端核對時退回 ${sv.rej.n} 筆不合規則的變化（${lbEsc(sv.rej.why)}），已改用雲端數值。</small>` : ''}</span></div>
     <div class="sycats">${SY_CATS.map(([n, fs]) => `<span>${syCatState(sv, fs)} ${n}</span>`).join('')}</div>
     <div class="symsg" id="syMsg">${msg || ''}</div>
-    <div class="row center"><button class="btn main" id="syNow" ${busy ? 'disabled' : ''}>⬆️ 立即上傳</button><button class="btn" id="syDown">⬇️ 下載最新雲端存檔</button><button class="btn" id="syAll">📤 同步這台裝置所有玩家</button></div>
-    <div class="row center"><button class="btn" id="syExp">💾 匯出 JSON</button><label class="btn" id="syImpL">📂 匯入 JSON<input type="file" id="syImp" accept=".json,application/json" hidden></label><button class="btn" id="syBk">🕘 歷史備份與還原</button><button class="btn" id="syLb">🏆 重新整理排行榜</button></div>
-    <div class="row center"><button class="btn sm" id="syAccB">🔐 ${st.acc ? '修改密碼' : '設定帳號密碼'}</button><button class="btn sm" id="syAcc">🔑 登入碼（換裝置）</button><button class="btn sm" id="syOut">🚪 登出帳號</button><button class="btn sm" id="syGas">⚙️ 雲端設定</button><button class="btn sm" id="syBack">⬅ 回排行榜</button></div>
+    <div class="sygrp"><div class="sygt">☁️ 雲端同步</div><div class="sygbtns">
+      <button class="btn main" id="syNow" ${busy ? 'disabled' : ''}>⬆️ 立即上傳</button><button class="btn" id="syDown">⬇️ 下載雲端存檔</button><button class="btn" id="syAll">📤 同步所有玩家</button></div></div>
+    <div class="sygrp"><div class="sygt">💾 備份與還原</div><div class="sygbtns">
+      <button class="btn" id="syExp">💾 匯出 JSON</button><label class="btn" id="syImpL">📂 匯入 JSON<input type="file" id="syImp" accept=".json,application/json" hidden></label><button class="btn" id="syBk">🕘 歷史備份</button></div></div>
+    <div class="sygrp"><div class="sygt">🔐 帳號</div><div class="sygbtns">
+      <button class="btn" id="syAccB">🔐 ${st.acc ? '修改密碼' : '設定帳號密碼'}</button><button class="btn" id="syAcc">🔑 登入碼（換裝置）</button><button class="btn" id="syGas">⚙️ 雲端設定</button><button class="btn" id="syOut">🚪 登出帳號</button></div></div>
+    <div class="sygrp"><div class="sygt">🏆 排行榜</div><div class="sygbtns">
+      <button class="btn" id="syLb">🏆 重新整理排行榜</button><button class="btn" id="syBack">⬅ 回排行榜</button></div></div>
     <div id="syPanel"></div>
     <details class="syteach"><summary>🎓 老師專區（要老師密碼）</summary><p class="mnote small">只有老師密碼能使用；學生看不到其他人的資料。</p>
       <div class="row center"><input id="syPw" type="password" placeholder="老師密碼" autocomplete="off"><button class="btn sm" id="syLog">同步失敗紀錄</button><button class="btn sm" id="syPl">玩家與同步狀態</button><label class="small"><input type="checkbox" id="syAllLog"> 也顯示成功紀錄</label></div>
