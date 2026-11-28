@@ -1160,6 +1160,7 @@ body:not(.gedshow) #medBtn,body:not(.gedshow) .medbar{display:none!important}
 .tex summary{cursor:pointer;padding:8px 0;font-size:15px;font-weight:600;color:#5d3d23}
 .tex[open] summary{border-bottom:1.5px dashed #e0d2b4}
 .tok{color:#3a8a4a;font-weight:800}.tbad{color:#b0462e;font-weight:800}
+.btn.tdel{background:#fdeee8;border-color:#d98868;color:#a8401f}.btn.tdel:hover{background:#f8d8c8}
 .tadm{color:#b8860b;font-weight:800}
 .tweak b{color:#b0462e}
 .tweak ul{margin:4px 0 2px;padding-left:20px}
