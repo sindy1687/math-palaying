@@ -1152,7 +1152,6 @@ function boot() {
   };
   $('#mapBtn').onclick = () => { sfx('tap'); if (SCREEN === 'task' && CUR && AREAS[CUR.id]) goGrade(AREAS[CUR.id].grade || 4); else if (SCREEN === 'task' && CUR && CUR.A.isBank && CUR.A.grade <= 3) goGrade(CUR.A.grade); else goWorld(); };
   $('#bookBtn').onclick = () => { sfx('tap'); openBook(); };
-  $('#testBtn').onclick = () => { sfx('tap'); openTestHub(); };
   $('#tchBtn').onclick = () => { sfx('tap'); teacherZone(); };
   $('#musicBtn').onclick = toggleMusic;
   $('#helpBtn').onclick = openHelp;
@@ -2171,7 +2170,7 @@ let EXT = 'asg', EXG = null;
 function openExam(tab) {
   if (!ST.name || !ST.nameLocked) { toast('先建立遊戲帳號，才能進入學習檢測區喔！'); return openProfile(true); }
   if (tab) EXT = tab; EXG = EXG || ST.grade || 2;
-  const tabs = [['asg', '📌 老師指派'], ['self', '🧭 自主檢測'], ['rec', '📒 我的紀錄'], ['tch', '🎓 老師']];
+  const tabs = [['asg', '📌 老師指派'], ['self', '🧭 自主檢測'], ['cx', '☁️ 雲端考試'], ['rec', '📒 我的紀錄'], ['tch', '🎓 老師']];
   let body = '';
   if (EXT === 'asg') {
     const L = EX_ASG || [];
@@ -2197,7 +2196,7 @@ function openExam(tab) {
   modal(`<h2>${SC_DIM.clipb ? `<svg viewBox="0 0 ${SC_DIM.clipb[0]} ${SC_DIM.clipb[1]}" class="exicon"><use href="#sc-clipb"/></svg>` : '📋'} 學習檢測區</h2><div class="tabs">${tabs.map(([k, n]) => `<button class="tab ${EXT === k ? 'on' : ''}" data-ext="${k}">${n}${k === 'asg' && exPending() ? ` <i class="exn">${exPending()}</i>` : ''}</button>`).join('')}</div>
     ${cur && EXT !== 'tch' ? `<div class="excard cur"><div class="exct">✏️ 上次還沒做完：${cur.title}｜${cur.paper} 卷</div><div class="excm">做到第 ${cur.idx + 1} 題</div><button class="btn main" id="exResume">繼續第 ${cur.idx + 1} 題 ▶</button></div>` : ''}
     <div class="exlist">${body}</div><p class="mnote small">🔒 檢測成績只有你和老師看得到，不會出現在排行榜上。</p>`, 'wide exm');
-  document.querySelectorAll('[data-ext]').forEach(b => b.onclick = () => { sfx('tap'); openExam(b.dataset.ext); });
+  document.querySelectorAll('[data-ext]').forEach(b => b.onclick = () => { sfx('tap'); if (b.dataset.ext === 'cx') { if (typeof fmOpen === 'function') return fmOpen('cloud'); toast('☁️ 載入中…'); loadMod('exam-formal').then(() => fmOpen('cloud')).catch(() => toast('網路不穩，請再點一次')); return; } openExam(b.dataset.ext); });
   document.querySelectorAll('[data-exg]').forEach(b => b.onclick = () => { EXG = +b.dataset.exg; sfx('tap'); openExam(); });
   document.querySelectorAll('[data-exself]').forEach(b => b.onclick = () => exIntro({ unit: b.dataset.exself, paper: b.dataset.p, n: 5, pass: 4, time: 0 }));
   document.querySelectorAll('[data-exgo]').forEach(b => b.onclick = () => { const a = EX_ASG.find(x => x.id === b.dataset.exgo); if (a) exIntro({ unit: a.unit, paper: b.dataset.p, n: a.n, pass: a.pass, time: a.time, aid: a.id, title: a.title }); });
@@ -2388,17 +2387,7 @@ function exTeacherBind() {
 /* 補強練習完成時回報 */
 function exPracDone(id) { (EX_ASG || []).filter(a => a.type === 'practice' && a.set === id).forEach(a => { EX_ATT[a.id + '|P'] = { status: 'done' }; if (gasUrl()) gasCall('save', { u: lbUid(), name: ST.name, aid: a.id, paper: 'P', status: 'done', idx: 0, n: 0, score: 0, data: null }).catch(() => {}); }); }
 
-/* ================= 🦉 檢測區入口：數學冒險（練習）與正式檢測（原卷）分開 ================= */
-function openTestHub() {
-  modal(`<h2>🦉 檢測區</h2><div class="hubg">
-    <button class="hubc" id="hubAdv"><b>🗺️ 數學冒險檢測</b><span>互動操作、解謎、練習、提示<br>老師指派、自主檢測、學習紀錄</span></button>
-    <button class="hubc formal" id="hubFm"><b>🦉 正式檢測區</b><span>貓頭鷹檢測學院<br>原卷作答、計分、列印、成績紀錄</span></button>
-    <button class="hubc cloud" id="hubCx"><b>☁️ 雲端考試卷</b><span>老師派的線上考試<br>交卷、看批改、訂正回傳</span></button></div>
-    <p class="mnote small">互動遊戲負責練習，正式檢測負責評量：正式檢測的題目、配分都照原卷，作答時不給提示。</p>`, 'wide');
-  $('#hubAdv').onclick = () => { sfx('ok'); openExam('self'); };
-  $('#hubCx').onclick = () => { sfx('ok'); if (typeof fmOpen === 'function') return fmOpen('cloud'); toast('☁️ 載入中…'); loadMod('exam-formal').then(() => fmOpen('cloud')).catch(() => toast('網路不穩，請再點一次')); };
-  $('#hubFm').onclick = () => { sfx('ok'); if (typeof fmOpen === 'function') return fmOpen('list'); toast('🦉 檢測學院開門中…'); loadMod('exam-formal').then(() => fmOpen('list')).catch(() => toast('網路不穩，請再點一次')); };
-}
+/* ================= 🦉 檢測區入口已併入老師專區（teacher.js 的「📝 檢測」分頁） ================= */
 
 /* ================= 冒險經驗值與等級 =================
  * 新關卡首次通關 +30、複習（每天前 3 次）+10、年級結局首次 +60、學習檢測每單元首次完整交卷 +20。
@@ -2829,6 +2818,7 @@ function welcomeGate() {
         <button class="wgcard" id="wgToday"><b>⭐ 今日任務</b><span>${dtxt}</span><small>${D && D.allDone ? '今天全部完成！' : '每天 3 個小任務'}</small></button>
         <button class="wgcard" id="wgSign"><b>${signed ? '✅ 已簽到' : '📅 今日簽到'}</b><span>${S.streak || 0} 天</span><small>連續簽到</small></button>
         <button class="wgcard ${joined ? 'ok' : ''}" id="wgClass"><b>🏫 班級雲端</b><span>${joined ? '已連結' : '未加入'}</span><small>${joined ? '學習紀錄自動回報老師' : '輸入老師給的邀請碼'}</small></button>
+        <button class="wgcard" id="wgExam"><b>📝 我的考試</b><span>雲端考卷</span><small>老師派的線上考試、訂正在這裡</small></button>
       </div>
       <p class="wgsync" id="wgSync">${gasUrl() ? (pend ? `📦 有 ${pend} 項學習紀錄等待上傳，同步中…` : '☁️ 學習紀錄會自動上傳到雲端。') + ' <button class="btn sm" id="wgUp">☁️ 立即上傳</button>' : '📱 還沒設定雲端服務，學習紀錄只保存在這台裝置。'}</p>
       ${ST.lbCode ? '' : '<p class="wgsync">🔑 你還沒領取森林金鑰，領取後換裝置也能找回進度。<button class="btn sm" id="wgKey">領取金鑰</button></p>'}
@@ -2843,6 +2833,7 @@ function welcomeGate() {
   $('#wgToday').onclick = () => { sfx('tap'); openToday(); };
   $('#wgSign').onclick = () => { sfx('tap'); openSign(); };
   $('#wgClass').onclick = () => { sfx('tap'); if (typeof loadMod === 'function') loadMod('exam-formal').then(() => classroomSetup()).catch(() => classroomSetup()); else classroomSetup(); };
+  $('#wgExam').onclick = () => { sfx('ok'); if (typeof fmOpen === 'function') return fmOpen('cloud'); toast('☁️ 載入中…'); loadMod('exam-formal').then(() => fmOpen('cloud')).catch(() => toast('網路不穩，請再點一次')); };
   $('#wgSwitch').onclick = () => { sfx('tap'); openProfile(false); };
   $('#wgAcc').onclick = () => { sfx('tap'); lbAccount(); };
   $('#wgTch').onclick = () => { sfx('tap'); teacherZone(); };

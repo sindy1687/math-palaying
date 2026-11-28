@@ -6,12 +6,13 @@
 
 /* 老師專區圖示：黑板＋老師（不用 👩‍🏫 emoji，小尺寸渲染醜） */
 const TCH_IC = '<svg class="tchic" viewBox="0 0 48 44" aria-hidden="true"><rect x="4" y="5" width="30" height="22" rx="4" fill="#5aa86e" stroke="#7a5230" stroke-width="3.4"/><path d="M10 12h12M10 17h8" stroke="#eaf7ee" stroke-width="2.6" stroke-linecap="round"/><path d="M11 27v9M27 27v9" stroke="#7a5230" stroke-width="3.4" stroke-linecap="round"/><circle cx="39.5" cy="14" r="5.4" fill="#ffd9a8" stroke="#c98d46" stroke-width="2.6"/><path d="M33.5 33c0-4.6 2.6-7.5 6-7.5s6 2.9 6 7.5z" fill="#e0704f" stroke="#a8492f" stroke-width="2.4"/><path d="M34 23 24 16" stroke="#c9a24e" stroke-width="2.6" stroke-linecap="round"/></svg>';
+let TCH_PW = '';          // 登入時的密碼只放記憶體，用來自動解開檢測區自己的密碼閘（重整後要重打一次）
 const TCH = {
   get() { try { return JSON.parse(localStorage.getItem('mfv-teach') || 'null') || {}; } catch (e) { return {}; } },
   set(v) { try { v ? localStorage.setItem('mfv-teach', JSON.stringify(v)) : localStorage.removeItem('mfv-teach'); } catch (e) {} },
   async call(action, data = {}) {
     if (!gasUrl()) return { ok: false, err: 'nourl' };
-    const j = await gasSend(Object.assign({ action: action }, data));
+    const j = await gasSend(Object.assign({ action: action, tok: TCH.get().tok }, data));
     return j || { ok: false, err: 'net' };
   }
 };
@@ -28,7 +29,7 @@ async function teacherZone() {
   /* 已通過檢測區教師密碼（FM_TPW）→ 直接用管理員身分登入，不用重打 */
   if (typeof FM_TEACH !== 'undefined' && FM_TEACH && typeof FM_TPW !== 'undefined' && FM_TPW) {
     const j = await TCH.call('tlogin', { acc: 'admin', pw: FM_TPW });
-    if (j.ok && j.tok) { TCH.set({ tok: j.tok, acc: j.acc, name: j.name, admin: j.admin }); return tHome('list'); }
+    if (j.ok && j.tok) { TCH.set({ tok: j.tok, acc: j.acc, name: j.name, admin: j.admin }); TCH_PW = FM_TPW; return tHome('list'); }
   }
   tLoginForm();
 }
@@ -44,7 +45,7 @@ function tLoginForm(msg = '') {
     if (!acc || !pw) { $('#tMsg').textContent = '請輸入帳號和密碼。'; return; }
     $('#tMsg').textContent = '登入中…';
     const j = await TCH.call('tlogin', { acc: acc, pw: pw });
-    if (j.ok && j.tok) { TCH.set({ tok: j.tok, acc: j.acc, name: j.name, admin: j.admin }); sfx('ok'); tHome('list'); }
+    if (j.ok && j.tok) { TCH.set({ tok: j.tok, acc: j.acc, name: j.name, admin: j.admin }); TCH_PW = pw; sfx('ok'); tHome('list'); }
     else { sfx('bad'); $('#tMsg').innerHTML = j.err === 'pw' ? '⚠️ 帳號或密碼不對。<br><small>還沒有帳號？先用「管理員」＋老師密碼登入，到「老師帳號」分頁建立。</small>' : tErr(j); }
   };
   $('#tGo').onclick = go;
@@ -57,15 +58,17 @@ function tLoginForm(msg = '') {
 async function tHome(tab = 'list') {
   const me = TCH.get(); if (!me.tok) return tLoginForm();
   modal(`<h2>${TCH_IC} 老師專區</h2><p class="mnote">${tEsc(me.name || me.acc)} 老師${me.admin ? '（管理員）' : ''}，您好！</p>
-    <div class="tabs"><button class="tab ${tab === 'list' ? 'on' : ''}" id="tTabL">📋 全班總表</button>${me.admin ? `<button class="tab ${tab === 'acc' ? 'on' : ''}" id="tTabA">👥 老師帳號</button>` : ''}</div>
+    <div class="tabs"><button class="tab ${tab === 'list' ? 'on' : ''}" id="tTabL">📋 全班總表</button><button class="tab ${tab === 'exam' ? 'on' : ''}" id="tTabX">📝 檢測</button>${me.admin ? `<button class="tab ${tab === 'acc' ? 'on' : ''}" id="tTabA">👥 老師帳號</button>` : ''}</div>
     <div id="tPanel"><p class="mnote">讀取中…</p></div>
     <div class="row center"><button class="btn sm" id="tRe">🔄 重新整理</button><button class="btn sm" id="tOut">🚪 登出</button><button class="btn sm" id="tBack">返回</button></div>`, 'wide fmm');
   $('#tTabL').onclick = () => { sfx('tap'); tHome('list'); };
+  $('#tTabX').onclick = () => { sfx('tap'); tHome('exam'); };
   if ($('#tTabA')) $('#tTabA').onclick = () => { sfx('tap'); tHome('acc'); };
   $('#tRe').onclick = () => { sfx('tap'); tHome(tab); };
   $('#tBack').onclick = () => { sfx('tap'); tBack(); };
-  $('#tOut').onclick = async () => { await TCH.call('tlogout'); TCH.set(null); toast('已登出老師專區'); tBack(); };
+  $('#tOut').onclick = async () => { await TCH.call('tlogout'); TCH.set(null); TCH_PW = ''; toast('已登出老師專區'); tBack(); };
   if (tab === 'acc') return tAccPanel();
+  if (tab === 'exam') return tExamPanel();
   const j = await TCH.call('tstudents');
   const p = $('#tPanel'); if (!p || !p.isConnected) return;
   if (!j.ok) { p.innerHTML = `<p class="mnote">${tErr(j)}</p>`; if (j.err === 'login') TCH.set(null); return; }
@@ -78,15 +81,57 @@ async function tHome(tab = 'list') {
   p.querySelectorAll('[data-tstu]').forEach(el => el.onclick = () => { sfx('tap'); tStu(el.dataset.tstu); });
 }
 
+/* ---------- 檢測：出卷、派卷、批改、看學生作答（檢測區的老師功能併進來） ---------- */
+/* 登入老師專區後不用再打密碼：用老師 token 向雲端換檢測區密碼（舊版後端沒有 tkey 就退回原本的密碼閘） */
+let TCH_K = '';
+async function tchKey() {
+  if (TCH_K) return TCH_K;
+  const j = await TCH.call('tkey');
+  return j && j.ok && j.k ? (TCH_K = j.k) : '';
+}
+function tExamPanel() {
+  const p = $('#tPanel'); if (!p) return;
+  const game = typeof openExam === 'function' || typeof loadMod === 'function';
+  p.innerHTML = `<p class="mnote">出卷、派卷、批改、看學生作答，都在這裡。登入老師專區後直接點就能用，不用再打密碼。</p><div class="hubg">
+    <button class="hubc formal" id="txFm"><b>🦉 正式檢測・教師管理</b><span>建立檢測卷、發布、雲端派卷<br>看學生作答、批改評語</span></button>
+    <button class="hubc" id="txAdv"><b>🗺️ 冒險檢測・教師分頁</b><span>指派檢測任務、派送補強練習<br>逐題看每位學生的作答</span></button></div>
+    ${game ? '' : '<p class="mnote">📱 這個頁面只能看學習紀錄，檢測功能請在遊戲裡開啟老師專區。</p>'}`;
+  $('#txFm').onclick = async () => {
+    sfx('ok');
+    if (typeof fmOpen !== 'function' && typeof loadMod === 'function') { toast('🦉 檢測學院開門中…'); try { await loadMod('exam-formal'); } catch (e) { return toast('網路不穩，請再點一次'); } }
+    if (typeof fmOpen !== 'function') return toast('請在遊戲中開啟');
+    if (!FM_TEACH) { const k = await tchKey(); if (k) { FM_TEACH = true; FM_TPW = k; } }
+    fmOpen('tch');
+  };
+  $('#txAdv').onclick = async () => {
+    sfx('ok');
+    if (typeof openExam !== 'function') return toast('請在遊戲中開啟');
+    const k = await tchKey(); if (k) { try { sessionStorage.setItem('mfv-tkey', k); } catch (e) {} try { EXT_KEY = k; } catch (e) {} }
+    openExam('tch');
+  };
+}
+
 /* ---------- 個人明細 ---------- */
 async function tStu(u) {
   modal(`<h2>📖 學生學習紀錄</h2><div id="tPanel"><p class="mnote">讀取中…</p></div>
-    <div class="row center"><button class="btn sm" id="tBack">⬅ 回全班總表</button></div>`, 'wide fmm');
+    <div class="row center"><button class="btn sm" id="tBack">⬅ 回全班總表</button>${TCH.get().admin ? ' <button class="btn sm tdel" id="tDel">🗑️ 刪除學生</button>' : ''}</div>
+    <div class="mnote" id="tDelBox"></div>`, 'wide fmm');
   $('#tBack').onclick = () => { sfx('tap'); tHome('list'); };
   const j = await TCH.call('tstu', { u: u });
   const p = $('#tPanel'); if (!p || !p.isConnected) return;
   if (!j.ok) { p.innerHTML = `<p class="mnote">${tErr(j)}</p>`; return; }
   p.innerHTML = tStuHtml(j);
+  const db = $('#tDelBox');
+  if ($('#tDel') && db) $('#tDel').onclick = () => {
+    db.innerHTML = `⚠️ 確定刪除「${tEsc(j.n || u)}」？雲端存檔、排行榜、金鑰、帳號綁定都會一併刪除，<b>無法復原</b>。（學生若繼續玩，下次同步會重建一筆全新資料。） <button class="btn sm tdel" id="tDelYes">確定刪除</button> <button class="btn sm" id="tDelNo">取消</button>`;
+    $('#tDelNo').onclick = () => { db.innerHTML = ''; };
+    $('#tDelYes').onclick = async ev => {
+      ev.target.disabled = true; ev.target.textContent = '刪除中…';
+      const r = await TCH.call('tdelstu', { u: u });
+      if (r.ok) { toast(`🗑️ 已刪除 ${r.n || j.n || u}`); tHome('list'); }
+      else { db.innerHTML = tErr(r); }
+    };
+  };
 }
 /* 弱點分析：還沒過關的關卡、提示/重試很多的關卡、非數正確率低的單元 */
 function tWeak(d) {

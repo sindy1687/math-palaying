@@ -602,6 +602,15 @@ async function fmSubmitNow(e, C, force) {
   const r = fmGradeAll(e, C.ans, null, C.work);
   Object.assign(r, { id: fmId('R'), examId: e.id, vid: e.vid, title: fmTitle(e), stu: Object.assign(fmStu(), { cls: C.cls }), date: fmNow(), mins: Math.round((Date.now() - C.t0) / 60000), answers: C.ans, work:C.work || [], comments: e.items.map(() => ''), tcomment: '', showScore: e.cfg.showScore, src: 'online' });
   if (C.preview) { FM_PREVIEW = null; sfx('ok'); return fmResult(r, { preview: true }); }
+  /* 成績也寫進學習紀錄（ST.exam.hist）：存檔後會自動同步上雲端，老師專區馬上看得到分數和錯題 */
+  try { if (typeof exST === 'function' && typeof ST === 'object' && ST && ST.name) {
+    const fa = (it, a) => fmBlank(a) ? '（沒作答）' : a && a.pen && it.type !== 'money' ? '圈畫作答' : it.type === 'money' ? fmMoneyTxt(it, a) : Array.isArray(a) ? a.join(',') : String(a == null ? '' : a);
+    const items = e.items.map((it, i) => ({ t: String(it.text || '').replace(/<[^>]+>/g, '').slice(0, 80), g: fa(it, C.ans[i]), r: String(it.answer || ''), ok: r.pts[i] != null && r.pts[i] >= (+it.points || 0), c: it.concept || '' }));
+    const hist = exST().hist, d2 = new Date();
+    hist.push({ fixed: true, title: fmTitle(e), paper: r.vid || '', n: items.length, total: r.total, score: r.score, items, weak: [...new Set(items.filter(x => !x.ok && x.c).map(x => x.c))], good: [], date: `${d2.getMonth() + 1}/${d2.getDate()} ${String(d2.getHours()).padStart(2, '0')}:${String(d2.getMinutes()).padStart(2, '0')}`, t: Date.now(), src: 'fm' });
+    if (hist.length > 60) hist.shift();
+    if (typeof save === 'function') save();
+  } } catch (er) {}
   const classroom = CLASSROOM.config();
   if (!C.cloud && (C.classroomFix || classroom.student)) {
     if (!classroom.student || (C.classroomFix && C.classroomBinding !== classroom.binding)) return toast('請使用原來的班級帳號送出訂正。');
