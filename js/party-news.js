@@ -13,6 +13,8 @@ function partyLoadNews() {
       if (!response.ok) throw new Error('news unavailable');
       return response.json();
     })
+    .catch(() => new Promise((ok, bad) => { const s = document.createElement('script'); s.src = 'data/site-data.js'; s.onload = ok; s.onerror = () => bad(new Error('news unavailable')); document.head.appendChild(s); })
+      .then(() => window.MF_PARTY_NEWS || []))
     .then(rows => rows.filter(note => note && typeof note.id === 'string' &&
       Object.hasOwn(PARTY_CATEGORIES,note.kind) && typeof note.title === 'string' && typeof note.body === 'string'))
     .catch(error => { partyNewsCache = null; throw error; });

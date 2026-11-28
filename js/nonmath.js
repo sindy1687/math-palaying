@@ -18,7 +18,7 @@ const NM_GZH = ['', '一年級', '二年級', '三年級', '四年級', '五年�
 const NM_REG = { 1: { name: '彩芽奇趣森林', bld: '彩色蘑菇小屋', art: 'stump', guide: 'bunny', gname: '小兔老師', theme: 'meadow' }, 2: { name: '迷霧尋寶谷', bld: '森林尋寶營地', art: 'tent', guide: 'squirrel', gname: '松鼠老師', theme: 'berry' },
   3: { name: '幻想積木城', bld: '魔法積木城堡', art: 'castleball', guide: 'capy', gname: '河狸老師', theme: 'mushroom' }, 4: { name: '智慧機關鎮', bld: '神祕機關鐘樓', art: 'lighthouse', guide: 'fox', gname: '狐狸老師', theme: 'treehouse' },
   5: { name: '浮空祕境群島', bld: '空中飛船港口', art: 'pier', guide: 'fawn', gname: '小鹿老師', theme: 'lake' }, 6: { name: '星辰智慧神殿', bld: '星空魔法神殿', art: 'portal2', guide: 'owl', gname: '貓頭鷹老師', theme: 'moon' } };
-const NM_ART = n => `assets/nm/${n}.webp`;
+const NM_ART = n => `assets/${n}.webp`;
 /* 每個單元的七種任務（依教材內容決定能不能用；老師可以關掉） */
 const NM_TASKS = [['know', '📖', '知識探索', '閱讀教材、學習概念'], ['basic', '🌱', '基礎冒險', '原始教材的練習卷'], ['work', '🛠️', '互動工坊', '點選、撥時鐘等操作題'], ['game', '🎮', '趣味遊戲', '依單元內容設計的遊戲'], ['puzzle', '🧩', '智慧解謎', '推理及策略挑戰'], ['adv', '⚔️', '進階冒險', '單元挑戰（史詩徽章要 80%）'], ['cert', '🎓', '單元認證', '重新認證，不會覆蓋首次作答']];
 /* 共用遊戲引擎清單：目前都還沒做好，等教材確定每一題適合哪一種再做 */
@@ -212,8 +212,14 @@ function nmWrongQs(g) { const K = nmWrongKeys(g), by = {}; K.forEach(k => { cons
 /* 地圖上方的島嶼工具列 */
 function nmMapBar(gg) {
   const g = gg - 100, s = nmS(), units = nmLive(g), got = units.filter(U => s.badges[U.bid]).length, R = NM_REG[g];
-  const el = document.createElement('div'); el.className = 'nmmapbar';
-  el.innerHTML = `<b>🏝️ ${NM_GZH[g]}・${R.name}</b><span>🏅 ${got}／${units.length}</span><span>💎 ${(ST.items && ST.items.crystal) || 0}</span><button class="btn sm" data-nmv="g${g}">🧭 年級大廳</button><button class="btn sm" data-nmv="museum">🏛️ 徽章</button><button class="btn sm" data-nmv="hub">🏝️ 探索島大廳</button>`;
+  const el = document.createElement('div'); el.className = 'nmmapbar' + (NM.barOpen ? ' open' : '');
+  el.innerHTML = `<div class="nmfull"><b>🏝️ ${NM_GZH[g]}・${R.name}</b><span>🏅 ${got}／${units.length}</span><span>💎 ${(ST.items && ST.items.crystal) || 0}</span><button class="btn sm" data-nmv="g${g}">🧭 年級大廳</button><button class="btn sm" data-nmv="museum">🏛️ 徽章</button><button class="btn sm" data-nmv="hub">🏝️ 探索島大廳</button></div><button class="chip nmtgl" title="探索島工具">🏝️</button>`;
+  const btn = el.querySelector('.nmtgl'), pan = el.querySelector('.nmfull');
+  const place = () => { if (!el.classList.contains('open')) return; const b = btn.getBoundingClientRect(), p = pan.getBoundingClientRect();
+    let x = b.right - p.width; if (x < 8) x = Math.min(b.left, innerWidth - p.width - 8); let y = b.bottom + 6; if (y + p.height > innerHeight - 8) y = b.top - 6 - p.height;
+    pan.style.left = Math.max(8, x) + 'px'; pan.style.top = Math.max(8, y) + 'px'; };
+  btn.onclick = () => { sfx('tap'); NM.barOpen = !el.classList.contains('open'); el.classList.toggle('open'); place(); };
+  if (NM.barOpen) setTimeout(place, 80);
   $('#screen').appendChild(el);
   el.querySelectorAll('[data-nmv]').forEach(b => b.onclick = () => { sfx('tap'); if (b.dataset.nmv === 'museum') NM.bookG = g; nmHome(b.dataset.nmv); });
 }
@@ -333,7 +339,7 @@ if (typeof KINDS !== 'undefined') {
 /* ---------- 探索島入口 ---------- */
 async function nmHome(view) {
   nmS();
-  if (!NM.loaded) { setScreen(`<div class="nmhome"><p class="center">🧭 正在前往非數探索島…</p></div>`, 'nm'); try { await Promise.race([Promise.all([nmAllMats(), nmLoadCfg()]), new Promise(r => setTimeout(r, 6000))]); } catch (e) {} NM.loaded = 1; }
+  if (!NM.loaded) { setScreen(`<div class="nmhome"><p class="center">🧭 正在前往奇想探險島…</p></div>`, 'nm'); try { await Promise.race([Promise.all([nmAllMats(), nmLoadCfg()]), new Promise(r => setTimeout(r, 6000))]); } catch (e) {} NM.loaded = 1; }
   nmBuildMaps(); nmEval(NM_UNITS); nmWearSync(); save();
   if (!view) view = 'hub';
   if (view === 'map') { NM.g = NM.g || 1; if (GMAP[100 + NM.g] && GMAP[100 + NM.g].map.length) return goGradeMap(100 + NM.g); view = 'g' + NM.g; }
@@ -341,13 +347,13 @@ async function nmHome(view) {
   NM.tab = view; nmHubRender();
 }
 const NM_TABS = [['hub', '🏝️ 六大探索區'], ['museum', '🏛️ 徽章博物館'], ['equip', '🎖️ 裝備徽章'], ['series', '📚 系列收集'], ['rec', '📊 學習紀錄']];
-function nmTop(title) { return `<div class="nmtop"><button class="btn sm" id="nmBack">⬅ ${title}</button><h1>🏝️ 非數探索島</h1><span class="nmcry">💎 探索水晶 ${(ST.items && ST.items.crystal) || 0}</span></div>`; }
+function nmTop(title) { return `<div class="nmtop"><button class="btn sm" id="nmBack">⬅ ${title}</button><h1>🏝️ 奇想探險島</h1><span class="nmcry">💎 探索水晶 ${(ST.items && ST.items.crystal) || 0}</span></div>`; }
 function nmHwHtml(g) { const now = Date.now(), L = (nmCfg().hw || []).filter(h => (!g || +h.g === g) && (!h.due || new Date(h.due + 'T23:59:59').getTime() >= now - 86400000 * 7));
   if (!L.length) return ''; return `<div class="nmhw"><b>📌 老師指定作業</b>${L.map(h => { const U = NM_UNITS.find(x => x.key === h.unit), done = U && nmUnitStat(U).done; return `<button class="nmhwi ${done ? 'ok' : ''}" data-hwu="${nmEsc(h.unit)}">${done ? '✅' : '📝'} ${NM_GZH[h.g] || ''} ${nmEsc(U ? (U.no ? U.no + ' ' : '') + U.title : h.title || '單元')}${h.due ? `<small>期限 ${nmEsc(h.due)}</small>` : ''}${h.note ? `<small>${nmEsc(h.note)}</small>` : ''}</button>`; }).join('')}</div>`; }
 function nmHubRender() {
   const s = nmS(), units = NM_UNITS, worn = nmWorn();
-  setScreen(`<div class="nmhome">${nmTop('森林大地圖')}
-    <div class="tabs nmtabs">${NM_TABS.map(([k, n]) => `<button class="tab ${NM.tab === k ? 'on' : ''}" data-nt="${k}">${n}</button>`).join('')}<button class="tab" id="nmTeach">👩‍🏫 老師</button></div>
+  setScreen(`<div class="nmhome nm-island">${nmTop('森林大地圖')}
+    <div class="tabs nmtabs" role="group" aria-label="探索島功能">${NM_TABS.map(([k, n]) => `<button class="tab ${NM.tab === k ? 'on' : ''}" data-nt="${k}" aria-pressed="${NM.tab === k}">${n}</button>`).join('')}<button class="tab" id="nmTeach">👩‍🏫 老師</button></div>
     <div class="nmhead">${worn ? `<span class="nmworn">${nmWornHtml(worn, 40)}<small>代表徽章：${nmEsc(worn.n)}</small></span>` : ''}${(NM.ann || []).slice(-3).map(a => `<span class="nmann">${{ nmhw: '📌', nmev: '🎉' }[a.cat] || '📢'} ${nmEsc(a.title)}</span>`).join('')}</div><div id="nmBody"></div></div>`, 'nm');
   $('#nmBack').onclick = () => { sfx('tap'); goWorld(); };
   document.querySelectorAll('[data-nt]').forEach(b => b.onclick = () => { sfx('tap'); NM.tab = b.dataset.nt; nmHubRender(); });
@@ -357,9 +363,14 @@ function nmHubRender() {
   else if (NM.tab === 'equip') B.innerHTML = nmEquipHtml();
   else if (NM.tab === 'series') B.innerHTML = nmSeriesHtml();
   else if (NM.tab === 'rec') B.innerHTML = nmRecHtml(units);
-  else B.innerHTML = nmHwHtml(0) + `<div class="nmhub">${nmGrades().map(g => { const R = NM_REG[g], L = nmLive(g), got = L.filter(U => s.badges[U.bid]).length, open = nmOpenG(g);
-      return `<button class="nmisle ${open ? '' : 'lock'} ${L.length ? '' : 'empty'}" data-go="${g}"><img class="ic" src="${NM_ART(R.art)}" alt=""><span class="nmit"><b>${NM_GZH[g]}・${R.name}</b><small>入口：${R.bld}・引導：${R.gname}</small><small>${L.length ? `${L.length} 個單元・徽章 ${got}／${L.length}` : '⏳ 尚未匯入教材'}${open ? '' : '・🔒 老師目前指定其他年級'}</small></span><span class="nmleg">${nbImg(NM_POOL.G[g], 46, { cls: s.badges['nmg_' + g] ? 't4' : 'sil' })}<small>${s.badges['nmg_' + g] ? nmLegName(g) : '？？？'}</small></span></button>`; }).join('')}</div>
-    <p class="mnote">六個年級都可以自由進入（老師可以指定學習範圍）。每個年級有自己的地圖、引導老師、單元徽章和學習紀錄，和數學世界的進度分開計算；帳號、角色、裝備、商城、小屋、農場是共用的。</p>`;
+  else B.innerHTML = nmHwHtml(0) + `<div class="nmhub">${nmGrades().map(g => {
+    const region = NM_REG[g], lessons = nmLive(g), count = lessons.length, earned = lessons.filter(unit => s.badges[unit.bid]).length;
+    const open = nmOpenG(g), badge = s.badges['nmg_' + g];
+    const status = !open ? '老師目前指定其他年級' : count ? `徽章 ${earned}／${count}` : '尚未匯入教材';
+    return `<button class="nmisle ${open ? '' : 'lock'} ${count ? '' : 'empty'}" data-go="${g}"><span class="nm-region-art"><img class="ic" src="${NM_ART(region.art)}" alt=""></span>
+      <span class="nmit"><small class="nm-region-grade">${NM_GZH[g]}</small><b>${region.name}</b><small>${region.gname}帶領探索</small><span class="nm-region-status">${status}</span></span>
+      ${badge ? `<span class="nmleg" title="${nmEsc(nmLegName(g))}">${nbImg(NM_POOL.G[g], 38, { cls: 't4' })}</span>` : ''}</button>`;
+  }).join('')}</div><p class="nm-island-note">各年級的單元徽章與學習紀錄獨立計算。老師可指定學習範圍。</p>`;
   nmHubBind(units); nbWatch(B);
 }
 function nmHubBind(units) {
@@ -450,9 +461,9 @@ function nmBadgeShow(got) {
   sfx('win'); nbWatch(); $('#nmOk').onclick = () => closeModal(); $('#nmWear').onclick = () => { nmEquip(b.bid, 0); closeModal(); };
 }
 /* ---------- 裝備 ---------- */
-function nmEquip(bid, at) { const s = nmS(); if (!s.badges[bid]) return; let E = s.equip.filter(x => x !== bid); const n = nmSlots();
+function nmEquip(bid, at, el) { const s = nmS(); if (!s.badges[bid]) return; let E = s.equip.filter(x => x !== bid); const n = nmSlots();
   if (at == null) { if (E.length >= n) { toast(`裝備欄已滿（${n} 格），先卸下一個徽章`); return; } E.push(bid); } else E.splice(at, 0, bid);
-  s.equip = E.slice(0, n); nmWearSync(); s.log.push({ t: Date.now(), a: 'equip', b: bid }); nmSyncNow(); toast(`🎖️ 已裝備「${s.badges[bid].n}」`); if (SCREEN === 'nm') nmHubRender(); }
+  s.equip = E.slice(0, n); nmWearSync(); s.log.push({ t: Date.now(), a: 'equip', b: bid }); nmSyncNow(); if (typeof badgeFx === 'function') badgeFx(el); toast(`🎖️ 已裝備「${s.badges[bid].n}」`); if (SCREEN === 'nm') nmHubRender(); }
 function nmUnequip(bid) { const s = nmS(); s.equip = s.equip.filter(x => x !== bid); nmWearSync(); nmSyncNow(); if (SCREEN === 'nm') nmHubRender(); }
 const nmWear = bid => nmEquip(bid, 0);
 function nmEquipHtml() {
@@ -465,8 +476,8 @@ function nmEquipHtml() {
     <h3>我的徽章</h3><div class="nmgrid">${all.map(x => { const on = E.some(e => e.b === x.b), A = NB_AB[x.ic || nbIcon(x.img)] || {}; return `<div class="nmb got t${x.tier}">${nbImg(x.img, 70, { cls: 't' + x.tier, hue: x.hue || 0 })}<b>${nmEsc(x.n)}</b><small>${NM_TIER[x.tier]}・${A.n || ''}：${A.d || ''}</small>${on ? '<span class="nmtier on">裝備中</span>' : `<button class="btn sm" data-eq="${x.b}">裝備</button>`}</div>`; }).join('') || '<p class="dim">還沒有徽章，先去探索島地圖完成練習卷吧！</p>'}</div></div>`;
 }
 function nmEquipBind() {
-  document.querySelectorAll('[data-eq]').forEach(b => b.onclick = () => { sfx('tap'); nmEquip(b.dataset.eq); });
-  document.querySelectorAll('[data-eqf]').forEach(b => b.onclick = () => { sfx('tap'); nmEquip(b.dataset.eqf, 0); });
+  document.querySelectorAll('[data-eq]').forEach(b => b.onclick = () => nmEquip(b.dataset.eq, null, b.closest('.nmb') || b));
+  document.querySelectorAll('[data-eqf]').forEach(b => b.onclick = () => nmEquip(b.dataset.eqf, 0, b.closest('.nmslot') || b));
   document.querySelectorAll('[data-uneq]').forEach(b => b.onclick = () => { sfx('tap'); nmUnequip(b.dataset.uneq); });
 }
 /* ---------- 系列收集 ---------- */
@@ -508,13 +519,16 @@ function nmBadgeInfo(bid, units) {
       <div class="nmtiers">${[1, 2, 3].map(k => `<span>${nbImg(U.img[k], 70, { cls: t >= k ? 't' + k : 'gray', hue: U.hue[k] })}<small>${NM_TIER[k]}</small></span>`).join('')}</div>`; }
   else if (/^nmg_/.test(bid)) { const g = +bid.slice(4), G = nmGradeState(g, units); cond = `<ul class="nmcond"><li class="${G.total && G.epic === G.total ? 'ok' : ''}">${NM_GZH[g]}全部單元都是史詩徽章　<small>${G.epic}／${G.total}</small></li><li class="${G.ch >= nmCfg().badge.leg ? 'ok' : ''}">通過${NM_GZH[g]}年級終極挑戰（${nmCfg().badge.leg}%）　<small>最佳 ${G.ch || '－'}${G.ch ? '%' : ''}</small></li></ul>`; }
   else cond = `<ul class="nmcond"><li class="${[1, 2, 3, 4, 5, 6].every(g => s.badges['nmg_' + g]) ? 'ok' : ''}">收集一到六年級全部傳奇徽章　<small>${[1, 2, 3, 4, 5, 6].filter(g => s.badges['nmg_' + g]).length}／6</small></li><li class="${(s.masterCh || 0) >= 85 ? 'ok' : ''}">通過終極挑戰（85%）</li></ul>`;
-  const img = b ? b.img : U ? U.img[1] : bid === 'nmmaster' ? NM_POOL.M : NM_POOL.G[+bid.slice(4)], hid = !b && !U, A = NB_AB[(b && b.ic) || (U && nbIcon(U.img[1])) || nbIcon(img)] || {};
+  const img = b ? b.img : U ? U.img[1] : bid === 'nmmaster' ? NM_POOL.M : NM_POOL.G[+bid.slice(4)], A = NB_AB[(b && b.ic) || (U && nbIcon(U.img[1])) || nbIcon(img)] || {};
   const rec = b ? `<div class="nmrec">📅 第一次獲得：${new Date(b.first || b.at).toLocaleDateString('zh-TW')}${b.at && b.first && b.at !== b.first ? `　⬆️ 升級：${new Date(b.at).toLocaleDateString('zh-TW')}` : ''}<br>📘 對應單元：${nmEsc(b.unit || (U ? U.title : ''))}<br>✅ 達成條件：${nmEsc(b.cond || '')}${b.src === 'recert' ? '（重玩後達成）' : ''}<br>🎖️ 能力：經驗 +${NB_RAR[b.tier].xp}%、葉子 +${NB_RAR[b.tier].coin}%；${A.n}：${A.d}<br>${NB_SERIES[b.ser || nbSeries(img)][1]} ${NB_SERIES[b.ser || nbSeries(img)][0]}系列</div>` : '';
-  modal(`<div class="nmbinfo"><div class="center">${nbImg(img, 140, { cls: b ? 't' + b.tier : hid ? 'sil' : 'gray', hue: b ? b.hue || 0 : U ? U.hue[1] : 0 })}</div><h2>${hid ? '？？？（隱藏徽章）' : nmEsc(b ? b.n : U.title)}</h2>
-    <p class="center">${b ? `<span class="nmtier ${NM_TC[b.tier]}">${NM_TIER[b.tier]}徽章</span>` : '<span class="nmtier">尚未獲得</span>'}</p>${rec}${cond}
-    <div class="row center">${b ? `<button class="btn main" id="nmWearB">${nmEquipList().some(e => e.b === bid) ? '✅ 裝備中（設成代表）' : '🎖️ 裝備這個徽章'}</button>` : U ? `<button class="btn main" id="nmGoU">🗺️ 去這個單元</button>` : ''}<button class="btn" id="nmBX">關閉</button></div></div>`);
+  const name = b?.n || U?.title || (bid === 'nmmaster' ? NM_LEG_NAME.M : NM_LEG_NAME[+bid.slice(4)]) || '探險島徽章';
+  const startRates = NB_RAR[U ? 1 : 4];
+  modal(`<div class="nmbinfo"><header class="badge-detail-head"><h2>${nmEsc(name)}</h2><span>${b ? NM_TIER[b.tier] + '徽章' : '尚未獲得'}</span></header>
+    <div class="badge-detail-body"><div class="badge-detail-art">${nbImg(img, 170, { cls: b ? 't' + b.tier : 'vis', hue: b ? b.hue || 0 : U ? U.hue[1] : 0 })}</div>
+    <div class="badge-detail-text"><h3>徽章故事</h3><p>${nmEsc(islandBadgeStory(name, img))}</p><h3>徽章能力</h3>${rec || `<p>取得後裝備可得經驗＋${startRates.xp}%、葉子＋${startRates.coin}%。${A.d ? `<br>${A.n}：${A.d}。` : ''}</p>`}<h3>取得方式</h3>${cond}</div></div>
+    <div class="row center">${b ? `<button class="btn main" id="nmWearB">${nmEquipList().some(e => e.b === bid) ? '設為代表徽章' : '裝備這個徽章'}</button>` : U ? `<button class="btn main" id="nmGoU">前往單元</button>` : ''}<button class="btn" id="nmBX">關閉</button></div></div>`, 'wide badge-detail');
   nbWatch(); $('#nmBX').onclick = () => closeModal();
-  if ($('#nmWearB')) $('#nmWearB').onclick = () => { closeModal(); nmEquipList().some(e => e.b === bid) ? nmEquip(bid, 0) : nmEquip(bid); };
+  if ($('#nmWearB')) $('#nmWearB').onclick = () => { const art = $('.badge-detail-art'), r = art && art.getBoundingClientRect(); closeModal(); nmEquip(bid, nmEquipList().some(e => e.b === bid) ? 0 : null, r && r.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null); };
   if ($('#nmGoU')) $('#nmGoU').onclick = () => { closeModal(); NM.g = U.g; nmUnitMenu(U); };
 }
 /* ---------- 學習紀錄 ---------- */
@@ -555,7 +569,7 @@ function nmTRender(msg) {
     <div class="nmform"><label>年級 <select id="hwG">${[1, 2, 3, 4, 5, 6].map(g => `<option value="${g}">${NM_GZH[g]}</option>`).join('')}</select></label><label>單元 <select id="hwU"></select></label><label>期限 <input type="date" id="hwD"></label><label>說明 <input id="hwN" maxlength="60" placeholder="例如：完成基礎冒險和單元認證"></label></div><div class="row center"><button class="btn main" id="hwAdd">➕ 新增作業</button></div>`;
   else if (T === 'badge') body = `<p class="mnote">單元徽章的門檻（百分比）。改了之後，學生下次打開探索島就會用新的門檻（已經拿到的徽章不會降級）。</p><div class="nmform">${[['rare', '稀有：首次作答（或單元認證）正確率'], ['epic', '史詩：首次作答（或單元認證）正確率'], ['adv', '史詩：進階冒險（單元挑戰）'], ['leg', '傳奇：年級終極挑戰']].map(([k, n]) => `<label>${n} <input type="number" min="1" max="100" id="bd_${k}" value="${C.badge[k]}">%</label>`).join('')}</div>
     <p class="mnote">每種稀有度的獎勵（葉子、探索水晶、經驗）和徽章能力、系列收集的規則見「徽章博物館」說明。</p><div class="row center"><button class="btn main" id="ntBSave">💾 儲存徽章設定</button></div>`;
-  else if (T === 'ann') body = `<p class="mnote">公告會顯示在非數探索島大廳。</p><div class="nmform"><label>分類 <select id="anC"><option value="nm">📢 非數教材更新</option><option value="nmhw">📌 指定作業</option><option value="nmev">🎉 探索活動</option></select></label><label>內容 <input id="anT" maxlength="60" placeholder="公告內容"></label></div><div class="row center"><button class="btn main" id="anGo">📢 發布公告</button></div>`;
+  else if (T === 'ann') body = `<p class="mnote">公告會顯示在奇想探險島大廳。</p><div class="nmform"><label>分類 <select id="anC"><option value="nm">📢 非數教材更新</option><option value="nmhw">📌 指定作業</option><option value="nmev">🎉 探索活動</option></select></label><label>內容 <input id="anT" maxlength="60" placeholder="公告內容"></label></div><div class="row center"><button class="btn main" id="anGo">📢 發布公告</button></div>`;
   else if (T === 'stat') body = `<div class="row center"><button class="btn main" id="ntRep">📊 打開學生學習狀況表</button></div><p class="mnote">依學生和單元查看首次作答正確率、單元認證、進階冒險和徽章；作答時間、錯題在學生自己的「學習紀錄」裡。</p>`;
   else if (T === 'fmt') body = nmFmtHtml();
   modal(head + body + foot, 'wide');

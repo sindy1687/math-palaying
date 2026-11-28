@@ -1,0 +1,43 @@
+# 專案筆記
+
+## 每次修改都要另存日期副本（使用者要求）
+
+改完檔案、驗證通過後，把**這次改過的檔案**傳給：
+
+```
+node tools/_dated_copy.js js/teacher.js cloud/leaderboard.gs ...
+```
+
+會複製成 `版本備份/YYYY-MM-DD/<原路徑>/<檔名>_YYYY-MM-DD.<副檔名>`（台北時間；同一天再存會覆蓋成當天最新版）。
+原檔名不改（index.html 靠原檔名載入）。`版本備份/` 已加進 .gitignore。不給參數會抓 git 所有未提交的改動。
+
+## 本機測試
+
+- `node _srv.js` → http://localhost:8765（fetch 才能讀 `data/*.json`）。
+- 直接用檔案總管雙擊 `index.html`（file://）也能玩：檢測卷與派對消息會改用 `<script>` 載入 `data/site-data.js`（fetch 在 file:// 會被瀏覽器擋掉）。
+
+## data/site-data.js（產生的檔案，勿手編）
+
+`data/exam-index.json`、其列出的 `by-*.json`、或 `data/party-news.json` 更新後，要重跑：
+
+```
+node tools/_pack_data.js
+```
+
+產生 `data/site-data.js`（`window.MF_SITE_EXAMS` + `window.MF_PARTY_NEWS`），並一起部署／同步到 OneDrive，file:// 開啟的裝置才拿得到新考卷。
+
+## 驗證檢測卷載入
+
+```
+node _srv.js &        # 先開伺服器
+node tools/_check_exams.js   # 用無頭 Chrome 測 http:// 與 file:// 三種開法
+```
+
+預期：每種開法都 `exams:72`、`papersShown:69`、`news:3`。
+
+## 帳號與金鑰
+
+- 新裝置第一次開啟 → `lbLogin(1)` 登入閘（建立角色／金鑰找回／帳號密碼）。
+- 建好角色 → `lbIssueKey()` 自動 `bind` 領取登入碼並顯示，同時 `syTick('bind')` 把整份存檔上傳 GAS。
+- 已領金鑰後 `ST.lbCode` 有值；`welcomeGate` 對沒有金鑰的舊帳號會顯示「領取金鑰」。
+- `node tools/_check_login.js` 用 mock 的 gasSend 驗證整條流程（不會動到真的雲端）。

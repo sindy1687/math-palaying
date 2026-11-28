@@ -90,6 +90,8 @@ function bindMoney(t) {
   document.querySelectorAll('[data-madd]').forEach(b => b.onclick = () => { const v = +b.dataset.madd; S[v] = (S[v] || 0) + 1; sfx('coin'); draw(); });
   W.onclick = e => { const b = e.target.closest('[data-mrm]'); if (!b) return; const v = +b.dataset.mrm; S[v] = Math.max(0, (S[v] || 0) - 1); sfx('tap'); draw(); };
   const c = document.querySelector('[data-mclr]'); if (c) c.onclick = () => { Object.keys(S).forEach(k => delete S[k]); sfx('tap'); draw(); };
+  mdBindStandalone(sum.closest('.mtool'), '錢幣工具', () =>
+    [Object.entries(S).reduce((total, [value, count]) => total + Number(value) * count, 0)]);
   draw();
 }
 
@@ -121,21 +123,28 @@ function ldivHtml(t) {
   h += `</div><div class="ldpad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(d => `<button class="ldk" data-k="${d}">${d}</button>`).join('')}<button class="ldk" data-k=".">.</button><button class="ldk wide" data-k="del">⌫</button><button class="ldk wide" data-k="clr">清空</button></div><small class="ldtip">👆 先點格子，再按數字。最上面一排寫商，下面寫乘出來的數和相減的結果</small>`;
   return h;
 }
-function bindLdiv(root) {
+function bindLdiv(root, values = {}) {
   root = root || document.querySelector('.wtool') || document; const box = root.querySelector('.ldiv'); if (!box) return;
   const cells = [...box.querySelectorAll('.ldc.in')]; let sel = cells[0];
+  const key = c => c.dataset.r + '_' + c.dataset.c;
+  const write = (c, value) => {
+    c.textContent = value;
+    if (value) values[key(c)] = value; else delete values[key(c)];
+  };
+  cells.forEach(c => { c.textContent = values[key(c)] || ''; });
   const pick = c => { cells.forEach(x => x.classList.toggle('on', x === c)); sel = c; };
   pick(cells.find(c => c.dataset.r === '0'));
   cells.forEach(c => c.onclick = () => { pick(c); sfx('tap'); });
   root.querySelectorAll('.ldk:not([data-ta])').forEach(k => k.onclick = () => {
     const v = k.dataset.k; sfx('tap');
-    if (v === 'clr') { cells.forEach(c => c.textContent = ''); return pick(cells[0]); }
+    if (v === 'clr') { cells.forEach(c => write(c, '')); return pick(cells[0]); }
     if (!sel) return;
-    if (v === 'del') { if (sel.textContent) sel.textContent = ''; else { const p = cells[cells.indexOf(sel) - 1]; if (p && p.dataset.r === sel.dataset.r) { p.textContent = ''; pick(p); } } return; }
-    if (v === '.') { sel.textContent = (sel.textContent || '').replace('.', '') + '.'; return; }
-    sel.textContent = v + (sel.textContent.endsWith('.') ? '.' : '');
+    if (v === 'del') { if (sel.textContent) write(sel, ''); else { const p = cells[cells.indexOf(sel) - 1]; if (p && p.dataset.r === sel.dataset.r) { write(p, ''); pick(p); } } return; }
+    if (v === '.') { write(sel, sel.textContent.replace('.', '') + '.'); return; }
+    write(sel, v + (sel.textContent.endsWith('.') ? '.' : ''));
     const nx = cells[cells.indexOf(sel) + 1]; if (nx && nx.dataset.r === sel.dataset.r) pick(nx);
   });
+  if (root.matches('.wtool')) mdBindStandalone(root, 'vboard', () => [mdColumnValue(values, 0)]);
 }
 
 /* ================= 🧰 教具工具箱（12 種核心教具＋倍數棋盤） =================
@@ -151,6 +160,37 @@ const tbFr = (n, d) => { if (!d) return '0'; const g = tbG(n, d) || 1, N = n / g
 const tbRaw = (k, d, unit = '條') => `${frc(k, d)}${k >= d && d > 0 ? `<small>（滿 ${Math.floor(k / d)} ${unit}${k % d ? `又 ${k % d} 格` : ''}）</small>` : ''}`;
 const tbStep = (k, v, lab) => `<span class="tbstep"><b>${lab}</b><button data-ta="${k}" data-tv="-1">－</button><em>${v}</em><button data-ta="${k}" data-tv="1">＋</button></span>`;
 const tbBtn = (a, v, t, cls = '') => `<button class="tbb ${cls}" data-ta="${a}" data-tv="${v}">${t}</button>`;
+function decFracInfo(q) {
+  const text = (q && q.text || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ');
+  if (/百分率|百分之|[%％]/.test(text) || q && q.kind === 'multi' && q.fields && q.fields.length > 3 && !q.frac && !q.mixed) return null;
+  const decimal = text.match(/\d+\.\d+/);
+  const pointToFrac = /數線上.{0,24}點用分數記作/.test(text);
+  const toFrac = pointToFrac || !!decimal && (/用分數.{0,8}(?:表示|記作)|化成分數|改寫成分數|換成分數|最簡分數/.test(text) || /小數.{0,8}分數/.test(text));
+  const toDec = /用小數.{0,8}(?:表示|記作)|分數.{0,8}(?:化成|改寫|換成)小數|化成小數|改寫成小數/.test(text);
+  if (!toFrac && !toDec) return null;
+  const reduce = (n, d) => { const g = tbG(Math.abs(n), Math.abs(d)) || 1; return { n: n / g, d: d / g }; };
+  const fromDecimal = value => {
+    const m = String(value).match(/^(\d+)(?:\.(\d+))?$/);
+    if (!m) return null;
+    const part = m[2] || '', d = 10 ** part.length;
+    return reduce(+m[1] * d + +(part || 0), d);
+  };
+  if (toFrac) {
+    let decimalText, value;
+    if (decimal) {
+      decimalText = decimal[0];
+      value = fromDecimal(decimalText);
+    } else if (q && Array.isArray(q.answer)) {
+      const a = q.answer;
+      value = q.mixed && a.length === 3 ? reduce(a[0] * a[2] + a[1], a[2]) : a.length >= 2 ? reduce(a[0], a[1]) : null;
+      if (value) decimalText = String(value.n / value.d);
+    }
+    return value ? { direction: 'toFrac', decimal: decimalText, n: value.n, d: value.d } : null;
+  }
+  const found = q ? tbFracs(q)[0] : null;
+  const f = found || (q && typeof q.answer === 'number' ? fromDecimal(q.answer) : null);
+  return f && f.d ? { direction: 'toDec', n: f.n, d: f.d, explicit: !!found } : null;
+}
 function tbPaint(id, k) { const m = document.querySelector('#tbx .tbmain'); if (!m || m._dg === TB.k) return; m._dg = TB.k; let drag = false; const hit = e => { const el = document.elementFromPoint(e.clientX, e.clientY); return el && el.dataset && el.dataset.i != null && el.closest('#' + id) ? +el.dataset.i : null; };
   m.onpointerdown = e => { if (!e.target.closest('#' + id)) return; e.preventDefault(); drag = true; m.setPointerCapture(e.pointerId); TB.undo.push(JSON.stringify(TB.S)); TB.rev = true; const i = hit(e); if (i != null && TOOLS[k].act(TB.S, 'paint', i) !== false) tbRender(true); };
   m.onpointermove = e => { if (!drag) return; e.preventDefault(); const i = hit(e); if (i != null && TOOLS[k].act(TB.S, 'paint', i) !== false) tbRender(true); };
@@ -207,6 +247,11 @@ const TOOLS = {
       if (a !== 'give') return false; const max = Math.floor(S.n / S.k); if (S.g >= max) return false; S.g = v === 99 ? max : S.g + 1; } },
   /* 6. 直式計算板 */
   vboard: { n: '直式計算板', ic: '📝', tip: '點格子，再按下面的數字。從個位算起，進位的小數字寫在最上面一排；除法先寫商，再寫乘出來的數和相減的結果。',
+    resultRow(S) { const digits = S.b.replace('.', '').length; return S.op === '×' && digits > 1 ? digits + 1 : 1; },
+    result(S) {
+      if (S.edit || !S.a || !S.b) return null;
+      return mdColumnValue(S.cells, S.op === '÷' ? 0 : this.resultRow(S));
+    },
     init(q) { const t = (q.text || '').replace(/<[^>]+>/g, ' ').replace(/（|）/g, ' '), m = /class="frac"/.test(q.text || '') ? null : t.match(/(\d+(?:\.\d+)?)\s*([＋+－\-×x÷/])\s*(\d+(?:\.\d+)?)/);
       let a, b, op; if (m) { a = m[1]; b = m[3]; op = { '＋': '+', '+': '+', '－': '-', '-': '-', '×': '×', x: '×', '÷': '÷', '/': '÷' }[m[2]]; }
       else { let ns = tbNums(q); if (ns.length > 2) ns = ns.filter(v => v !== 1); a = ns[0] != null ? String(ns[0]) : ''; b = ns[1] != null ? String(ns[1]) : ''; op = /除以|平分|平均|分給|分成|每.{0,6}裝|幾袋|幾包|幾盒/.test(t) ? '÷' : (/每|倍/.test(t) || (/(^|[^\d.])1\s*[^\d\s.]/.test(t) && /共|全部/.test(t))) ? '×' : /剩|少|相差|多多少|還有/.test(t) ? '-' : '+'; }
@@ -215,15 +260,16 @@ const TOOLS = {
       return { a: a || '', b: b || '', op, cells: {}, sel: null, ent: a ? 'b' : 'a', edit: !(a && b) }; },
     html(S) { const opName = { '+': ['第一個數', '第二個數'], '-': ['被減數', '減數'], '×': ['被乘數', '乘數'], '÷': ['被除數', '除數'] }[S.op], opBtns = `<div class="tbrow">${['+', '-', '×', '÷'].map(o => tbBtn('op', o, { '+': '＋ 加法', '-': '－ 減法', '×': '× 乘法', '÷': '÷ 除法' }[o], S.op === o ? 'on sm' : 'sm')).join('')}</div>`;
       if (S.edit || !S.a || !S.b) return `<div class="tbent">${['a', 'b'].map((k, i) => `<button class="tbentb ${S.ent === k ? 'on' : ''}" data-ta="ent" data-tv="${k}"><small>${opName[i]}</small><b>${S[k] || '？'}</b></button>`).join(`<span class="tbop">${{ '+': '＋', '-': '－', '×': '×', '÷': '÷' }[S.op]}</span>`)}</div><div class="ldpad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(d => `<button class="ldk" data-ta="num" data-tv="${d}">${d}</button>`).join('')}<button class="ldk" data-ta="num" data-tv=".">.</button><button class="ldk wide" data-ta="num" data-tv="del">⌫</button></div>${opBtns}<div class="tbrow">${tbBtn('go', 0, '✅ 排好直式', S.a && S.b ? '' : 'off')}</div>`;
-      if (S.op === '÷' && S.a && S.b) return ldivHtml({ t: 'ldiv', a: S.a, b: S.b }) + opBtns + `<div class="tbrow">${tbBtn('edit', 0, '✏️ 改數字', 'sm')}</div>`;
+      const save = TB.md ? `<div class="tbrow">${tbBtn('x:save', 0, '💾 存到答案暫存區', 'sm')}</div>` : '';
+      if (S.op === '÷' && S.a && S.b) return ldivHtml({ t: 'ldiv', a: S.a, b: S.b }) + save + opBtns + `<div class="tbrow">${tbBtn('edit', 0, '✏️ 改數字', 'sm')}</div>`;
       let A = S.a, B = S.b; if (S.op !== '×') { const fa = (A.split('.')[1] || '').length, fb = (B.split('.')[1] || '').length, f = Math.max(fa, fb); if (f) { A = (+A).toFixed(f); B = (+B).toFixed(f); } }
       const da = A.replace('.', ''), db = B.replace('.', ''), pa = A.includes('.') ? A.length - 1 - A.indexOf('.') : 0, pb = B.includes('.') ? B.length - 1 - B.indexOf('.') : 0;
-      const n = Math.max(da.length, db.length) + (S.op === '×' ? db.length : 1) + 1, mul = S.op === '×', rows = mul ? [db.length > 1 ? db.length : 0, 1].reduce((x, y) => x + y, 0) : 1;
+      const n = Math.max(da.length, db.length) + (S.op === '×' ? db.length : 1) + 1, mul = S.op === '×';
       const cell = (r, c, txt, cls) => `<b class="ldc ${cls}" ${cls.includes('in') ? `data-ta="sel" data-tv="${r}_${c}"` : ''}>${txt}</b>`, rowFix = (s, p, op = '') => Array.from({ length: n }, (_, c) => { const i = c - (n - s.length); return cell(0, c, c === 0 && op ? op : i >= 0 ? s[i] + (p && i === s.length - 1 - p ? '<em class="lddot">.</em>' : '') : '', 'fix'); }).join('');
       const ed = r => Array.from({ length: n }, (_, c) => { const k = r + '_' + c; return cell(r, c, S.cells[k] || '', 'in' + (S.sel === k ? ' on' : '') + (r === 0 ? ' small' : '')); }).join('');
       let h = `<div class="ldiv vb"><div class="ldrow">${ed(0)}</div><div class="ldrow">${rowFix(da, pa)}</div><div class="ldrow vbline">${rowFix(db, pb, { '+': '＋', '-': '－', '×': '×' }[S.op])}</div>`;
-      const totalRows = mul && db.length > 1 ? db.length + 1 : 1; for (let r = 1; r <= totalRows; r++) h += `<div class="ldrow ${mul && db.length > 1 && r === db.length ? 'vbline' : ''}">${ed(r)}</div>`;
-      return h + `</div><div class="ldpad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(d => `<button class="ldk" data-ta="key" data-tv="${d}">${d}</button>`).join('')}<button class="ldk" data-ta="key" data-tv=".">.</button><button class="ldk wide" data-ta="key" data-tv="del">⌫</button></div>${opBtns}<div class="tbrow">${tbBtn('edit', 0, '✏️ 改數字', 'sm')}</div>`; },
+      const totalRows = this.resultRow(S); for (let r = 1; r <= totalRows; r++) h += `<div class="ldrow ${mul && db.length > 1 && r === db.length ? 'vbline' : ''}">${ed(r)}</div>`;
+      return h + `</div>${save}<div class="ldpad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(d => `<button class="ldk" data-ta="key" data-tv="${d}">${d}</button>`).join('')}<button class="ldk" data-ta="key" data-tv=".">.</button><button class="ldk wide" data-ta="key" data-tv="del">⌫</button></div>${opBtns}<div class="tbrow">${tbBtn('edit', 0, '✏️ 改數字', 'sm')}</div>`; },
     read: S => S.edit || !S.a || !S.b ? '先輸入要算的兩個數（點上面的格子，再按數字），再按「排好直式」' : `${S.a} ${{ '+': '＋', '-': '－', '×': '×', '÷': '÷' }[S.op]} ${S.b}：從${S.op === '÷' ? '最高位' : '個位'}開始，一位一位算`,
     act(S, a, v) { if (a === 'op') { if (S.op === v) return false; S.op = v; S.cells = {}; S.sel = null; if ((v === '-' || v === '÷') && +S.b > +S.a && !S.edit) [S.a, S.b] = [S.b, S.a]; return; }
       if (a === 'ent') { S.ent = v; return 'nosave'; } if (a === 'edit') { S.edit = true; S.ent = 'a'; return; }
@@ -232,7 +278,7 @@ const TOOLS = {
       if (a === 'sel') { S.sel = v; return 'nosave'; } if (a !== 'key' || !S.sel) return false;
       if (v === 'del') { delete S.cells[S.sel]; return; } if (v === '.') { S.cells[S.sel] = (S.cells[S.sel] || '').replace('.', '') + '.'; return; }
       S.cells[S.sel] = String(v); const [r, c] = S.sel.split('_').map(Number); if (c > 0) S.sel = r + '_' + (c - 1); },
-    after(S) { if (S.op === '÷' && document.querySelector('#tbx .ldiv:not(.vb)')) bindLdiv(document.getElementById('tbx')); } },
+    after(S) { if (S.op === '÷' && document.querySelector('#tbx .ldiv:not(.vb)')) bindLdiv(document.getElementById('tbx'), S.cells); } },
   /* 7. 分數條 */
   fbar: { n: '分數條', ic: '📏', tip: '用「分成幾份」切分數條，點格子塗色。分母不同時按「通分」把每一條切成一樣多份，再對齊比較或合起來。',
     init(q) { const fs = tbFracs(q).slice(0, 3); const bars = (fs.length ? fs : [{ n: 1, d: 2 }, { n: 1, d: 3 }]).map(f => ({ d: tbClamp(f.d, 1, 24), k: Math.min(f.n, f.d * 3), w: tbClamp(Math.ceil(f.n / f.d) || 1, 1, 3) })); return { bars }; },
@@ -329,17 +375,21 @@ const TOOLS = {
       if (a === 'mk') { S.marks = S.marks.includes(v) ? S.marks.filter(x => x !== v) : S.marks.concat(v); return; } return false; } },
 
   /* 14. 魔法因數樹 */
-  ftree: { n: '魔法因數樹', ic: '🌳', tip: '點一個還沒長成 ✔ 的數，再選一個質數去除它。能整除就會長出兩個樹枝；最後每片葉子都是質數（✔），把葉子乘起來就是質因數分解。',
-    init(q) { const ns = tbInts(q).filter(v => v >= 4 && v <= 9999); return { nodes: [{ v: ns.sort((a, b) => b - a)[0] || 36, k: null }], sel: 0, msg: '', set: !ns.length }; },
+  ftree: { n: '魔法因數樹', ic: '🌳', tip: '點一個還沒長成 ✔ 的數，再自己輸入一個質數去除它。能整除就會長出兩個樹枝；最後每片葉子都是質數（✔），把葉子乘起來就是質因數分解。',
+    init(q) { const ns = tbInts(q).filter(v => v >= 4 && v <= 9999), pm = ((q.text || '').replace(/<[^>]+>/g, ' ').match(/(\d+)\s*×\s*(\d+)\s*做質因數分解/) || []), prod = pm[1] && +pm[1] * +pm[2] <= 9999 ? +pm[1] * +pm[2] : 0; return { nodes: [{ v: prod || ns.sort((a, b) => b - a)[0] || 36, k: null }], sel: 0, msg: '', set: !ns.length }; },
     html(S) { const isP = v => { if (v < 2) return false; for (let i = 2; i * i <= v; i++) if (v % i === 0) return false; return true; };
       const draw = i => { const n = S.nodes[i], p = isP(n.v); return `<li><button class="tbft ${p ? 'pr' : ''} ${S.sel === i ? 'on' : ''}" data-ta="sel" data-tv="${i}">${n.v}${p ? '<i>✔</i>' : ''}</button>${n.k ? `<ul>${draw(n.k[0])}${draw(n.k[1])}</ul>` : ''}</li>`; };
-      return `<div class="tbrow">${tbStep('root', S.nodes[0].v, '要分解的數')}</div><div class="tbscroll"><ul class="tbtree">${draw(0)}</ul></div><div class="tbrow">${[2, 3, 5, 7, 11, 13].map(d => tbBtn('div', d, '÷ ' + d)).join('')}</div>`; },
+      return `<div class="tbrow">${tbStep('root', S.nodes[0].v, '要分解的數')}<span class="ftin"><input id="ftRoot" inputmode="numeric" maxlength="4" placeholder="最多 4 位" value="${S.nodes[0].v}" aria-label="輸入要分解的數"><button class="tbb sm" data-ta="rootgo" data-tv="0">確定</button></span></div><div class="tbscroll"><ul class="tbtree">${draw(0)}</ul></div><div class="tbrow"><span class="ftin">先點一個數，再輸入質數去除： <input id="ftDiv" inputmode="numeric" maxlength="4" placeholder="輸入質數" aria-label="輸入要去除的質數"><button class="tbb sm" data-ta="divin" data-tv="0">÷ 確定</button></span></div>${S.msg ? `<div class="ftmsg">⚠️ ${S.msg}</div>` : ''}`; },
+    after() { ['ftRoot', 'ftDiv'].forEach(id => { const el = document.getElementById(id); if (el && !el._ft) { el._ft = 1; el.addEventListener('input', () => { el.value = el.value.replace(/\D/g, '').slice(0, 4); }); el.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); const b = el.parentElement.querySelector('button'); if (b) b.click(); } }); } }); },
+    _isP(v) { if (v < 2) return false; for (let i = 2; i * i <= v; i++) if (v % i === 0) return false; return true; },
     read(S) { const isP = v => { if (v < 2) return false; for (let i = 2; i * i <= v; i++) if (v % i === 0) return false; return true; }, L = S.nodes.filter(n => !n.k).map(n => n.v).sort((a, b) => a - b);
       if (S.msg) return '⚠️ ' + S.msg; if (L.length === 1) return `點選 ${S.nodes[0].v}，想想它可以被哪個質數整除？（看個位、各位數字和）`;
       return L.every(isP) ? `全部的葉子都是質數 ✔，把葉子用 × 連起來寫寫看` : `現在葉子是 <b>${L.join(' × ')}</b>，還有不是質數的葉子，繼續點它來分解`; },
-    act(S, a, v) { S.msg = ''; if (a === 'root') { const nv = tbClamp(S.nodes[0].v + v, 4, 999); S.nodes = [{ v: nv, k: null }]; S.sel = 0; return; }
+    act(S, a, v) { S.msg = ''; if (a === 'root') { const nv = tbClamp(S.nodes[0].v + v, 4, 9999); S.nodes = [{ v: nv, k: null }]; S.sel = 0; return; }
+      if (a === 'rootgo') { const el = document.getElementById('ftRoot'), nv = el && /^\d{1,4}$/.test(el.value.trim()) ? +el.value.trim() : 0; if (nv < 4 || nv > 9999) { S.msg = '請輸入 4 到 9999 的整數'; return 'nosave'; } S.nodes = [{ v: nv, k: null }]; S.sel = 0; return; }
+      if (a === 'divin') { const el = document.getElementById('ftDiv'), d = el && /^\d{1,4}$/.test(el.value.trim()) ? +el.value.trim() : 0; if (d < 2) { S.msg = '先輸入一個質數，再按「÷ 確定」'; return 'nosave'; } if (!TOOLS.ftree._isP(d)) { S.msg = `${d} 不是質數，要用質數去除喔`; return 'nosave'; } return TOOLS.ftree.act(S, 'div', d); }
       if (a === 'sel') { if (!S.nodes[v] || S.nodes[v].k) return false; S.sel = v; return 'nosave'; }
-      if (a === 'div') { const n = S.nodes[S.sel]; if (!n || n.k) { S.msg = '先點一個還沒分解的數'; return 'nosave'; } if (n.v === v) { S.msg = `${v} 本身就是質數，不用再分了`; return 'nosave'; } if (n.v % v) { S.msg = `${n.v} 不能被 ${v} 整除，換一個質數試試`; return 'nosave'; }
+      if (a === 'div') { if (S.nodes.filter(x => !x.k).every(x => TOOLS.ftree._isP(x.v))) { S.msg = '所有葉子都已經是質數了，不用再除囉！可以用「依序填入答案格」記錄結果'; return 'nosave'; } const n = S.nodes[S.sel]; if (!n || n.k) { S.msg = '先點一個還沒分解的數'; return 'nosave'; } if (n.v === v) { S.msg = `${v} 本身就是質數，不用再分了`; return 'nosave'; } if (n.v % v) { S.msg = `${n.v} 不能被 ${v} 整除，換一個質數試試`; return 'nosave'; }
         S.nodes.push({ v, k: null }, { v: n.v / v, k: null }); n.k = [S.nodes.length - 2, S.nodes.length - 1]; S.sel = S.nodes.length - 1; return; } return false; } },
   /* 15. 因數雙圈板 */
   venn: { n: '因數雙圈板', ic: '⭕', tip: '先點下面一個數字，再點它該放的地方：只在左圈（只是左邊數的因數）、中間（兩個都是＝公因數）、只在右圈，或圈外。',
@@ -397,23 +447,241 @@ const TOOLS = {
       if (a === 'row') { const k = tbClamp(S.on.length + v * 10, 0, 100); if (k === S.on.length) return false; S.on = Array.from({ length: k }, (_, i) => i); return; }
       if (a === 'paint') { const has = S.on.includes(v); if (S.erase && has) S.on = S.on.filter(x => x !== v); else if (!S.erase && !has) S.on.push(v); else return false; return; } return false; },
     after() { tbPaint('tbg100', 'grid100'); } },
-  /* 20. 分數轉換卡（分數⇄小數） */
-  fconv: { n: '分數轉換卡', ic: '🔁', tip: '分子和分母同時乘以同一個數（擴分），想辦法讓分母變成 10、100 或 1000，就能直接寫成小數。',
-    init(q) { const f = tbFracs(q)[0]; return { n: f ? f.n : 3, d: f ? f.d : 4, m: 1 }; },
-    html(S) { const D = S.d * S.m, N = S.n * S.m; return `<div class="tbconv"><span class="tbcard">${frc(S.n, S.d)}</span><i>${S.m > 1 ? `×${S.m}` : '＝'}</i><span class="tbcard ${[10, 100, 1000].includes(D) ? 'ok' : ''}">${frc(N, D)}</span></div>
-      <div class="tbrow">${[2, 4, 5, 25, 125].map(k => tbBtn('mul', k, `分子分母都 ×${k}`, 'sm')).join('')}${tbBtn('mul', 0, '回到原來', 'sm')}</div><div class="tbrow">${tbStep('n', S.n, '分子')}${tbStep('d', S.d, '分母')}</div>`; },
-    read(S) { const D = S.d * S.m, N = S.n * S.m; if ([10, 100, 1000].includes(D)) { const s = String(D).length - 1, t = String(N).padStart(s + 1, '0'); return `分母是 ${D} 了！${frc(N, D)} ＝ <b>${(t.slice(0, -s) + '.' + t.slice(-s)).replace(/\.?0+$/, '')}</b>`; }
-      return S.m === 1 ? `分母 ${S.d}，想一想：乘以多少會變成 10、100 或 1000？` : `分母變成 ${D}，還不是 10、100、1000，按「回到原來」換一個數試試`; },
-    act(S, a, v) { if (a === 'mul') { const nm = v ? S.m * v : 1; if (nm === S.m || S.d * nm > 10000) return false; S.m = nm; return; } if (a === 'n' || a === 'd') { const nv = tbClamp(S[a] + v, a === 'n' ? 0 : 1, 99); if (nv === S[a]) return false; S[a] = nv; S.m = 1; return; } return false; } },
+  /* 20. 小數與分數逐步轉換 */
+  fconv: { n: '小數分數轉換站', ic: '🔁', tip: '先定位或標記分數，再由你選擇分母、約分或逐位除法；完成步驟後仍要自行填答案。',
+    init(q) { const f = decFracInfo(q) || { direction: 'toDec', n: 3, d: 4 }; if (q) q._decFracToolDone = false;
+      return { direction: f.direction, decimal: f.decimal || '', targetN: f.n, targetD: f.d, sourceN: f.n, sourceD: f.d, sourceExact: !!f.explicit, step: 0, n: 0, d: 0, denominator: 0, method: '', notice: '', done: false }; },
+    _input(key) {
+      const root = document.querySelector('#tbx') || document.querySelector('#mxroot');
+      const el = root && root.querySelector(`[data-fc="${key}"]`);
+      return el ? el.value.trim() : '';
+    },
+    _number(key) { const v = TOOLS.fconv._input(key); return v !== '' && /^\d+$/.test(v) ? +v : null; },
+    _form(S) {
+      const check = tbBtn('chk', 1, '確認這一步');
+      if (S.direction === 'toFrac') {
+        const digits = (S.decimal.split('.')[1] || '').slice(0, 3).split('');
+        if (S.step === 0) return `<p>把小數點後的數字放到正確位值。</p><div class="tbrow">${digits.map((d, i) => `<label class="tbfc-input">數字 <b>${d}</b><select data-fc="pos${i}"><option value="">選位值</option><option value="1">十分位</option><option value="2">百分位</option><option value="3">千分位</option></select></label>`).join('')}</div>${check}`;
+        if (S.step === 1) return `<p>依小數位數，選擇分數板的等分數。</p><div class="tbrow">${[10, 100, 1000].map(d => tbBtn('den', d, `切成 ${d} 等分`, S.denominator === d ? 'on' : '')).join('')}</div>${check}`;
+        if (S.step === 2) return `<p>先寫出未約分的分數，再確認分子、分母。</p><div class="tbrow">${TOOLS.fconv._field('rawN', '分子')}${TOOLS.fconv._field('rawD', '分母')}</div>${check}`;
+        if (S.step === 3) return `<p>目前分數：<b>${frc(S.n, S.d)}</b>。輸入一個公因數操作；若已最簡，按「完成約分」。</p><div class="tbrow">${TOOLS.fconv._field('factor', '公因數')}${tbBtn('applyFactor', 1, '同除這個數', 'sm')}${tbBtn('factorDone', 1, '完成約分', 'sm')}</div>${check}`;
+      }
+      if (S.step === 0) return `<p>把分數切成相同等分，並標出分子表示的部分。</p><div class="tbrow">${TOOLS.fconv._field('rawN', '塗色份數')}${TOOLS.fconv._field('rawD', '總等分')}</div>${check}`;
+      if (S.step === 1) return `<p>分數板已標記。若能約分，逐步輸入公因數；不能再約時按「完成約分」。</p><div class="tbrow">${TOOLS.fconv._field('factor', '公因數')}${tbBtn('applyFactor', 1, '同除這個數', 'sm')}${tbBtn('factorDone', 1, '完成約分', 'sm')}</div>${check}`;
+      if (S.step === 2) return `<p>選擇轉換方法，接著由你完成每一步。</p><div class="tbrow">${tbBtn('method', 'division', '分子 ÷ 分母', S.method === 'division' ? 'on' : '')}${tbBtn('method', 'equivalent', '擴成十分、百分或千分', S.method === 'equivalent' ? 'on' : '')}</div>${check}`;
+      if (S.step === 3 && S.method === 'division') return `<p>先算整數商與餘數，再逐位把餘數化成小數。</p><div class="tbrow">${TOOLS.fconv._field('whole', '整數商')}${TOOLS.fconv._field('remainder', '餘數')}</div>${check}`;
+      if (S.step === 4 && S.method === 'division') return `<p>目前餘數 ${S.rem}，除數 ${S.d}。把餘數乘 10，再選下一位商。</p><div class="tbrow">${Array.from({ length: 10 }, (_, i) => tbBtn('digit', i, String(i), 'sm')).join('')}</div>${check}`;
+      if (S.step === 3) return `<p>選擇分子、分母同乘的數，讓新分母成為 10、100 或 1000。</p><div class="tbrow">${TOOLS.fconv._field('multiplier', '擴分倍數')}</div>${check}`;
+      if (S.step === 4) return `<p>依新分母判斷小數位值。</p><div class="tbrow">${[['1', '十分位'], ['2', '百分位'], ['3', '千分位']].map(([v, n]) => tbBtn('place', v, n, S.place === +v ? 'on' : '')).join('')}</div>${check}`;
+      return `<p>操作完成。請在題目答案格自行輸入轉換結果，再按檢查。</p>`;
+    },
+    _field(key, label) { return `<label class="tbfc-input">${label}<input type="number" min="0" step="1" inputmode="numeric" data-fc="${key}" style="width:88px;padding:7px;border:1px solid #c9b79c;border-radius:8px"></label>`; },
+    html(S) {
+      let visual = '';
+      if (S.direction === 'toDec') {
+        const d = S.d || S.sourceD, n = S.d ? S.n : 0, bar = k => `<div class="tbrow" style="display:flex;gap:2px;max-width:320px">${Array.from({ length: d }, (_, i) => `<span style="height:22px;flex:1;border:1px solid #c9b79c;background:${i < k ? '#f5a8c4' : '#fffdf7'}"></span>`).join('')}</div>`;
+        if (d <= 100) {
+          const whole = S.d ? Math.floor(n / d) : 0, remainder = S.d ? n % d : 0;
+          visual = whole ? `${whole > 4 ? `<div class="tbrow">${whole} 個完整分數板</div>` : Array.from({ length: whole }, () => bar(d)).join('')}` : '';
+          visual += bar(remainder);
+        } else visual = `<div class="tbrow">${S.d ? `分數板已切成 ${d} 等分` : `分數板將切成 ${d} 等分`}</div>`;
+        if (S.step >= 3 && S.method === 'division') visual += `<div class="tbrow">整數商：<b>${S.whole == null ? '—' : S.whole}</b>　已移動小數位：<b>${S.digits || '尚未開始'}</b></div>`;
+        if (S.step >= 4 && S.method === 'equivalent') visual += `<div class="tbrow">等值分數：<b>${frc(S.equivN, S.equivD)}</b></div>`;
+      }
+      return `${visual}${TOOLS.fconv._form(S)}`;
+    },
+    read(S) {
+      if (S.notice) return S.notice;
+      if (S.done) return '✔ 必要操作已完成。請自行在題目答案格輸入結果並提交。';
+      if (S.direction === 'toFrac') return ['定位每個小數位', '選分數板等分數', '寫出未約分分數', '逐步約分'][S.step] || '依照操作檢查自己的答案';
+      return ['分割分數板並標記份數', '檢查是否需要約分', '選擇轉換方法', '操作整數商和餘數', '逐位完成除法'][S.step] || '依照操作檢查自己的答案';
+    },
+    act(S, a, v) {
+      S.notice = '';
+      if (a === 'den') { S.denominator = v; return; }
+      if (a === 'method') { S.method = v; return; }
+      if (a === 'place') { S.place = +v; return; }
+      if (a === 'factorDone') { S.factorDone = true; return; }
+      if (a === 'factor' || a === 'applyFactor') {
+        const k = a === 'applyFactor' ? TOOLS.fconv._number('factor') : v;
+        if (!k || k < 2 || S.n % k || S.d % k) { S.notice = '這不是分子和分母的公因數，請重新檢查。'; return; }
+        S.n /= k; S.d /= k; S.factorDone = false; return;
+      }
+      if (a === 'digit') {
+        if (S.rem == null || S.dp >= 9 || Math.floor(S.rem * 10 / S.d) !== v) { S.notice = '檢查餘數乘 10 後，再判斷這一位商。'; return; }
+        S.rem = S.rem * 10 - v * S.d; S.digits = (S.digits || '') + v; S.dp++; return;
+      }
+      return false;
+    },
+    check(S, q) {
+      const fail = msg => { S.notice = msg; return msg; };
+      if (S.direction === 'toFrac') {
+        if (S.step === 0) {
+          const digits = (S.decimal.split('.')[1] || '').slice(0, 3).split('');
+          if (!digits.length || digits.some((_, i) => TOOLS.fconv._number(`pos${i}`) !== i + 1)) return fail('檢查每個數字所在的位值，再試一次。');
+          S.step++; S.notice = ''; TB.rev = true; return '✔ 位值定位完成，接著選分母。';
+        }
+        if (S.step === 1) {
+          const denominator = 10 ** (S.decimal.split('.')[1] || '').length;
+          if (S.denominator !== denominator) return fail('想想小數有幾位，再選相應的等分數。');
+          S.step++; S.notice = ''; TB.rev = true; return '✔ 分數板等分數正確，接著寫出分數。';
+        }
+        if (S.step === 2) {
+          const n = TOOLS.fconv._number('rawN'), d = TOOLS.fconv._number('rawD');
+          if (n == null || d == null || d !== S.denominator || n * S.targetD !== S.targetN * d) return fail('檢查分子代表的份數，以及分母的等分數。');
+          S.n = n; S.d = d; S.step++; S.notice = ''; TB.rev = true; return '✔ 等值分數正確，接著由你操作約分。';
+        }
+        if (S.step === 3) {
+          if (S.factorDone && tbG(S.n, S.d) === 1) { S.step++; S.done = true; q._decFracToolDone = true; S.notice = ''; TB.rev = true; return '✔ 約分步驟完成。請在題目答案格自行輸入最簡分數。'; }
+          S.factorDone = false; return fail(tbG(S.n, S.d) === 1 ? '請按「完成約分」確認這一步。' : '分子和分母還有公因數，繼續操作約分。');
+        }
+      } else {
+        if (S.step === 0) {
+          const n = TOOLS.fconv._number('rawN'), d = TOOLS.fconv._number('rawD');
+          const matches = n != null && d != null && d > 0 && (S.sourceExact ? n === S.sourceN && d === S.sourceD : n * S.targetD === S.targetN * d);
+          if (!matches) return fail('檢查塗色份數和總等分是否符合題目中的分數。');
+          S.n = n; S.d = d; S.step++; S.notice = ''; TB.rev = true; return '✔ 分數板標記完成，接著檢查是否能約分。';
+        }
+        if (S.step === 1) {
+          if (S.factorDone && tbG(S.n, S.d) === 1) { S.step++; S.factorDone = false; S.notice = ''; TB.rev = true; return '✔ 約分檢查完成，接著選擇轉換方法。'; }
+          S.factorDone = false; return fail(tbG(S.n, S.d) === 1 ? '請按「完成約分」確認這一步。' : '分子和分母還有公因數，繼續操作約分。');
+        }
+        if (S.step === 2) {
+          if (S.method !== 'division' && S.method !== 'equivalent') return fail('先選一種轉換方法，再繼續。');
+          S.step++; S.notice = ''; TB.rev = true; return '✔ 方法已選擇，請完成下一步。';
+        }
+        if (S.step === 3 && S.method === 'division') {
+          const whole = TOOLS.fconv._number('whole'), remainder = TOOLS.fconv._number('remainder');
+          if (whole == null || remainder == null || remainder >= S.d || whole * S.d + remainder !== S.n) return fail('檢查整數商乘除數，再確認剩下的餘數。');
+          S.whole = whole; S.rem = remainder; S.digits = ''; S.dp = 0; S.step++; S.notice = ''; TB.rev = true;
+          if (!remainder) { S.done = true; q._decFracToolDone = true; return '✔ 除法完成。請自行把結果輸入題目答案格。'; }
+          return '✔ 整數商與餘數正確，接著逐位除下去。';
+        }
+        if (S.step === 4 && S.method === 'division') {
+          if (S.rem === 0) { S.done = true; q._decFracToolDone = true; S.notice = ''; TB.rev = true; return '✔ 逐位除法完成。請自行把小數輸入題目答案格。'; }
+          return fail('再操作一位小數商，直到餘數為 0。');
+        }
+        if (S.step === 3 && S.method === 'equivalent') {
+          const m = TOOLS.fconv._number('multiplier'), d = m == null ? 0 : S.d * m;
+          if (!m || ![10, 100, 1000].includes(d)) return fail('選擇能讓新分母成為 10、100 或 1000 的倍數。');
+          S.multiplier = m; S.equivN = S.n * m; S.equivD = d; S.step++; S.notice = ''; TB.rev = true; return '✔ 等值分數完成，接著判斷小數位值。';
+        }
+        if (S.step === 4 && S.method === 'equivalent') {
+          const place = String(S.equivD).length - 1;
+          if (S.place !== place) return fail('依新分母的 10、100 或 1000，檢查小數位值。');
+          S.done = true; q._decFracToolDone = true; S.notice = ''; TB.rev = true; return '✔ 小數位值判斷完成。請自行在題目答案格輸入小數。';
+        }
+      }
+      return fail('先完成目前步驟，再繼續操作。');
+    } },
   /* 21. 速率軌道 */
-  speed: { n: '速率軌道', ic: '🏎️', tip: '設定速率（每 1 個時間單位走多遠），再按「跑一段時間」。距離 ＝ 速率 × 時間；反過來，速率 ＝ 距離 ÷ 時間、時間 ＝ 距離 ÷ 速率。',
-    init(q) { const t = (q.text || '').replace(/<[^>]+>/g, ' '), u = /秒速|每秒/.test(t) ? ['公尺', '秒'] : /分速|每分/.test(t) ? ['公尺', '分'] : ['公里', '時'], ns = tbNums(q).filter(v => v > 0); return { u, v: ns.find(x => x >= 2 && x <= 1200) || 60, t: 0 }; },
-    html(S) { const T = Math.max(4, Math.ceil(S.t) + 1), W = 300, X = k => 14 + k / T * W; let g = `<svg viewBox="0 0 ${W + 30} 96" width="${W + 30}" height="96"><rect x="10" y="40" width="${W + 8}" height="26" rx="13" fill="#d9cbb8"/><line x1="14" y1="53" x2="${W + 14}" y2="53" stroke="#fff" stroke-width="2" stroke-dasharray="8 6"/>`;
-      for (let k = 0; k <= T; k++) g += `<line x1="${X(k)}" y1="66" x2="${X(k)}" y2="74" stroke="#8a7a6a"/><text x="${X(k)}" y="88" font-size="11" text-anchor="middle" fill="#6a5a4a">${k}${S.u[1]}</text>`;
-      g += `<rect x="14" y="44" width="${Math.max(0, X(S.t) - 14)}" height="18" rx="9" fill="#ffd36b" opacity=".7"/><text x="${X(S.t)}" y="36" font-size="22" text-anchor="middle">🏎️</text></svg>`;
-      return `<div class="tbscroll">${g}</div><div class="tbrow">${tbStep('v', S.v, `速率（${S.u[0]}/${S.u[1]}）`)}${tbBtn('v', 10, '＋10', 'sm')}${tbBtn('v', -10, '－10', 'sm')}</div><div class="tbrow">${tbBtn('t', 1, `跑 1 ${S.u[1]}`)}${tbBtn('t', 0.5, `跑 0.5 ${S.u[1]}`, 'sm')}${tbBtn('t', 0, '回起點', 'sm')}</div>`; },
-    read: S => S.t ? `每 1 ${S.u[1]}走 ${S.v} ${S.u[0]}，跑了 ${S.t} ${S.u[1]} → 距離 <b>${Math.round(S.v * S.t * 100) / 100}</b> ${S.u[0]}` : `速率 ${S.v} ${S.u[0]}/${S.u[1]}：表示每 1 ${S.u[1]}走 ${S.v} ${S.u[0]}。按「跑」看看`,
-    act(S, a, v) { if (a === 'v') { const nv = tbClamp(S.v + v, 1, 2000); if (nv === S.v) return false; S.v = nv; return; } if (a === 't') { const nt = v ? Math.min(12, S.t + v) : 0; if (nt === S.t) return false; S.t = nt; return; } return false; } },
+  speed: { n: '速率解題軌道', ic: '🐢', tip: '先把題目中的數值放進速率、時間、距離欄，再選擇要求的量。逐步移動或分段，最後自行組算式並在作答欄提交答案。',
+    init(q) {
+      const t = (q.text || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ');
+      const nr = '(\\d+(?:_\\d+\\/\\d+|\\/\\d+|\\.\\d+)?)';
+      const val = x => { if (x.includes('_')) { const p = x.split('_'), f = p[1].split('/'); return +p[0] + +f[0] / +f[1]; } if (x.includes('/')) { const p = x.split('/'); return +p[0] / +p[1]; } return +x; };
+      const reRate = new RegExp(`(?:時速|分速|秒速|每\\s*(?:小時|分鐘|分|秒))\\s*${nr}\\s*(公里|公尺|公分)?`);
+      const mr = reRate.exec(t), mt = new RegExp(`${nr}\\s*(小時|分鐘|分|秒)`).exec(t);
+      const unitTime = mt ? mt[2] : /分鐘/.test(t) ? '分鐘' : /秒/.test(t) ? '秒' : /分速|每\s*分/.test(t) ? '分' : '小時';
+      const unitDist = /公尺/.test(t) ? '公尺' : /公分/.test(t) ? '公分' : '公里';
+      const rates = mr ? [{ kind: 'rate', raw: mr[1], value: val(mr[1]), unit: `${mr[2] || unitDist}/${unitTime}`, start: mr.index, end: mr.index + mr[0].length }] : [];
+      const times = mt ? [{ kind: 'time', raw: mt[1], value: val(mt[1]), unit: mt[2], start: mt.index, end: mt.index + mt[0].length }] : [];
+      const reDist = new RegExp(`${nr}\\s*(公里|公尺|公分)`, 'g'), distances = [];
+      let md; while ((md = reDist.exec(t))) { if (!mr || md.index < mr.index || md.index >= mr.index + mr[0].length) distances.push({ kind: 'distance', raw: md[1], value: val(md[1]), unit: md[2], start: md.index, end: md.index + md[0].length }); }
+      const distance = distances[0] || null, target = /(?:時速|分速|秒速|速率)\s*(?:是\s*)?(?:多少|幾)|平均.{0,12}(?:每|1|一).{0,6}(?:小時|分鐘|分|秒)/.test(t) ? 'rate' : /幾\s*(?:小時|分鐘|分|秒)|多久/.test(t) ? 'time' : /幾\s*(?:公里|公尺|公分)|多少\s*(?:公里|公尺|公分)|共走|(?:路程|距離)\s*(?:是\s*)?(?:多少|幾)|求(?:路程|距離)/.test(t) ? 'distance' : null;
+      const tokens = [...rates, ...times, ...(distance ? [distance] : [])].map(x => ({ kind: x.kind, value: x.value, label: `${x.raw} ${x.unit}` }));
+      return { tokens, slots: { rate: null, time: null, distance: null }, selected: null, target: null, expectedTarget: target, unitTime, unitDist, unitChoice: null, moves: 0, divisions: 0, expr: [] };
+    },
+    html(S) {
+      const names = { rate: '速率', time: '時間', distance: '距離' }, assigned = key => S.slots[key] == null ? '拖曳或選取數值放入' : S.tokens[S.slots[key]].label;
+      const tokens = S.tokens.length ? S.tokens.map((x, i) => `<button class="btn sm ${S.selected === i ? 'on' : ''}" draggable="true" data-speed-chip="${i}" data-ta="spPick" data-tv="${i}">${x.label}</button>`).join('') : '<span class="tbnote">目前無法從題目辨認完整數值，請先確認題目條件。</span>';
+      const slots = ['rate', 'time', 'distance'].map(k => `<button class="btn sm speed-slot" data-speed-slot="${k}" data-ta="spPlace" data-tv="${k}"><b>${names[k]}</b>：${assigned(k)}</button>`).join('');
+      const placedCount = Object.keys(S.slots).filter(k => S.slots[k] != null).length;
+      const needed = S.target === 'distance' ? ['rate', 'time'] : S.target === 'rate' ? ['distance', 'time'] : S.target === 'time' ? ['distance', 'rate'] : [];
+      const ready = needed.length && needed.every(k => S.slots[k] != null);
+      const v = k => S.slots[k] == null ? null : S.tokens[S.slots[k]].value, rate = v('rate'), time = v('time'), dist = v('distance');
+      const max = S.target === 'rate' && time ? Math.max(1, Math.min(12, Math.ceil(time))) : Math.max(4, Math.min(12, Math.ceil(S.target === 'time' && rate ? dist / rate : time || 0)));
+      const moveCount = Math.max(0, Math.min(max, S.moves)), W = 300, X = n => 14 + n / max * W;
+      let g = `<svg viewBox="0 0 344 96" width="344" height="96" role="img" aria-label="速率時間軸"><rect x="10" y="40" width="308" height="26" rx="13" fill="#d9cbb8"/><line x1="14" y1="53" x2="314" y2="53" stroke="#fff" stroke-width="2" stroke-dasharray="8 6"/>`;
+      for (let k = 0; k <= max; k++) g += `<line x1="${X(k)}" y1="66" x2="${X(k)}" y2="74" stroke="#8a7a6a"/><text x="${X(k)}" y="88" font-size="11" text-anchor="middle" fill="#6a5a4a">${k}</text>`;
+      if (S.target === 'rate' && ready) {
+        const n = Math.min(S.divisions, max), part = 300 / max;
+        for (let i = 0; i < n; i++) g += `<rect x="${14 + i * part}" y="44" width="${part}" height="18" fill="#ffd36b" opacity=".7" stroke="#fff"/>`;
+        g += `<text x="164" y="31" font-size="12" text-anchor="middle" fill="#6a5a4a">${dist} ${S.unitDist} 分成 ${S.divisions} 段時間</text>`;
+      } else {
+        const traveled = rate == null ? 0 : Math.round(rate * moveCount * 100) / 100;
+        g += `<rect x="14" y="44" width="${Math.max(0, X(moveCount) - 14)}" height="18" rx="9" fill="#ffd36b" opacity=".7"/><text x="${X(moveCount)}" y="36" font-size="22" text-anchor="middle">🐢</text>`;
+        if (ready && S.target === 'distance') g += `<text x="164" y="25" font-size="12" text-anchor="middle" fill="#6a5a4a">累計 ${moveCount} ${S.unitTime}，已走 ${traveled} ${S.unitDist}</text>`;
+        if (ready && S.target === 'time') g += `<text x="164" y="25" font-size="12" text-anchor="middle" fill="#6a5a4a">累計 ${moveCount} ${S.unitTime}，走了 ${traveled} ${S.unitDist}（目標 ${dist}）</text>`;
+      }
+      g += '</svg>';
+      const targets = ['rate', 'time', 'distance'].map(k => `<button class="btn sm ${S.target === k ? 'on' : ''}" data-ta="spTarget" data-tv="${k}">找${names[k]}</button>`).join('');
+      const timeline = !S.target ? '' : `<div class="tbrow">${S.target === 'rate' ? tbBtn('spDivide', 1, '分出 1 個時間段', 'sm') : `${tbBtn('spMove', 1, `前進 1 ${S.unitTime}`, 'sm')}${tbBtn('spMove', 0.5, `前進 0.5 ${S.unitTime}`, 'sm')}${tbBtn('spMove', -0.5, '退回 0.5 格', 'sm')}`}${S.target === 'rate' ? tbBtn('spDivide', 0, '重新分段', 'sm') : ''}</div><div class="tbscroll">${g}</div>`;
+      const expLabels = S.expr.map(x => x === '×' || x === '÷' ? x : S.slots[x] == null ? names[x] : S.tokens[S.slots[x]].label).join(' ');
+      const outputUnit = S.target === 'rate' ? `${S.unitDist}/${S.unitTime}` : S.target === 'time' ? S.unitTime : S.unitDist;
+      const unitOptions = S.target === 'rate' ? [...new Set([outputUnit, '公里/小時', '公尺/秒'])] : S.target === 'time' ? [...new Set([outputUnit, '小時', '分鐘', '秒'])] : [...new Set([outputUnit, '公里', '公尺', '公分'])];
+      const unitRow = S.expr.length === 3 ? `<div class="tbnote"><b>步驟 5</b>：選出答案的單位。</div><div class="tbrow">${unitOptions.map(x => `<button class="btn sm ${S.unitChoice === x ? 'on' : ''}" data-ta="spUnit" data-tv="${x}">${x}</button>`).join('')}</div>` : '';
+      const expr = ready ? `<div class="tbnote"><b>步驟 4</b>：組出你認為合適的算式。</div><div class="tbrow">${['rate', 'time', 'distance'].filter(k => S.slots[k] != null).map(k => `<button class="btn sm" data-ta="spExprVal" data-tv="${k}">${S.tokens[S.slots[k]].label}</button>`).join('')}${['×', '÷'].map(op => `<button class="btn sm" data-ta="spExprOp" data-tv="${op}">${op}</button>`).join('')}${tbBtn('spExprBack', 0, '⌫', 'sm')}${tbBtn('spExprClear', 0, '清空', 'sm')}</div><div class="tbread">你的算式：<b>${expLabels || '尚未輸入'}</b></div>${unitRow}<div class="tbnote">工具確認後，請在題目答案欄自行輸入計算結果。</div>` : '';
+      return `<div class="tbnote"><b>步驟 1</b>：把題目中的已知數值拖曳或選取後放入欄位（也可點數值再點欄位）。</div><div class="tbrow">${tokens}</div><div class="tbrow">${slots}</div><div class="tbnote"><b>步驟 2</b>：選出題目要找的量。</div><div class="tbrow">${targets}</div>${S.target ? `<div class="tbnote"><b>步驟 3</b>：${ready ? (S.target === 'rate' ? '依已知時間把距離分段。' : '逐格操作時間軸，觀察每段距離。') : '先把這一步需要的已知量放進正確欄位。'}</div>${ready ? timeline : ''}${expr}` : ''}<span class="tbnote">已放入 ${placedCount}/3 個數值</span>`;
+    },
+    read(S) {
+      if (!S.tokens.length) return '先讀出題目中的速率、時間、距離，再把已知數值配對到上方欄位。';
+      if (S.target === 'distance' && S.slots.rate != null && S.slots.time != null) return `時間軸已操作 ${S.moves} 格。每前進一格才增加一次路程，想想目前走了多少。`;
+      if (S.target === 'time' && S.slots.rate != null && S.slots.distance != null) return `時間軸已操作 ${S.moves} 格。觀察累計路程和題目路程的關係。`;
+      if (S.target === 'rate' && S.slots.time != null && S.slots.distance != null) return `已分出 ${S.divisions} 段時間。觀察總距離如何平均分配。`;
+      return '先把題目已知數值放到對應欄位，再選擇要找的量。';
+    },
+    check(S, q) {
+      const count = Object.values(S.slots).filter(x => x != null).length;
+      if (count < 2 || !S.expectedTarget) return '先從題目找出已知數值，並判斷題目要找的量。';
+      if (S.target !== S.expectedTarget) return '再看一次題目最後問的是速率、時間還是距離，修正所求的量。';
+      const need = S.target === 'distance' ? ['rate', 'time'] : S.target === 'rate' ? ['distance', 'time'] : ['distance', 'rate'];
+      if (need.some(k => S.slots[k] == null) || need.some(k => S.tokens[S.slots[k]].kind !== k)) return '檢查已知數值是否放在正確的速率、時間或距離欄位。';
+      const v = k => S.slots[k] == null ? null : S.tokens[S.slots[k]].value, r = v('rate'), t = v('time'), d = v('distance');
+      if (S.target === 'distance' && Math.abs(S.moves - t) > 1e-6) return '時間軸還沒走完題目給的時間，或多走了幾格；調整後再試。';
+      if (S.target === 'time' && Math.abs(r * S.moves - d) > 1e-6) return r * S.moves > d ? '時間軸走過題目給的距離了，退回幾格再檢查。' : '繼續移動時間軸，觀察累計距離何時和題目給的距離相同。';
+      if (S.target === 'rate' && Math.abs(S.divisions - t) > 1e-6) return '依照題目給的時間，把距離分成相同時間段後再確認。';
+      if (S.expr.length !== 3 || !['×', '÷'].includes(S.expr[1])) return '請自行組出由兩個已知量和一個運算符號構成的算式。';
+      const [a, op, b] = S.expr, expected = S.target === 'distance' ? [['rate', '×', 'time'], ['time', '×', 'rate']] : S.target === 'rate' ? [['distance', '÷', 'time']] : [['distance', '÷', 'rate']];
+      if (!expected.some(x => x[0] === a && x[1] === op && x[2] === b)) return '檢查算式中的數量和運算符號是否對應你要求的量。';
+      const result = op === '×' ? v(a) * v(b) : v(a) / v(b);
+      if (Number.isFinite(+q.answer) && Math.abs(result - +q.answer) > 1e-6) return '算式的結果和題目條件不一致，請重新檢查數字與單位。';
+      const unit = S.target === 'rate' ? `${S.unitDist}/${S.unitTime}` : S.target === 'time' ? S.unitTime : S.unitDist;
+      if (S.unitChoice !== unit) return '再檢查答案單位是否和題目中的距離、時間單位一致。';
+      return '✔ 工具步驟完成。現在在題目答案欄自行輸入計算結果，再提交檢查。';
+    },
+    act(S, a, v) {
+      if (a === 'spPick') { S.selected = +v; return; }
+      if (a === 'spPlace') {
+        if (S.selected == null || !S.tokens[S.selected]) return false;
+        Object.keys(S.slots).forEach(k => { if (S.slots[k] === S.selected) S.slots[k] = null; });
+        S.slots[v] = S.selected; S.selected = null; S.moves = 0; S.divisions = 0; S.expr = []; S.unitChoice = null; return;
+      }
+      if (a === 'spTarget') { S.target = v; S.unitChoice = null; S.moves = 0; S.divisions = 0; S.expr = []; return; }
+      if (a === 'spMove') {
+        if (v === 0) { if (!S.moves) return false; S.moves = 0; return; }
+        const next = Math.max(0, Math.min(12, Math.round((S.moves + v) * 100) / 100));
+        if (next === S.moves) return false; S.moves = next; return;
+      }
+      if (a === 'spDivide') { if (v === 0) { if (!S.divisions) return false; S.divisions = 0; return; } if (S.divisions >= 12) return false; S.divisions++; return; }
+      if (a === 'spExprVal') { if (S.expr.length >= 3 || S.expr.length % 2 !== 0 || S.slots[v] == null) return false; S.expr.push(v); return; }
+      if (a === 'spExprOp') { if (S.expr.length !== 1) return false; S.expr.push(v); return; }
+      if (a === 'spExprBack') { if (!S.expr.length) return false; S.expr.pop(); S.unitChoice = null; return; }
+      if (a === 'spExprClear') { if (!S.expr.length) return false; S.expr = []; S.unitChoice = null; return; }
+      if (a === 'spUnit') { S.unitChoice = v; return; }
+      return false;
+    },
+    after(S) {
+      const host = document.querySelector('#tbx .tbmain, #mxroot'); if (!host || host._speedDrag) return; host._speedDrag = true;
+      host.addEventListener('dragstart', e => { const chip = e.target.closest('[data-speed-chip]'); if (!chip || !e.dataTransfer) return; e.dataTransfer.setData('text/plain', chip.dataset.speedChip); });
+      host.addEventListener('dragover', e => { if (e.target.closest('[data-speed-slot]')) e.preventDefault(); });
+      host.addEventListener('drop', e => {
+        const slot = e.target.closest('[data-speed-slot]'); if (!slot || !e.dataTransfer) return; e.preventDefault();
+        const index = +e.dataTransfer.getData('text/plain'); if (!Number.isInteger(index)) return;
+        const run = fn => typeof mxRun === 'function' ? mxRun(fn) : fn();
+        run(() => { tbAct('spPick', index); tbAct('spPlace', slot.dataset.speedSlot); });
+      });
+    } },
   /* 22. 因數積木板 */
   facblock: { n: '因數積木板', ic: '🧩', tip: '把積木排成每排一樣多的長方形。剛好排滿（沒有多出來），「排數」和「每排幾個」就都是這個數的因數。按「記下來」收集所有排法。',
     init(q) { const n = tbInts(q).find(v => v >= 2 && v <= 60) || 12; return { n, r: 1, found: [] }; },
@@ -525,8 +793,8 @@ const TOOLS = {
     act(S, a, v) { if (a === 's') { const n = v ? tbClamp(S.s + v, 0, 150 - S.len) : 0; if (n === S.s) return false; S.s = n; return; } if (a === 'len') { const n = tbClamp(S.len + v, 5, 140); if (n === S.len) return false; S.len = n; S.s = Math.min(S.s, 150 - n); return; } return false; } },
 };
 /* 每個年級的工具箱 */
-const TB_GRADE = { 1: ['tenframe', 'nline', 'base10', 'array', 'area', 'clock', 'ruler'], 2: ['base10', 'nline', 'array', 'share', 'vboard', 'area', 'clock', 'ruler', 'cup', 'balance', 'fpie'], 3: ['vboard', 'array', 'share', 'fpie', 'fbar', 'base10', 'area', 'grid100', 'clock', 'ruler', 'cup', 'balance', 'chart'],
-  4: ['vboard', 'base10', 'fbar', 'protractor', 'area', 'nline', 'grid100', 'hboard', 'cube', 'clock', 'chart', 'ruler'], 5: ['vboard', 'hboard', 'facblock', 'ftree', 'venn', 'rabbits', 'fbar', 'farea', 'fconv', 'dec', 'grid100', 'area', 'cube', 'net', 'ratio', 'chart', 'unit', 'clock'],
+const TB_GRADE = { 1: ['tenframe', 'nline', 'base10', 'array', 'area', 'clock', 'ruler'], 2: ['base10', 'nline', 'array', 'share', 'vboard', 'area', 'clock', 'ruler', 'cup', 'balance', 'fpie'], 3: ['vboard', 'array', 'share', 'fpie', 'fbar', 'fconv', 'base10', 'area', 'grid100', 'clock', 'ruler', 'cup', 'balance', 'chart'],
+  4: ['vboard', 'base10', 'fbar', 'fconv', 'protractor', 'area', 'nline', 'grid100', 'hboard', 'cube', 'clock', 'chart', 'ruler'], 5: ['vboard', 'hboard', 'facblock', 'ftree', 'venn', 'rabbits', 'fbar', 'farea', 'fconv', 'dec', 'grid100', 'area', 'cube', 'net', 'ratio', 'chart', 'unit', 'clock'],
   6: ['hboard', 'facblock', 'ftree', 'venn', 'rabbits', 'fbar', 'fpie', 'farea', 'fconv', 'dec', 'grid100', 'vboard', 'nline', 'ratio', 'speed', 'scalemap', 'circle', 'unroll', 'protractor', 'cube', 'net', 'area', 'chart', 'unit', 'clock', 'cup', 'balance', 'ruler'],
   7: ['nline', 'vboard', 'ratio', 'area', 'protractor', 'chart', 'unit'], 8: ['nline', 'vboard', 'ratio', 'area', 'protractor', 'chart', 'unit'], 9: ['nline', 'vboard', 'ratio', 'area', 'protractor', 'chart', 'unit'] };
 /* 依題目推薦教具 */
@@ -540,7 +808,7 @@ function tbSuggest(q, A, list) {
   if (/展開圖|表面積/.test(t) && has('net')) return 'net';
   if (/平均|長條圖|折線圖|統計|眾數|中位數/.test(t + g) && has('chart')) return 'chart';
   if (/百分率|%|％/.test(t) && has('grid100')) return 'grid100';
-  if (/化成小數|寫成小數|用小數表示|用分數表示|化成分數/.test(t) && has('fconv')) return 'fconv';
+  if (decFracInfo(q) && has('fconv')) return 'fconv';
   if (/時刻|經過多久|經過了|幾點|分鐘後|\d+\s*[點時]\s*\d+\s*分/.test(t) && !/速/.test(t) && has('clock')) return 'clock';
   if (A.grade <= 4 && /公升|毫升/.test(t) && has('cup')) return 'cup';
   if (A.grade <= 4 && /公斤|公克/.test(t) && has('balance')) return 'balance';
@@ -645,11 +913,11 @@ function tbInner() {
   if (!TB.k) return `<div class="tbempty">${tbIcon('vboard').replace('tbic', 'tbic sm')}<span>${tbMob() ? '點下面的 🎒 背包' : '點右邊工具箱的教具'}，就能在這裡動手操作</span></div>`;
   const T = TOOLS[TB.k], b = (a, t, cls = '') => tbBtn(a, 0, t, cls);
   return `<div class="tbophd">${tbIcon(TB.k)}<b>${T.n}</b><span class="grow"></span>${b('undo', '↩ 上一步', TB.undo.length ? 'sm' : 'off sm')}${b('redo', '↪ 重做', TB.redo.length ? 'sm' : 'off sm')}${b('reset', '🧹 清除', 'sm')}${TBSET.tips ? b('tip', '💡 提示', TB.tip ? 'on sm' : 'sm') : ''}${b('chk', '✅ 確認', 'sm')}${TBSET.zoom ? b('full', TB.full ? '🔍 縮小' : '🔍 放大', 'sm') : ''}${b('close', '✕', 'sm')}</div>
-    ${TB.tip && TBSET.tips ? `<div class="tbtip">💡 ${T.tip}</div>` : ''}<div class="tbread" id="tbread">${tbMask(T.read(TB.S))}</div><div class="tbfb ${TB.fb ? (TB.fb[0] === '✔' ? 'ok' : 'go') : ''}" id="tbfb">${TB.fb || ''}</div><div class="tbmain">${T.html(TB.S)}</div>`;
+    ${TB.tip && TBSET.tips ? `<div class="tbtip">💡 ${T.tip}</div>` : ''}<div class="tbread" id="tbread">${tbMask(T.read(TB.S))}</div><div class="tbfb ${TB.fb ? (TB.fb[0] === '✔' ? 'ok' : 'go') : ''}" id="tbfb">${TB.fb || ''}</div><div class="tbmain">${T.html(TB.S)}${mdMainSaveHtml()}</div>`;
 }
 function tbRender(fast) {
   const b = document.getElementById('tbbody'); if (!b) return;
-  if (fast && TB.k) { const m = b.querySelector('.tbmain'), r = document.getElementById('tbread'); if (m && r) { m.style.minHeight = m.offsetHeight + 'px'; r.style.minHeight = r.offsetHeight + 'px'; const sl = [...m.querySelectorAll('.tbscroll')].map(x => x.scrollLeft); m.innerHTML = TOOLS[TB.k].html(TB.S); r.innerHTML = tbMask(TOOLS[TB.k].read(TB.S)); const fb = document.getElementById('tbfb'); if (fb) { fb.innerHTML = TB.fb || ''; fb.className = 'tbfb ' + (TB.fb ? (TB.fb[0] === '✔' ? 'ok' : 'go') : ''); }
+  if (fast && TB.k) { const m = b.querySelector('.tbmain'), r = b.querySelector('.tbread'); if (m && r) { m.style.minHeight = m.offsetHeight + 'px'; r.style.minHeight = r.offsetHeight + 'px'; const sl = [...m.querySelectorAll('.tbscroll')].map(x => x.scrollLeft); m.innerHTML = TOOLS[TB.k].html(TB.S) + mdMainSaveHtml(); r.innerHTML = tbMask(TOOLS[TB.k].read(TB.S)); const fb = b.querySelector('.tbfb'); if (fb) { fb.innerHTML = TB.fb || ''; fb.className = 'tbfb ' + (TB.fb ? (TB.fb[0] === '✔' ? 'ok' : 'go') : ''); }
     b.querySelectorAll('[data-ta="undo"],[data-ta="redo"]').forEach(u => u.classList.toggle('off', !TB[u.dataset.ta].length)); m.querySelectorAll('.tbscroll').forEach((x, i) => { x.scrollLeft = sl[i] || 0; }); if (TB.k !== 'nline' && TOOLS[TB.k].after) TOOLS[TB.k].after(TB.S); return; } }
   const box = document.getElementById('tbx'), sc = tbScroller(box), y0 = box ? box.getBoundingClientRect().top : 0;
   if (TB.k && !TB.full) b.style.minHeight = Math.max(parseFloat(b.style.minHeight) || 0, b.offsetHeight) + 'px'; else b.style.minHeight = '';
@@ -685,12 +953,12 @@ function tbDock(first) {
   const task = document.querySelector('.task'); if (!task || !TB.q) return; let d = document.getElementById('tbdock');
   if (!d) { d = document.createElement('div'); d.id = 'tbdock'; task.appendChild(d); d.onclick = tbDockClick; tbSwipe(d); }
   const m = tbMode(), per = tbPer(); task.classList.toggle('hasdock', m === 'side'); task.classList.toggle('dockshut', m === 'side' && !TB.open); document.body.classList.toggle('tbfullon', !!TB.full);
-  const list = TB.tab === 'rec' ? tbRec() : tbAllowed().filter(k => TB.cat === 'all' || TB_CAT[k] === TB.cat), pages = Math.max(1, Math.ceil(list.length / per)); TB.pg = Math.min(TB.pg, pages - 1);
-  const cards = list.slice(TB.pg * per, TB.pg * per + per).map(k => `<button class="tbcard2 ${TB.k === k ? 'on' : ''} ${k === TB.sug ? 'sug' : ''} ${TBSET.anim && k === TB.sug && !TB.used && TB.k !== k ? 'pulse' : ''}" data-dk="tool" data-v="${k}" title="${TOOLS[k].n}">${tbIcon(k)}${TBSET.names ? `<span>${TOOLS[k].n}</span>` : ''}${TB.k === k ? '<i class="tbok">✔</i>' : ''}</button>`).join('');
+  const allCount = tbAllowed().length, totalCount = Object.keys(TOOLS).length, list = TB.tab === 'rec' ? tbRec() : tbAllowed().filter(k => TB.cat === 'all' || TB_CAT[k] === TB.cat), pages = Math.max(1, Math.ceil(list.length / per)); TB.pg = Math.min(TB.pg, pages - 1);
+  const cards = list.slice(TB.pg * per, TB.pg * per + per).map(k => `<button class="tbcard2 ${TB.k === k ? 'on' : ''} ${k === TB.sug ? 'sug' : ''} ${TBSET.anim && k === TB.sug && !TB.used && TB.k !== k ? 'pulse' : ''}" data-dk="tool" data-v="${k}" title="${TOOLS[k].n}" aria-label="${TOOLS[k].n}" aria-pressed="${TB.k === k}">${tbIcon(k)}${TBSET.names ? `<span>${TOOLS[k].n}</span>` : ''}${TB.k === k ? '<i class="tbok">✔</i>' : ''}</button>`).join('');
   d.className = `tbdock m-${m} ${TB.open ? 'open' : 'shut'} ${first && TBSET.anim ? 'anim' : ''}`;
   if (m === 'float' && TBSET.pos) { d.style.left = TBSET.pos[0] + 'px'; d.style.top = TBSET.pos[1] + 'px'; } else { d.style.left = ''; d.style.top = ''; }
   d.innerHTML = `<div class="tbdh" ${m === 'float' ? 'data-drag="1"' : ''}><button class="tbbag" data-dk="toggle" aria-label="工具箱">${tbBagSvg()}</button><b>數學工具箱</b><span class="grow"></span><button class="tbdi" data-dk="set" aria-label="設定">⚙️</button><button class="tbdi tbcol" data-dk="toggle" aria-label="收合">${TB.open ? (m === 'side' ? '▸' : '▾') : '▴'}</button></div>
-    <div class="tbdbody"><div class="tbdtabs"><button class="${TB.tab === 'rec' ? 'on' : ''}" data-dk="tab" data-v="rec">⭐ 推薦</button><button class="${TB.tab === 'all' ? 'on' : ''}" data-dk="tab" data-v="all">▦ 全部</button></div>
+    <div class="tbdbody"><div class="tbsummary">${totalCount} 種數學工具 · Tab 選擇，Enter 操作</div><div class="tbdtabs"><button class="${TB.tab === 'rec' ? 'on' : ''}" data-dk="tab" data-v="rec">⭐ 推薦</button><button class="${TB.tab === 'all' ? 'on' : ''}" data-dk="tab" data-v="all" aria-label="全部工具，共 ${allCount} 種" title="目前年級與設定下可使用的工具總數">▦ 全部 <small class="tbcount">(${allCount})</small></button></div>
     ${TB.tab === 'all' ? `<div class="tbcats">${TB_CATS.filter(([c]) => c === 'all' || tbAllowed().some(k => TB_CAT[k] === c)).map(([c, n]) => `<button class="${TB.cat === c ? 'on' : ''}" data-dk="cat" data-v="${c}">${n}</button>`).join('')}</div>` : ''}
     <div class="tbgrid2">${cards || '<small>這一類沒有工具</small>'}</div>
     ${pages > 1 ? `<div class="tbpg"><button data-dk="pg" data-v="-1" ${TB.pg ? '' : 'disabled'}>◀</button><span>${TB.pg + 1} / ${pages}</span><button data-dk="pg" data-v="1" ${TB.pg < pages - 1 ? '' : 'disabled'}>▶</button></div>` : ''}</div>`;
@@ -1188,7 +1456,7 @@ Object.assign(TOOLS, {
 /* 松鼠分橡實、小兔種菜園、烏龜賽跑：同樣的數學規則，換成森林角色 */
 TOOLS.share.n = '松鼠分橡實'; TOOLS.share.ic = '🐿️'; (() => { const h0 = TOOLS.share.html; TOOLS.share.html = S => h0(S).replace(/🍬/g, '🌰'); })();
 TOOLS.array.n = '小兔種菜園'; TOOLS.array.ic = '🥕'; TOOLS.array.html = function (S) { const d = S.r * S.c > 80 ? 16 : 22; return `<div class="tbrow">${tbStep('r', S.r, '幾排')}${tbStep('c', S.c, '每排幾棵')}</div><svg viewBox="0 0 ${S.c * d + 10} ${S.r * d + 10}" width="${S.c * d + 10}" height="${S.r * d + 10}"><rect x="0" y="0" width="${S.c * d + 10}" height="${S.r * d + 10}" rx="8" fill="#c9a06a"/>${Array.from({ length: S.r }, (_, r) => `<rect x="3" y="${5 + r * d + d * .55}" width="${S.c * d + 4}" height="${d * .3}" fill="#a9824f" opacity=".5"/>`).join('')}${Array.from({ length: S.r * S.c }, (_, i) => `<text x="${5 + d / 2 + (i % S.c) * d}" y="${5 + d * .8 + Math.floor(i / S.c) * d}" font-size="${d * .8}" text-anchor="middle">🥕</text>`).join('')}</svg>`; };
-TOOLS.speed.n = '烏龜賽跑'; TOOLS.speed.ic = '🐢'; (() => { const h0 = TOOLS.speed.html; TOOLS.speed.html = S => h0(S).replace(/🏎️/g, '🐢'); })();
+TOOLS.speed.n = '速率逐步解題'; TOOLS.speed.ic = '🐢'; (() => { const h0 = TOOLS.speed.html; TOOLS.speed.html = S => h0(S).replace(/🏎️/g, '🐢'); })();
 TOOLS.balance.n = '重量天平'; TOOLS.round.n = '狐狸魔法機（概數）'; TOOLS.eqbal.n = '刺蝟天平（未知數）';
 Object.assign(TB_IC, {
   round: '<rect x="6" y="14" width="36" height="24" rx="6" fill="#ffb07a" stroke="#c0602a" stroke-width="2"/><rect x="10" y="19" width="22" height="12" rx="2" fill="#fff"/><text x="21" y="28.5" font-size="8" text-anchor="middle" font-weight="900" fill="#c0602a">3700</text><circle cx="37" cy="25" r="4" fill="#ffd36b" stroke="#b08a2a"/><path d="M14 14l4-8 4 8M26 14l4-8 4 8" fill="#ffb07a" stroke="#c0602a" stroke-width="1.5"/>',
@@ -1236,19 +1504,6 @@ tbSuggest = function (q, A, list) { const t = (q.text || '').replace(/<[^>]+>/g,
   const H0 = TOOLS.ribbon.html; TOOLS.ribbon.html = function (S) { let h = H0(S); if (S.dec) h = h.replace(/<div class="tbrow"><span class="tbfs">[\s\S]*?<\/span><\/span><\/div>/, ''); return h + (S.dec ? `<p class="fdtip">長度：全長 ${Q.str(S.a, 1)} ${S.u}，每段 ${Q.str(S.b, 1)} ${S.u}</p>` : ''); };
   const C0 = TOOLS.ribbon.check; TOOLS.ribbon.check = function (S) { const r = C0(S); return S.atMost && /剩下一小段/.test(r) ? `✔ 剪了 ${S.c} 段完整的，剩下的不夠一段，不能算完整的一段（無條件捨去）` : r; };
 })();
-/* ---------- 鍵盤操作（輸入框外才觸發） ---------- */
-document.addEventListener('keydown', e => {
-  const tg = e.target; if (tg && (tg.tagName === 'INPUT' || tg.tagName === 'TEXTAREA' || tg.isContentEditable)) return; if (!TB.k || !TB.S || !document.getElementById('tbx')) return;
-  const k = e.key, S = TB.S, ctrl = e.ctrlKey || e.metaKey;
-  if (ctrl && (k === 'z' || k === 'Z')) { e.preventDefault(); return tbAct(e.shiftKey ? 'redo' : 'undo'); } if (ctrl && (k === 'y' || k === 'Y')) { e.preventDefault(); return tbAct('redo'); }
-  if (ctrl || e.altKey) return; const hasEn = S.en && typeof S.en === 'object';
-  if (TB.k === 'vboard' && (S.edit || !S.a || !S.b)) { if (/^[0-9.]$/.test(k)) { e.preventDefault(); return tbAct('num', k === '.' ? '.' : +k); } if (k === 'Backspace') { e.preventDefault(); return tbAct('num', 'del'); } if (k === 'Tab') { e.preventDefault(); return tbAct('ent', S.ent === 'a' ? 'b' : 'a'); } if (k === 'Enter') { e.preventDefault(); return tbAct('go', 0); } return; }
-  if (!hasEn) return;
-  if (/^[0-9]$/.test(k)) { e.preventDefault(); return tbAct('key', +k); } if (k === '.' || k === '/') { e.preventDefault(); return tbAct('key', k); } if (k === '-' && TB.k !== 'fcalc') { e.preventDefault(); return tbAct('key', 'neg'); }
-  if (k === 'Backspace') { e.preventDefault(); return tbAct('key', 'del'); } if (k === 'Delete') { e.preventDefault(); S.en[S.ent] = ''; return tbRender(true); }
-  if (k === 'Tab') { const keys = Object.keys(S.en); if (keys.length > 1) { e.preventDefault(); tbAct('ent', keys[(keys.indexOf(S.ent) + 1) % keys.length]); } return; }
-  if (k === 'Enter') { const go = { recip: 'done', fcalc: S.calc ? 'done' : 'go', eqbal: S.mode === 'try' ? 'try' : null, scale2: null, sdiv: 'row', round: 'go', simplify: 'calc' }[TB.k]; if (go) { e.preventDefault(); tbAct(go, 0); } }
-});
 /* ---------- 學生模式：探索／引導／挑戰／認證 ---------- */
 TBSET.smode = TBSET.smode || 'explore'; if (TBSET.order === undefined) TBSET.order = 1;
 const TB_SMODES = [['explore', '探索模式', '自由選擇工具，不限制操作次數'], ['guide', '引導模式', '題目出現就給第一層線索，並打開建議的教具'], ['challenge', '挑戰模式', '提示最多到第二層，不顯示一步一步解法'], ['certify', '認證模式', '不能看提示，完整記錄操作歷程']];
@@ -1525,24 +1780,136 @@ TB_UNIT.unshift([/折|百分率|特價|原價|折扣/, [5, 6], ['shop', 'grid100
 /* 自動推薦：打折／百分率購物 → 打折購物街；基準量、比較量、幾倍、比…多／少 → 倍數魔法工坊 */
 const tbSuggest3 = tbSuggest;
 tbSuggest = function (q, A, list) { const t = (q.text || '').replace(/<[^>]+>/g, ' ');
+  if (!/打.{0,2}折|折扣|折價|特價/.test(t) && /今年|去年|漲價|漲|上漲|降價|減價|下跌|比.{0,12}(?:多|少)|賺|獲利|增加|減少|降低/.test(t) && (q.basePct || /(?:漲價|漲|上漲|貴|降價|減價|下跌|便宜|降低|增加|減少|賺|獲利|多|少).{0,14}\d+(?:\.\d+)?\s*(?:[%％]|成)/.test(t)) && list.includes('basepct')) return 'basepct';
   if (/打\s*[一二三四五六七八九\d]{1,2}(?:\.\d)?\s*折|折價\s*\d+\s*元|原價|特價|便宜\s*\d+\s*[%％]/.test(t) && list.includes('shop')) return 'shop';
   if (/基準量|比較量|是.{0,12}的\s*[\d/._]+\s*倍|的幾倍|是.{0,8}的幾分之幾|比.{0,12}(多|少)\s*[\d/._]+\s*(倍|[%％])|比.{0,12}(多|少)\s*\d+\/\d+/.test(t + (((typeof BANK_BY !== 'undefined' && CUR && BANK_BY[CUR.id]) || {}).group || '')) && list.includes('qcomp') && !/：|:/.test(t)) return 'qcomp';
   return tbSuggest3(q, A, list); };
 
+Object.assign(TOOLS, {
+  basepct: {
+    n: '漲跌原價百分比', ic: '📊',
+    tip: '漲價後：原來 100% 加上漲幅；降價後：原來 100% 減去降幅。知道變動後的數量，要除以變動後的百分率找回原數量。',
+    parse(q) {
+      if (q && q.basePct) {
+        const P = q.basePct;
+        if ([1, -1].includes(P.direction) && Number.isInteger(P.ratePct) && P.ratePct > 0 && 100 + P.direction * P.ratePct > 0 && P.currentAmount > 0) return { direction: P.direction, ratePct: P.ratePct, currentAmount: P.currentAmount, item: P.item || '', changeWord: P.direction > 0 ? '漲價' : '降價' };
+      }
+      const t = (q && q.text || '').replace(/<[^>]+>/g, ' ');
+      if (/打.{0,2}折|折扣|折價|特價/.test(t)) return null;
+      if (!/今年|去年|漲價|漲|上漲|降價|減價|下跌|比.{0,12}(?:多|少)|賺|獲利|增加|減少|降低/.test(t)) return null;
+      const percent = t.match(/(\d+(?:\.\d+)?)\s*[%％]/), cheng = t.match(/(\d+(?:\.\d+)?)\s*成/);
+      const ratePct = percent ? +percent[1] : cheng ? +cheng[1] * 10 : 0;
+      const direction = /漲價|漲|上漲|貴|增加|提高|賺|獲利|比.{0,12}多/.test(t) ? 1 : /降價|減價|降|下跌|便宜|減少|降低|比.{0,12}少/.test(t) ? -1 : 0;
+      const amountMatch = t.match(/(?:今年|現在|目前|現價|售價|變動後)[^，。；]{0,20}?(\d+(?:\.\d+)?)\s*元/);
+      const amounts = (t.match(/\d+(?:\.\d+)?(?=\s*元)/g) || []).map(Number);
+      const currentAmount = amountMatch ? +amountMatch[1] : amounts[0];
+      if (!direction || !Number.isInteger(ratePct) || !currentAmount || 100 + direction * ratePct <= 0) return null;
+      return { direction, ratePct, currentAmount, item: '', changeWord: direction > 0 && /賺|獲利/.test(t) ? '增加' : direction > 0 ? '漲價' : '降價' };
+    },
+    _after(S) { return 100 + S.direction * S.ratePct; },
+    _max(S) { return S.direction > 0 ? this._after(S) : 100; },
+    _target(S) { return S.direction > 0 ? 100 : this._after(S); },
+    _answer(S) { return Q.div(Q.of(String(S.currentAmount)), Q.of(String(this._after(S) / 100))); },
+    init(q) {
+      const P = this.parse(q) || { direction: 1, ratePct: 20, currentAmount: 36, item: '泡麵', changeWord: '漲價', demo: true };
+      const afterPct = 100 + P.direction * P.ratePct, maxPct = P.direction > 0 ? afterPct : 100;
+      return { ...P, afterPct, choice: null, split: Math.round(maxPct / 2), en: { current: '' }, ent: 'current', done: false };
+    },
+    _choices(S) { return [...new Set([S.ratePct, 100, this._after(S), 200 - this._after(S)])]; },
+    _parts(S) {
+      return S.direction > 0
+        ? { left: '原來', right: '增加' }
+        : { left: '現在', right: '減少' };
+    },
+    html(S) {
+      const T = this, dir = S.changeWord || (S.direction > 0 ? '漲價' : '降價'), max = T._max(S), splitPct = S.split / max * 100;
+      let h = `<div class="bp-title">① 先判斷變動後是幾％</div><p class="bp-prompt">${dir} ${S.ratePct}% 後，是原來的幾％？</p><div class="tbrow">${T._choices(S).map(p => tbBtn('choose', p, `${p}%`, S.choice === p ? 'on sm' : 'sm')).join('')}</div>`;
+      if (S.choice === T._after(S)) {
+        const parts = T._parts(S), answer = T._answer(S), result = S.done ? Q.str(answer, 1) : '？', current = S.en.current || '？';
+        h += `<div class="bp-title">② 拖曳分割線，標出原來的 100%</div><p class="bp-prompt">${S.direction > 0 ? `左段標成原來 100%，右段是增加的 ${S.ratePct}%` : `左段標成降價後的 ${S.afterPct}%，右段是減少的 ${S.ratePct}%`}</p>
+          <div class="bp-track" style="--bp-split:${splitPct}%">
+            <span class="bp-segment bp-left"><b>${S.split}%</b><small>${parts.left}</small></span>
+            <span class="bp-segment bp-right"><b>${max - S.split}%</b><small>${parts.right}</small></span>
+            <span class="bp-divider" aria-hidden="true"><i></i></span>
+            <input class="bp-range" type="range" min="1" max="${max - 1}" step="1" value="${S.split}" aria-label="拖曳分割線標出原來的百分比" aria-valuetext="${S.split}%" title="拖曳分割線">
+          </div><div class="bp-scale"><span>0%</span>${S.direction > 0 ? `<b class="bp-base-break" style="left:${100 / max * 100}%">原來 100%</b><span>${max}%</span>` : '<b class="bp-base-end">原來 100%</b>'}</div>
+          <div class="bp-title">③ 輸入題目已知的變動後數量</div>${tbIn(S, [['current', '現在售價（元）']])}
+          <div class="bp-equation"><span>${S.afterPct}% → <b>${current}</b> 元</span><span>100% → ${current} ÷ ${S.afterPct / 100} ＝ <b>${result}</b> 元</span></div>`;
+      }
+      if (S.demo) h = `<p class="bp-prompt">練習範例：泡麵漲價 20%，現在售價 36 元。</p>` + h;
+      return h;
+    },
+    read(S) {
+      if (S.choice == null) return `先判斷：${S.direction > 0 ? '100% ＋' : '100% －'} ${S.ratePct}% ＝ 變動後的百分率`;
+      if (S.choice !== this._after(S)) return `${S.direction > 0 ? '漲價要加上漲幅' : '降價要從 100% 扣掉降幅'}，再選一次。`;
+      if (S.split !== this._target(S)) return `把分割線拖到 ${this._target(S)}%，再輸入現在的售價。`;
+      if (!S.en.current) return `已標出 ${this._target(S)}%，請輸入題目中的現在售價。`;
+      if (S.done) return `算式：${S.afterPct}% → ${S.currentAmount} 元；100% → ${S.currentAmount} ÷ ${S.afterPct / 100} ＝ ${Q.str(this._answer(S), 1)} 元`;
+      return `已知 ${S.afterPct}% 是 ${S.currentAmount} 元，想一想怎麼找回 100%。`;
+    },
+    act(S, a, v) {
+      const k = tbKey(S, a, v); if (k) { if (a === 'key' || a === 'ent') S.done = false; return k; }
+      if (a === 'choose') { if (!this._choices(S).includes(v) || S.choice === v) return false; S.choice = v; S.done = false; return; }
+      if (a === 'split') { const n = tbClamp(v, 1, this._max(S) - 1); if (n === S.split) return false; S.split = n; S.done = false; return; }
+      return false;
+    },
+    check(S) {
+      if (S.choice == null) return '先選出漲價或降價後的百分率。';
+      if (S.choice !== this._after(S)) return `${S.direction > 0 ? '增加' : '減少'} ${S.ratePct}% 後是 ${this._after(S)}%，請再判斷一次。`;
+      if (S.split !== this._target(S)) return `分割線要標出 ${this._target(S)}%；${S.direction > 0 ? '原來 100% 再增加' : '原來 100% 減去'} ${S.ratePct}% 後，才是 ${S.afterPct}%。`;
+      const mine = qIn(S, 'current');
+      if (!mine) return '先輸入題目中變動後的售價。';
+      if (!Q.eq(mine, Q.of(String(S.currentAmount)))) return `題目中的現在售價是 ${S.currentAmount} 元，請核對輸入。`;
+      S.done = true;
+      return `✔ ${S.afterPct}% → ${S.currentAmount} 元；100% → ${S.currentAmount} ÷ ${S.afterPct / 100} ＝ ${Q.str(this._answer(S), 1)} 元。把原來的售價填入答案格。`;
+    },
+    after() {
+      const input = document.querySelector('#tbx .bp-range'), T = this;
+      if (!input || input._bpBound) return;
+      input._bpBound = true;
+      let before = null;
+      const start = () => { if (before === null) before = JSON.stringify(TB.S); };
+      input.addEventListener('pointerdown', start);
+      input.addEventListener('keydown', start);
+      input.addEventListener('input', () => {
+        start();
+        const S = TB.S, max = T._max(S), track = input.closest('.bp-track');
+        T.act(S, 'split', +input.value);
+        track.style.setProperty('--bp-split', `${S.split / max * 100}%`);
+        track.querySelector('.bp-left b').textContent = `${S.split}%`;
+        track.querySelector('.bp-right b').textContent = `${max - S.split}%`;
+        input.setAttribute('aria-valuetext', `${S.split}%`);
+      });
+      input.addEventListener('change', () => {
+        if (before !== null && before !== JSON.stringify(TB.S)) {
+          TB.undo.push(before); if (TB.undo.length > 60) TB.undo.shift();
+          TB.redo = []; TB.rev = true; TB.used = true; tbLog(); tbRender(true);
+        }
+        before = null;
+      });
+    }
+  }
+});
+TB_CAT.basepct = 'ratio'; TB_REL.basepct = ['grid100', 'shop', 'qcomp'];
+TB_IC.basepct = '<rect x="4" y="8" width="40" height="32" rx="8" fill="#fff3c4" stroke="#b08a2a" stroke-width="2"/><path d="M10 31h8V23h8V17h8V11" fill="none" stroke="#e06a8a" stroke-width="3"/><path d="M32 11h6v6" fill="none" stroke="#e06a8a" stroke-width="3"/><text x="24" y="37" font-size="8" text-anchor="middle" font-weight="900" fill="#5a4636">100%</text>';
+if (!TB_GRADE[6].includes('basepct')) TB_GRADE[6].push('basepct');
+
 /* ================= 🦉 貓頭鷹解謎城堡（等量公理）＋ ✏️ 草稿紙 ================= */
 /* ---------- 草稿紙：手指或滑鼠直接寫字、畫圖計算（每一題各自保留） ---------- */
-const SCR = { k: null, strokes: [], pen: 'pen' };
-function scrHtml(h = 220) { return `<div class="scrwrap"><div class="tbrow">${tbBtn('spen', 'pen', '✏️ 筆', SCR.pen === 'pen' ? 'on sm' : 'sm')}${tbBtn('spen', 'red', '🖍️ 紅筆', SCR.pen === 'red' ? 'on sm' : 'sm')}${tbBtn('spen', 'era', '🧽 橡皮擦', SCR.pen === 'era' ? 'on sm' : 'sm')}${tbBtn('sundo', 0, '↩ 擦掉上一筆', 'sm')}${tbBtn('sclr', 0, '🗑️ 全部擦掉', 'sm')}</div><canvas class="scrcv" height="${h}"></canvas></div>`; }
+const SCR = { k: null, strokes: [], pen: 'pen', text: '' };
+function scrHtml(h = 220) { return `<div class="scrwrap"><div class="tbrow">${tbBtn('spen', 'pen', '✏️ 筆', SCR.pen === 'pen' ? 'on sm' : 'sm')}${tbBtn('spen', 'red', '🖍️ 紅筆', SCR.pen === 'red' ? 'on sm' : 'sm')}${tbBtn('spen', 'era', '🧽 橡皮擦', SCR.pen === 'era' ? 'on sm' : 'sm')}${tbBtn('sundo', 0, '↩ 擦掉上一筆', 'sm')}${tbBtn('sclr', 0, '🗑️ 全部擦掉', 'sm')}</div><canvas class="scrcv" height="${h}"></canvas><label class="math-draft-label">鍵盤草稿<textarea class="math-draft" rows="2" placeholder="輸入算式或筆記"></textarea></label></div>`; }
 function scrKey() { return (CUR && CUR.id ? CUR.id + ':' + CUR.i : '') + (TB.q ? (TB.q.text || '').length : ''); }
 function scrDraw(cv) { const c = cv.getContext('2d'), W = cv.width, H = cv.height; c.clearRect(0, 0, W, H); c.fillStyle = '#fffef6'; c.fillRect(0, 0, W, H); c.strokeStyle = '#e8eef6'; c.lineWidth = 1; for (let x = 0; x < W; x += 24) { c.beginPath(); c.moveTo(x + .5, 0); c.lineTo(x + .5, H); c.stroke(); } for (let y = 0; y < H; y += 24) { c.beginPath(); c.moveTo(0, y + .5); c.lineTo(W, y + .5); c.stroke(); }
   SCR.strokes.forEach(s => { c.globalCompositeOperation = 'source-over'; c.strokeStyle = s.p === 'era' ? '#fffef6' : s.p === 'red' ? '#e0455f' : '#3a3a4a'; c.lineWidth = s.p === 'era' ? 18 : 3; c.lineCap = c.lineJoin = 'round'; c.beginPath(); s.pts.forEach(([x, y], i) => i ? c.lineTo(x * W, y * H) : c.moveTo(x * W, y * H)); if (s.pts.length === 1) c.lineTo(s.pts[0][0] * W + .1, s.pts[0][1] * H); c.stroke(); }); }
-function scrBind(root) { const cv = (root || document).querySelector('#tbx .scrcv'); if (!cv) return; const k = scrKey(); if (SCR.k !== k) { SCR.k = k; SCR.strokes = []; }
+function scrBind(root) { const cv = (root || document).querySelector('#tbx .scrcv'); if (!cv) return; const k = scrKey(); if (SCR.k !== k) { SCR.k = k; SCR.strokes = []; SCR.text = ''; }
+  const draft = cv.parentElement.querySelector('.math-draft');
+  if (draft) { draft.value = SCR.text; draft.oninput = () => { SCR.text = draft.value; }; }
   const fit = () => { const w = Math.max(200, Math.min(640, cv.parentElement.clientWidth - 4)); if (cv.width !== w) cv.width = w; scrDraw(cv); }; fit();
   let cur = null; const pt = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; };
   cv.onpointerdown = e => { e.preventDefault(); cv.setPointerCapture(e.pointerId); cur = { p: SCR.pen, pts: [pt(e)] }; SCR.strokes.push(cur); scrDraw(cv); };
   cv.onpointermove = e => { if (!cur) return; e.preventDefault(); cur.pts.push(pt(e)); scrDraw(cv); };
   cv.onpointerup = cv.onpointercancel = () => { if (cur && TB.k) TB.used = true; cur = null; }; }
-function scrAct(a, v) { const cv = document.querySelector('#tbx .scrcv'); if (a === 'spen') { SCR.pen = v; document.querySelectorAll('#tbx [data-ta="spen"]').forEach(b => b.classList.toggle('on', b.dataset.tv === v)); return true; } if (a === 'sundo') { SCR.strokes.pop(); if (cv) scrDraw(cv); return true; } if (a === 'sclr') { SCR.strokes = []; if (cv) scrDraw(cv); return true; } return false; }
+function scrAct(a, v) { const cv = document.querySelector('#tbx .scrcv'); if (a === 'spen') { SCR.pen = v; document.querySelectorAll('#tbx [data-ta="spen"]').forEach(b => b.classList.toggle('on', b.dataset.tv === v)); return true; } if (a === 'sundo') { SCR.strokes.pop(); if (cv) scrDraw(cv); return true; } if (a === 'sclr') { SCR.strokes = []; SCR.text = ''; if (cv) scrDraw(cv); const draft = cv?.parentElement.querySelector('.math-draft'); if (draft) draft.value = ''; return true; } return false; }
 /* 讓所有工具的草稿紙按鈕都能用（不放進復原紀錄） */
 (() => { const A0 = tbAct; tbAct = function (a, v) { if (/^s(pen|undo|clr)$/.test(a)) { scrAct(a, v); return; } return A0(a, v); };
   const R0 = tbRender; tbRender = function (fast) { R0(fast); scrBind(); }; })();
@@ -1601,10 +1968,10 @@ const tbRec4 = tbRec; tbRec = function () { let L = tbRec4(); const lin = TB.q &
 
 /* ================= 🎮 互動關卡自動轉換：題目分析 → 互動等級 A～E → 可切換玩法 → 操作紀錄 → 教師覆寫 ================= */
 const LV_OF = { A: ['scene', 'nline', 'share', 'array', 'fcut', 'fnline', 'fshare', 'mixconv', 'ribbon', 'fbar', 'fpie', 'tenframe', 'base10', 'facblock', 'ftree', 'venn', 'rabbits', 'hboard', 'cube', 'net', 'circle', 'unroll', 'area', 'ruler', 'cup', 'balance', 'clock', 'grid100', 'protractor'],
-  B: ['speed', 'shop', 'qcomp', 'ratio', 'scale2', 'scalemap', 'chart', 'round', 'dec', 'unit', 'farea', 'fconv'], C: ['castle', 'eqbal', 'fcalc', 'simplify', 'sdiv'], D: ['vboard', 'recip', 'scratch'] };
+  B: ['speed', 'shop', 'qcomp', 'ratio', 'basepct', 'scale2', 'scalemap', 'chart', 'round', 'dec', 'unit', 'farea', 'fconv'], C: ['castle', 'eqbal', 'fcalc', 'simplify', 'sdiv'], D: ['vboard', 'recip', 'scratch'] };
 const LV_NAME = { A: '完全互動', B: '模擬互動', C: '解謎互動', D: '工具輔助', E: '一般作答' };
 const lvOf = k => Object.keys(LV_OF).find(L => LV_OF[L].includes(k)) || 'E';
-const CONCEPT = { qcomp: 'base_comparison', shop: 'discount', castle: 'equation', eqbal: 'equation', fcut: 'fraction_division', fnline: 'fraction_division', recip: 'fraction_division', fshare: 'fraction_division', mixconv: 'mixed_number', ribbon: 'measurement_division', fcalc: 'mixed_operations', simplify: 'multi_step', round: 'rounding', scale2: 'simplest_ratio', sdiv: 'short_division', speed: 'speed', scalemap: 'scale', chart: 'statistics', ftree: 'prime_factorization', venn: 'gcd', rabbits: 'lcm', hboard: 'factors_multiples', facblock: 'factors', fbar: 'fraction', fpie: 'fraction', farea: 'fraction_multiplication', grid100: 'decimal_percent', dec: 'decimal_division', nline: 'number_line', vboard: 'column_calculation', array: 'multiplication', share: 'division', base10: 'place_value', tenframe: 'make_ten', clock: 'time', ruler: 'length', unit: 'unit_conversion', area: 'area_perimeter', cube: 'volume', net: 'surface_area', circle: 'circle_area', unroll: 'circumference', protractor: 'angle', cup: 'capacity', balance: 'weight', ratio: 'ratio' };
+const CONCEPT = { qcomp: 'base_comparison', shop: 'discount', basepct: 'percent', castle: 'equation', eqbal: 'equation', fcut: 'fraction_division', fnline: 'fraction_division', recip: 'fraction_division', fshare: 'fraction_division', mixconv: 'mixed_number', ribbon: 'measurement_division', fcalc: 'mixed_operations', simplify: 'multi_step', round: 'rounding', scale2: 'simplest_ratio', sdiv: 'short_division', speed: 'speed', scalemap: 'scale', chart: 'statistics', ftree: 'prime_factorization', venn: 'gcd', rabbits: 'lcm', hboard: 'factors_multiples', facblock: 'factors', fbar: 'fraction', fpie: 'fraction', farea: 'fraction_multiplication', grid100: 'decimal_percent', dec: 'decimal_division', nline: 'number_line', vboard: 'column_calculation', array: 'multiplication', share: 'division', base10: 'place_value', tenframe: 'make_ten', clock: 'time', ruler: 'length', unit: 'unit_conversion', area: 'area_perimeter', cube: 'volume', net: 'surface_area', circle: 'circle_area', unroll: 'circumference', protractor: 'angle', cup: 'capacity', balance: 'weight', ratio: 'ratio' };
 const CONCEPT_ZH = { base_comparison: '基準量與比較量', discount: '打折與百分率', equation: '等式與未知數', fraction_division: '分數除法', mixed_number: '帶分數', measurement_division: '包含除（切割）', mixed_operations: '四則運算', multi_step: '多步驟應用題', rounding: '概數', simplest_ratio: '最簡單整數比', short_division: '短除法', speed: '速率', scale: '比例尺', statistics: '統計', prime_factorization: '質因數分解', gcd: '最大公因數', lcm: '最小公倍數', factors_multiples: '因數與倍數', factors: '因數', fraction: '分數', fraction_multiplication: '分數乘法', decimal_percent: '小數與百分率', decimal_division: '小數除法', number_line: '數線', column_calculation: '直式計算', multiplication: '乘法', division: '除法', place_value: '位值', make_ten: '湊十', time: '時間', length: '長度', unit_conversion: '單位換算', area_perimeter: '面積與周長', volume: '體積', surface_area: '表面積', circle_area: '圓面積', circumference: '圓周長', angle: '角度', capacity: '容量', weight: '重量', ratio: '比與比值', general: '一般作答', scene_add: '加法情境', scene_sub: '減法情境', scene_mul: '乘法情境', scene_div: '平均分', scene_pack: '包含除', scene_gap: '間隔問題', scene_meet: '公倍數情境', scene_count: '數數' };
 /* 同一個數學關係，可以換不同玩法 */
 const ALT = { base_comparison: ['qcomp', 'nline', 'scene', 'array'], multiplication: ['array', 'scene', 'nline'], division: ['share', 'scene', 'nline'], fraction_division: ['fcut', 'fnline', 'ribbon', 'recip', 'fbar'], equation: ['castle', 'eqbal'], lcm: ['rabbits', 'hboard', 'sdiv'], gcd: ['venn', 'sdiv', 'hboard'], number_line: ['nline', 'scene'], discount: ['shop', 'grid100'], rounding: ['round', 'nline'] };
@@ -1699,9 +2066,6 @@ Object.assign(TB_CAT, { addfac: 'calc' }); TB_REL.addfac = ['base10', 'vboard', 
 if (typeof LV_OF !== 'undefined') LV_OF.A.push('addfac'); if (typeof CONCEPT !== 'undefined') CONCEPT.addfac = 'addition'; if (typeof ALT !== 'undefined') ALT.addition = ['addfac', 'base10', 'nline', 'vboard']; if (typeof CONCEPT_ZH !== 'undefined') CONCEPT_ZH.addition = '整數加法';
 /* 所有整數加法題都先進積木工廠（分數、小數加法維持原本工具） */
 const tbSuggest6 = tbSuggest; tbSuggest = function (q, A, list) { if (list.includes('addfac') && !q.tool && (afParse(q) || afWord(q)) && !/class="frac"|\d\.\d/.test(q.text || '') && !/[×÷－]|-\s*\d/.test(((q.text || '').replace(/<[^>]+>/g, ' ').match(/\d[\d\s＋+－\-×÷]*\d/) || [''])[0])) return 'addfac'; return tbSuggest6(q, A, list); };
-/* 鍵盤：數字鍵選答案、Enter 合併、空白鍵打包 */
-document.addEventListener('keydown', e => { const tg = e.target; if (tg && /INPUT|TEXTAREA/.test(tg.tagName)) return; if (TB.k !== 'addfac' || !TB.S || TB.S.done || e.ctrlKey || e.metaKey) return; const S = TB.S, k = e.key;
-  if (/^[0-9]$/.test(k)) { e.preventDefault(); const { av } = TOOLS.addfac._cnt(S); tbAct(S.mode === 'puzzle' && av == null ? 'pz' : 'dig', +k); } else if (k === 'Enter' && !S.merged) { e.preventDefault(); tbAct('merge', 0); } else if (k === ' ' && S.merged && !S.pk) { e.preventDefault(); tbAct('pack', 0); } });
 /* 加法題不再自動放錢幣工具，改用積木工廠（錢幣工具仍可從工具箱以外的題型使用） */
 (() => { const M0 = isMoneyQ; isMoneyQ = function (q) { if (TB_GRADE[1].includes('addfac') && (afParse(q) || afWord(q)) && !/class="frac"|\d\.\d/.test(q.text || '')) return false; return M0(q); }; })();
 (() => { const V0 = autoVis; autoVis = function (q, A) { if (TB_GRADE[1].includes('addfac') && (afParse(q) || afWord(q)) && !/class="frac"|\d\.\d/.test(q.text || '')) return; return V0(q, A); }; })();
@@ -1967,8 +2331,6 @@ const tbSuggest8 = tbSuggest; tbSuggest = function (q, A, list) { if (list.inclu
 (() => { const V0 = autoVis; autoVis = function (q, A) { if (fcIsFrac(q)) { q.tbxWant = true; return; } return V0(q, A); }; })();
 (() => { const B0 = tbBox; tbBox = function (q, A) { if (fcIsFrac(q)) q.tbxWant = true; return B0(q, A); }; })();
 /* 鍵盤：Enter 合成、Backspace 拆開、1～4 換外觀 */
-document.addEventListener('keydown', e => { const tg = e.target; if (tg && /INPUT|TEXTAREA|SELECT/.test(tg.tagName)) return; if (TB.k !== 'fcake' || !TB.S || e.ctrlKey || e.metaKey) return;
-  if (e.key === 'Enter') { e.preventDefault(); tbAct('comp', 0); } else if (e.key === 'Backspace') { e.preventDefault(); tbAct('split', 0); } else if (/^[1-4]$/.test(e.key)) { e.preventDefault(); tbAct('view', Object.keys(FC_VIEWS)[+e.key - 1]); } });
 
 /* ================= 🧮 共用數學工作區：精確有理數核心＋答案暫存區＋跨工具匯入＋逐題／逐空格配對＋S/A/B 工具分級＋適配檢查報告 =================
  * 所有工具共用同一個數值格式 {n,d,form}：分子分母以字串保存（BigInt 運算，不會失去精度），form 保留學生實際的寫法（int / frac / mixed / dec / pct）。
@@ -2047,7 +2409,7 @@ function mdSlots(q) {
       out.push({ j, mark: c, expr: show(sg).replace(c, '□'), whole: frac ? MV.str(W) : MV.str(W), wexpr: show(seg[wi]), a: a ? MV.str(a) : '', op, how, inv, blankL, frac, fr: frac ? (seg[wi].match(/\d+÷\d+/g) || []).map(x => MV.parse(x.replace('÷', '/'))).filter(Boolean) : [] }); }); });
   return out.length ? out.sort((x, y) => x.j - y.j) : null;
 }
-const MD_SLOTC = new WeakMap(); const mdSlotsC = q => { if (!q || typeof q !== 'object') return null; if (!MD_SLOTC.has(q)) { let s = null; try { s = mdSlots(q); } catch (e) { s = null; } MD_SLOTC.set(q, s); } return MD_SLOTC.get(q); };
+const MD_SLOTC = new WeakMap(); const mdSlotsC = q => { if (!q || typeof q !== 'object' || (TOOLS.basepct && TOOLS.basepct.parse(q))) return null; if (!MD_SLOTC.has(q)) { let s = null; try { s = mdSlots(q); } catch (e) { s = null; } MD_SLOTC.set(q, s); } return MD_SLOTC.get(q); };
 /* ---------- 逐題概念分析（不看單元名稱，只看題目本身） ---------- */
 function qConcepts(q) {
   const t = (q.text || '').replace(/<[^>]+>/g, ' '), c = [], P = k => { if (!c.includes(k)) c.push(k); }, nf = tbFracs(q).length + ((q.frac || q.mixed || /class="frac"/.test(q.text || '')) ? 1 : 0), sl = mdSlotsC(q);
@@ -2085,15 +2447,15 @@ function qConcepts(q) {
 }
 const MD_CT = { column: ['vboard', 'ldiv', 'mdcalc'], factor_fill: ['fpair', 'share', 'array', 'mdcalc', 'vboard'], factors: ['fpair', 'hboard', 'facblock'], prime: ['ftree', 'sdiv', 'mdgl'], gcd: ['mdgl', 'venn', 'sdiv'], lcm: ['mdgl', 'rabbits', 'sdiv', 'hboard'], multiples: ['hboard', 'rabbits', 'mdcalc'], primecomp: ['hboard', 'facblock'],
   fconv: ['fcake', 'mixconv', 'mdmix', 'fpie', 'fbar'], faddsub: ['fcake', 'mdlcd', 'mdadd', 'fbar', 'mdsimp'], fmul: ['fcake', 'farea', 'mdmul', 'mdsimp'], fdiv: ['fcut', 'fnline', 'recip', 'fshare', 'ribbon', 'mdmul'], fsimp: ['mdsimp', 'simplify', 'fbar'], fcmp: ['fcake', 'mdlcd', 'fbar'], frac: ['fcake', 'fbar', 'fpie'],
-  decconv: ['mddec', 'fconv', 'grid100'], discount: ['shop', 'grid100', 'mdcalc'], percent: ['grid100', 'fconv', 'mddec'], ratio: ['qcomp', 'ratio', 'scale2', 'fbar'], speed: ['speed', 'ratio'], scale: ['scalemap', 'ratio'], equation: ['castle', 'eqbal', 'mdcalc'],
+  decconv: ['mddec', 'fconv', 'grid100'], discount: ['shop', 'grid100', 'mdcalc'], percent: ['basepct', 'grid100', 'fconv', 'mddec'], ratio: ['qcomp', 'ratio', 'scale2', 'fbar'], speed: ['speed', 'ratio'], scale: ['scalemap', 'ratio'], equation: ['castle', 'eqbal', 'mdcalc'],
   angle: ['protractor', 'circle'], volume: ['cube', 'net'], surface: ['net', 'cube'], circle: ['unroll', 'circle'], area: ['area', 'array'], time: ['clock', 'nline'], capacity: ['cup', 'unit'], weight: ['balance', 'unit'], length: ['ruler', 'unit'], unitconv: ['unit', 'mdcalc'],
   stat: ['chart', 'grid100'], round: ['round', 'nline'], decimal: ['grid100', 'vboard', 'dec', 'mdcalc', 'mddec'], mixed_ops: ['fcalc', 'simplify', 'mdcalc'], div: ['divfac', 'share', 'fpair', 'ldiv', 'vboard', 'mdcalc'], mul: ['array', 'vboard', 'mdcalc'], add: ['addfac', 'scene', 'nline', 'tenframe', 'base10', 'vboard', 'mdcalc'], sub: ['addfac', 'scene', 'nline', 'tenframe', 'base10', 'vboard', 'mdcalc'] };
 const MD_CZH = { column: '直式計算', factor_fill: '因數填空（乘除互逆）', factors: '找因數', prime: '質因數分解', gcd: '公因數', lcm: '公倍數', multiples: '倍數', primecomp: '質數與合數', fconv: '假分數⇄帶分數', faddsub: '分數加減', fmul: '分數乘法', fdiv: '分數除法', fsimp: '約分', fcmp: '分數比大小', frac: '分數', decconv: '小數與分數互換', discount: '打折', percent: '百分率', ratio: '比與基準量', speed: '速率', scale: '比例尺', equation: '等量公理／未知數', angle: '角度', volume: '體積', surface: '表面積', circle: '圓周', area: '面積周長', time: '時間', capacity: '容量', weight: '重量', length: '長度', unitconv: '單位換算', stat: '統計', round: '概數', decimal: '小數', mixed_ops: '四則混合', div: '除法', mul: '乘法', add: '加法', sub: '減法' };
 /* 題目專用解析器（已用標準答案驗證過）：只要它們接手，就直接當主要工具 */
-const MD_PARSED = ['scene', 'qcomp', 'shop', 'castle', 'eqbal', 'fcalc', 'simplify', 'round', 'ribbon', 'fcut', 'fnline', 'fshare', 'mixconv', 'recip', 'sdiv', 'scale2', 'fcake', 'addfac', 'divfac', 'speed', 'scalemap', 'protractor', 'clock', 'unit', 'chart', 'cube', 'net', 'circle', 'unroll', 'area'];
-const MD_PARSERS = ['scene', 'qcomp', 'shop', 'castle', 'eqbal', 'fcalc', 'simplify', 'round', 'ribbon', 'fcut', 'fnline', 'fshare', 'mixconv', 'recip', 'sdiv', 'scale2', 'fcake', 'addfac', 'divfac'];
+const MD_PARSED = ['scene', 'qcomp', 'shop', 'basepct', 'castle', 'eqbal', 'fcalc', 'simplify', 'round', 'ribbon', 'fcut', 'fnline', 'fshare', 'mixconv', 'recip', 'sdiv', 'scale2', 'fcake', 'addfac', 'divfac', 'speed', 'scalemap', 'protractor', 'clock', 'unit', 'chart', 'cube', 'net', 'circle', 'unroll', 'area'];
+const MD_PARSERS = ['scene', 'qcomp', 'shop', 'basepct', 'castle', 'eqbal', 'fcalc', 'simplify', 'round', 'ribbon', 'fcut', 'fnline', 'fshare', 'mixconv', 'recip', 'sdiv', 'scale2', 'fcake', 'addfac', 'divfac'];
 /* 題目專用的玩法，只有真的讀得懂這一題時才用（避免出現示範數字） */
-function mdValid(k, q, raw) { if (!MD_PARSERS.includes(k) || k === raw) return true; try { if (k === 'fcake') return fcIsFrac(q); if (k === 'castle' || k === 'eqbal') return !!(TOOLS.castle._var && TOOLS.castle._var(q)); if (k === 'qcomp') return typeof qcParse === 'function' && !!qcParse(q); if (k === 'divfac') return typeof dvParse === 'function' && !!dvParse(q); if (k === 'addfac') return typeof afParse === 'function' && !!(afParse(q) || afWord(q)); if (k === 'round') return /概數|四捨五入|無條件|大約/.test(q.text || ''); if (k === 'shop') return /打.{0,2}折|折扣/.test(q.text || ''); } catch (e) { return false; } return false; }
+function mdValid(k, q, raw) { if (!MD_PARSERS.includes(k) || k === raw) return true; try { if (k === 'fcake') return fcIsFrac(q); if (k === 'basepct') return !!TOOLS.basepct.parse(q); if (k === 'castle' || k === 'eqbal') return !!(TOOLS.castle._var && TOOLS.castle._var(q)); if (k === 'qcomp') return typeof qcParse === 'function' && !!qcParse(q); if (k === 'divfac') return typeof dvParse === 'function' && !!dvParse(q); if (k === 'addfac') return typeof afParse === 'function' && !!(afParse(q) || afWord(q)); if (k === 'round') return /概數|四捨五入|無條件|大約/.test(q.text || ''); if (k === 'shop') return /打.{0,2}折|折扣/.test(q.text || ''); } catch (e) { return false; } return false; }
 function mdTiers(q, A, list, sug) {
   const L = list || tbAllowed(), has = k => k && TOOLS[k] && L.includes(k), cs = qConcepts(q), rel = []; cs.forEach(c => (MD_CT[c] || []).forEach(k => { if (has(k) && !rel.includes(k) && mdValid(k, q, sug)) rel.push(k); }));
   const sl = mdSlotsC(q); let S = null;
@@ -2133,36 +2495,191 @@ function mdLoad(k, v, slot) {
 /* ---------- 答案暫存區＋計算紀錄 ---------- */
 const MD_STORE = 'mf_mdesk';
 function mdKey() { const q = TB.q; return q ? ((CUR && CUR.id) || '') + '|' + (q.src || '') + '|' + (q.text || '').replace(/<[^>]+>/g, '').replace(/\s+/g, '').slice(0, 120) : ''; }
-function mdNew(q) { const md = { items: [], hist: [], sel: null, c: 0, key: mdKey() }; mdSeeds(q).forEach(v => mdPush(md, v, '原始題目', '題目中的數', [])); return md; }
+function mdNew(q, key = mdKey()) { const md = { items: [], hist: [], sel: null, c: 0, key }; mdSeeds(q).forEach(v => mdPush(md, v, '原始題目', '題目中的數', [])); return md; }
 function mdPush(md, v, src, expr, parents, tool) { md.c++; const id = 'A' + String(md.c).padStart(2, '0'); md.items.push({ id, v, src, expr: expr || '', par: parents || [], tool: tool || '', ts: Date.now(), stale: false }); if (md.items.length > 40) md.items.shift(); return id; }
 function mdSave() { const md = TB.md; if (!md || !md.key) return; try { const all = JSON.parse(localStorage.getItem(MD_STORE) || '{}'); all[md.key] = { items: md.items, hist: md.hist, c: md.c, t: Date.now() }; const ks = Object.keys(all).sort((a, b) => all[b].t - all[a].t); ks.slice(30).forEach(k => delete all[k]); localStorage.setItem(MD_STORE, JSON.stringify(all)); } catch (e) { } }
-function mdRestore(q) { const md = mdNew(q); try { const s = JSON.parse(localStorage.getItem(MD_STORE) || '{}')[md.key]; if (s && s.items && s.items.length) Object.assign(md, { items: s.items, hist: s.hist || [], c: s.c || s.items.length }); } catch (e) { } return md; }
+function mdRestore(q, key) { const md = mdNew(q, key); try { const s = JSON.parse(localStorage.getItem(MD_STORE) || '{}')[md.key]; if (s && s.items && s.items.length) Object.assign(md, { items: s.items, hist: s.hist || [], c: s.c || s.items.length }); } catch (e) { } return md; }
 function mdClear() { try { const all = JSON.parse(localStorage.getItem(MD_STORE) || '{}'); if (TB.md) delete all[TB.md.key]; localStorage.setItem(MD_STORE, JSON.stringify(all)); } catch (e) { } }
 const mdItem = id => TB.md && TB.md.items.find(x => x.id === id);
-const mdToolName = k => (TOOLS[k] && TOOLS[k].n || k).replace(/（.*）/, '');
-/* 目前工具算出的結果 */
+const mdToolName = k => (TOOLS[k] && TOOLS[k].n || (k === 'manual' ? '自行計算' : k)).replace(/（.*）/, '');
+function mdColumnValue(cells, row) {
+  const prefix = row + '_';
+  const columns = Object.keys(cells).filter(key => key.startsWith(prefix)).map(key => Number(key.slice(prefix.length))).sort((a, b) => a - b);
+  if (!columns.length || columns.some((column, i) => column !== columns[0] + i)) return null;
+  const text = columns.map(column => cells[prefix + column]).join('');
+  return MV.parse(text.startsWith('.') ? '0' + text : text);
+}
+const mdFraction = value => value && value.d ? MV.mk(value.n, value.d) : null;
+const mdQuotient = (q, r) => r == null || Number(typeof r === 'object' ? r.n : r) === 0 ? [q] : [q, r];
+const mdToolOutputs = {
+  vboard: S => [TOOLS.vboard.result(S)],
+  ruler: S => [S.len / 10],
+  nline: S => [S.pos],
+  share: S => mdQuotient(S.g, S.n - S.g * S.k),
+  fbar: S => S.bars.map(b => MV.mk(b.k, b.d, 'frac')),
+  fpie: S => [MV.mk(S.k, S.d, 'frac')],
+  farea: S => [MV.mk(S.a * S.c, S.b * S.d, 'frac')],
+  fconv: () => [],
+  grid100: S => [MV.mk(S.on.length, 100, 'frac'), MV.mk(S.on.length, 100, 'dec', 2), MV.mk(S.on.length, 100, 'pct')],
+  recip: S => [S.R && MV.mk(S.R.n, S.R.d, 'frac')],
+  fshare: S => S.g * S.n === S.a.n * S.c ? [MV.mk(S.g, S.a.d * S.c, 'frac')] : [],
+  mixconv: S => S.cut.length === S.w ? [MV.mk(S.w * S.d + S.n, S.d, 'frac')] : [],
+  fcalc: S => S.calc && S.tok.length === 1 ? [mdFraction(S.tok[0])] : [],
+  ribbon: S => {
+    const left = S.a.n * S.b.d - S.c * S.b.n * S.a.d;
+    return left < S.b.n * S.a.d ? mdQuotient(S.c, MV.mk(left, S.a.d * S.b.d)) : [];
+  },
+  scale2: S => {
+    if (!S.hist.length) return [];
+    return S.mode === 'ratio' ? [mdFraction(S.a), mdFraction(S.b)] :
+      [MV.mk(BigInt(S.a.n) * BigInt(S.b.d), BigInt(S.a.d) * BigInt(S.b.n), 'frac')];
+  },
+  eqbal: S => {
+    if (S.mode === 'try') {
+      if (!S.guess) return [];
+      const [left, right] = S.src.split(/[＝=]/).map(expr => qEval(expr, S.guess));
+      return left && right && Q.eq(left, right) ? [mdFraction(S.guess)] : [];
+    }
+    return Q.eq(S.L.a, Q.mk(1)) && !S.L.b.n && !S.R.a.n ? [mdFraction(S.R.b)] : [];
+  },
+  fpair: S => S.g * S.a === S.N ? [S.g] : [],
+  mdsimp: S => [S.cur2],
+  fcake: S => S.trays.slice(0, S.op === 'cmp' ? 2 : 1).map(A =>
+    MV.mk(A.w * A.d + A.p, A.d, A.w && A.p ? 'mixed' : A.w && !A.p ? 'int' : 'frac')),
+  round: S => {
+    const result = S.done && TOOLS.round._res(S);
+    return result ? [MV.mk(result.r.n, result.r.d, result.r.d === 1 ? 'int' : 'dec')] : [];
+  },
+  sdiv: S => {
+    const T = TOOLS.sdiv;
+    if (!T._done(S)) return [];
+    const divisors = S.rows.map(row => row.d);
+    const values = S.goal === 'gcd' ? divisors : divisors.concat(T._cur(S));
+    return S.goal === 'pf' ? values.filter(n => n > 1) : [values.reduce((product, n) => product * BigInt(n), 1n)];
+  },
+  qcomp: S => S.done ? [S.en.r] : [],
+  shop: S => Object.keys(S.ok).filter(key => S.ok[key]).map(key => S.en[key]),
+  castle: S => TOOLS.castle._solved(S) ? [mdFraction(!S.L.a.n ? S.L.b : S.R.b)] : [],
+  addfac: S => S.done ? [(S.mode === 'puzzle' ? S.ad : S.dig.slice(0, TOOLS.addfac._cols(S))).slice().reverse().join('')] : [],
+  divfac: S => S.done ? mdQuotient(TOOLS.divfac._qstr(S), S.rem) : [],
+  ddiv: S => {
+    const L = S.ld;
+    if (L && L.fin && L.ph === 'done') {
+      return S.rd && S.rd.ok ? [DDX.round(S.a, S.b, L.need, L.mode)] : mdQuotient(L.qs, L.remO);
+    }
+    if (!L && S.sp && S.sp.pl.every(p => ddVal(p) === ddVal(S.sp.pl[0])) && ddVal(S.sp.col) === '0') {
+      return [ddVal(S.sp.pl[0])];
+    }
+    if (!L && S.gp && S.gp.cnt && DDX.cmp(S.gp.T, S.gp.B) < 0) {
+      return mdQuotient(S.gp.cnt, DDX.S(DDX.I(S.gp.T).n, S.gp.k));
+    }
+    return [];
+  },
+  obj: S => {
+    if (S.mode === 'add') return S.g ? [S.a + S.b] : [];
+    if (S.mode === 'sub') return [S.a - S.g];
+    const k = Math.max(1, S.b), left = S.a - S.g * k;
+    return left < k ? mdQuotient(S.g, left) : [];
+  },
+  scene: S => {
+    if (S.mode === 'count') return [S.n];
+    if (S.mode === 'add') return S.moved >= S.b ? [S.a + S.b] : [];
+    if (S.mode === 'sub') return [S.a - S.gone.length];
+    if (S.mode === 'mul') return [S.r * S.c];
+    if (S.mode === 'pack') {
+      const left = S.a - S.boxes * S.g;
+      return left < S.g ? mdQuotient(S.boxes + Number(!!S.part), S.part ? 0 : left) : [];
+    }
+    if (S.mode === 'div') {
+      const left = S.a - S.put.reduce((sum, count) => sum + count, 0);
+      return left < S.m && S.put.every(count => count === S.put[0]) ? mdQuotient(S.put[0], left) : [];
+    }
+    return mdReadValues(TOOLS.scene.read(S)).vals;
+  },
+  divchk: S => S.sh >= 2 ? mdQuotient(Math.floor(S.N / S.d), S.N % S.d) : [],
+  simplify: S => S.steps.length && S.ok.length === S.steps.length && S.ok.every(Boolean) ?
+    S.steps.map((_, i) => S.en['s' + i]) : [],
+  pack: S => S.phase !== 'done' ? [] : S.P.mode === 'pack' || S.P.mode === 'sub' ?
+    mdQuotient(S.P.boxes, S.P.rem) : [S.P.mode === 'mul' ? S.P.v : S.P.each],
+  chick: S => S.won ? [TOOLS.chick._P(S).N - S.b, S.b] : [],
+  pexp: S => { const factors = TOOLS.pexp._f(S.N); return S.sh >= factors.length ? factors : []; },
+  tcalc: S => S.sh < 3 ? [] : [((S.mode === 'diff' ? S.b - S.a :
+    S.mode === 'add' ? S.a + S.d : S.mode === 'sub' ? S.a - S.d : S.a) % 1440 + 1440) % 1440],
+  cup: S => [S.ml],
+  balance: S => [S.L, S.R].map(pan => pan.reduce((sum, v) => sum + v, 0)),
+  clock: S => {
+    if (S.st == null) return [];
+    const minutes = (S.h * 60 + S.m - S.st + 1440) % 1440;
+    return [Math.floor(minutes / 60), minutes % 60, minutes];
+  }
+};
+
+/* 通用讀數只接收工具標出的數值，特殊格式與完成條件由工具狀態提供。 */
+function mdReadValues(readout) {
+  const box = document.createElement('div'); box.innerHTML = readout;
+  const values = [...box.querySelectorAll('b')].filter(el => !el.parentElement.closest('b, .frac')).map(el => {
+    const frac = el.querySelector('.frac');
+    if (frac) {
+      const n = frac.querySelector('b')?.textContent.trim(), d = frac.querySelector('i')?.textContent.trim();
+      const w = [...el.childNodes].filter(node => node.nodeType === 3).map(node => node.textContent).join('').trim();
+      return MV.parse((w ? w + '又' : '') + n + '/' + d);
+    }
+    return MV.parse(el.textContent.trim().replace(/°$/, ''));
+  });
+  return { vals: values.filter(Boolean), expr: box.textContent.replace(/\s+/g, ' ').trim().slice(0, 60) };
+}
+
 function mdResult() {
-  if (!TB.k || !TB.S || !TB.rev) return null; const k = TB.k, S = TB.S, T = TOOLS[k];
-  try { if (MD_TOOLS.includes(k)) return S.out && (!S.steps || S.shown >= S.steps.length) ? { vals: [].concat(S.out), expr: S.expr || '' } : null;
-    if (k === 'fcake') { const A = S.trays && S.trays[0]; if (!A || !A.d) return null; return { vals: [MV.mk(A.w * A.d + A.p, A.d, A.w && A.p ? 'mixed' : A.w && !A.p ? 'int' : 'frac')], expr: '蛋糕合成工坊' }; }
-    if (k === 'ruler') return { vals: [MV.parse(String(S.len / 10))], expr: '直尺量出的長度（公分）' };
-    if (!T.read) return null; const d = document.createElement('div'); d.innerHTML = T.read(S); const bs = [...d.querySelectorAll('b')].filter(b => !b.parentElement.closest('.frac') && !b.closest('.frac')); if (!bs.length) return null;
-    const b = bs[bs.length - 1], before = d.textContent.slice(0, d.textContent.lastIndexOf(b.textContent)); if (bs.length > 1 && !/[＝=→]\s*$/.test(before.trim().slice(-2) + ' ') && !/[＝=→]/.test(before.slice(-4))) return null;
-    let v = null; const fr = b.querySelector('.frac'); if (fr) { const w = [...b.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').replace(/\D/g, ''), n = fr.querySelector('b').textContent.replace(/\D/g, ''), dd = fr.querySelector('i').textContent.replace(/\D/g, ''); v = w ? MV.mk(MV.B(w) * MV.B(dd) + MV.B(n), dd, 'mixed') : MV.mk(n, dd, 'frac'); }
-    else { const tx = b.textContent.trim().replace(/,/g, ''); v = /^-?\d+(\.\d+)?(\/\d+)?\s*[%％]?$/.test(tx) ? MV.parse(tx.replace(/\s/g, '')) : null; } return v ? { vals: [v], expr: d.textContent.replace(/\s+/g, ' ').trim().slice(0, 60) } : null; } catch (e) { return null; }
+  if (!TB.k || !TB.S || (!TB.rev && TB.k !== 'vboard')) return null; const k = TB.k, S = TB.S, T = TOOLS[k];
+  try { if (k === 'ftree') { const L = S.nodes.filter(n => !n.k).map(n => n.v).sort((a, b) => a - b); return L.length < 2 || !L.every(TOOLS.ftree._isP) ? null : { vals: L.map(p => MV.parse(String(p))), expr: `${S.nodes[0].v} ＝ ${L.join(' × ')}`, sep: ' × ' }; }
+    if (MD_TOOLS.includes(k) && S.out && (!S.steps || S.shown >= S.steps.length)) return { vals: [].concat(S.out), expr: S.expr || '' };
+    if (Object.hasOwn(mdToolOutputs, k)) {
+      const vals = mdToolOutputs[k](S).map(v => v && typeof v === 'object' ? v : MV.parse(v)).filter(Boolean);
+      const expr = k === 'vboard' || k === 'ddiv' ? `${S.a} ${S.op || '÷'} ${S.b}` : mdToolName(k);
+      return vals.length ? { vals, expr, sep: k === 'pexp' || k === 'sdiv' && S.goal === 'pf' ? ' × ' : '、' } : null;
+    }
+    if (MD_TOOLS.includes(k)) return null;
+    if (!T.read) return null;
+    const result = mdReadValues(T.read(S));
+    return result.vals.length ? result : null;
+  } catch (e) { return null; }
+}
+function mdMainSaveHtml() {
+  return MX_ON && TB.md && TB.k !== 'vboard' && mdResult() ?
+    `<div class="tbrow">${tbBtn('x:save', 0, '💾 存到答案暫存區', 'sm')}</div>` : '';
+}
+function mdBindStandalone(root, tool, read) {
+  if (!root || !TB.md || !document.getElementById('mdtrayw')) return;
+  const button = document.createElement('button');
+  button.type = 'button'; button.className = 'btn sm'; button.textContent = '💾 存到答案暫存區';
+  button.onclick = () => {
+    const vals = read().map(v => v && typeof v === 'object' ? v : MV.parse(v)).filter(Boolean);
+    if (!vals.length) return toast('請先完成工具上的計算');
+    mdSaveResult({ vals, expr: mdToolName(tool) }, tool);
+    mdRefresh();
+  };
+  root.appendChild(button);
 }
 function mdResultHtml() {
   const r = mdResult(); if (!r) return ''; const one = r.vals.length === 1;
-  return `<div class="mdres"><span class="mdrl">計算結果</span><span class="mdrv">${r.vals.map(MV.html).join('<i class="mdsep">、</i>')}</span><span class="grow"></span>
-    ${tbBtn('x:save', 0, '💾 暫存答案', 'sm')}${tbBtn('x:imp', 0, '🔀 匯入其他工具', 'sm')}${one ? tbBtn('x:fillr', 0, '📝 填入最終答案', 'sm') : ''}${tbBtn('x:copy', 0, '📋 複製數值', 'sm')}${tbBtn('x:hist', 0, '📜 計算紀錄', 'sm')}${tbBtn('undo', 0, '↩ 復原計算', TB.undo.length ? 'sm' : 'off sm')}</div>`;
+  return `<div class="mdres"><span class="mdrl">${TB.k === 'ftree' ? '質因數分解' : '計算結果'}</span><span class="mdrv">${r.vals.map(MV.html).join(`<i class="mdsep">${r.sep || '、'}</i>`)}</span><span class="grow"></span>
+    ${TB.k === 'vboard' ? '' : tbBtn('x:save', 0, '💾 存到答案暫存區', 'sm')}${TB.formal ? '' : tbBtn('x:imp', 0, '🔀 匯入其他工具', 'sm') + (one ? tbBtn('x:fillr', 0, '📝 填入最終答案', 'sm') : TB.k === 'ftree' ? tbBtn('x:fillall', 0, '📝 依序填入答案格', 'sm') : '')}${tbBtn('x:copy', 0, '📋 複製數值', 'sm')}${tbBtn('x:hist', 0, '📜 計算紀錄', 'sm')}${tbBtn('undo', 0, '↩ 復原計算', TB.undo.length ? 'sm' : 'off sm')}</div>`;
 }
+/* 主要互動面板（#mxroot）能不能接收這個數：只有「放數字進格子」的工具（分數乘除台等） */
+const mxToolOk = v => !MX_ON && !!document.getElementById('mxroot') && !!MX.k && MD_TOOLS.includes(MX.k) && !!MD_IO[MX.k] && !!v && MD_IO[MX.k].acc.includes(MV.type(v));
+function mxLoadTo(v, slot) { if (!mxToolOk(v)) return false; const ok = mxRun(() => mdLoad(TB.k, v, slot)); mdRefresh(); if (typeof tbDock === 'function') tbDock(); setTimeout(() => { if (typeof mxAfterAct === 'function') mxAfterAct(); }, 5); return ok; }
 function mdTrayHtml() {
-  const md = TB.md; if (!md) return ''; const sel = mdItem(md.sel), cur = TB.k && MD_IO[TB.k] && sel && MD_IO[TB.k].acc.includes(MV.type(sel.v));
-  const chips = md.items.map(it => `<button class="mdchip ${md.sel === it.id ? 'on' : ''} ${it.stale ? 'stale' : ''} ${it.src === '原始題目' ? 'seed' : ''}" data-ta="x:sel" data-tv="${it.id}" data-mdid="${it.id}" title="${it.src}${it.expr ? '：' + it.expr.replace(/"/g, '') : ''}"><em>${it.id}</em><b>${MV.html(it.v)}</b><small>${it.stale ? '⚠ 已過期' : it.src}</small></button>`).join('');
-  const acts = sel ? `<div class="mdacts"><span>已選 <b>${sel.id}</b>：</span>${cur ? tbBtn('x:put', sel.id, `➡ 放進「${mdToolName(TB.k)}」`, 'sm') : ''}${tbBtn('x:impsel', sel.id, '🔀 用其他工具算', 'sm')}${tbBtn('x:fill', sel.id, '📝 填入答案格', 'sm')}${tbBtn('x:copysel', sel.id, '📋 複製', 'sm')}${sel.src !== '原始題目' ? tbBtn('x:del', sel.id, '🗑 移除', 'sm') : ''}</div>` : '';
+  const md = TB.md; if (!md) return ''; const sel = mdItem(md.sel), cur = TB.k && MD_IO[TB.k] && sel && MD_IO[TB.k].acc.includes(MV.type(sel.v)), curMx = sel && mxToolOk(sel.v);
+  const chips = md.items.map(it => `<button class="mdchip ${md.sel === it.id ? 'on' : ''} ${it.stale ? 'stale' : ''} ${it.src === '原始題目' ? 'seed' : ''}" data-ta="x:sel" data-tv="${it.id}" data-mdid="${it.id}" title="${mdEscape(it.src + (it.expr ? '：' + it.expr : ''))}"><em>${it.id}</em><b>${MV.html(it.v)}</b><small>${it.stale ? '⚠ 已過期' : it.src}</small></button>`).join('');
+  const acts = sel ? `<div class="mdacts"><span>已選 <b>${sel.id}</b>：</span>${TB.formal ? '' :
+    (curMx ? tbBtn('x:putmx', sel.id, `➡ 放進主要互動「${mdToolName(MX.k)}」`, 'sm') : '') +
+    (cur ? tbBtn('x:put', sel.id, `➡ 放進「${mdToolName(TB.k)}」`, 'sm') : '') +
+    tbBtn('x:impsel', sel.id, '🔀 用其他工具算', 'sm') + tbBtn('x:fill', sel.id, '📝 填入答案格', 'sm')}${tbBtn('x:copysel', sel.id, '📋 複製', 'sm')}${sel.src !== '原始題目' ? tbBtn('x:del', sel.id, '🗑 移除', 'sm') : ''}</div>` : '';
   const last = md.hist.slice(-2).reverse().map(h => `<li><b>${mdToolName(h.tool)}</b> ${h.ins.length ? h.ins.join('、') + ' → ' : ''}<span>${h.out}</span></li>`).join('');
-  return `<div class="mdtray"><div class="mdth"><b>🧺 答案暫存區</b><small>點一下選取，或把數字拖到工具格／答案格</small><span class="grow"></span>${md.hist.length ? tbBtn('x:hist', 0, `📜 計算歷程（${md.hist.length}）`, 'sm') : ''}</div><div class="mdchips">${chips || '<small>還沒有暫存的數</small>'}</div>${acts}${last ? `<ul class="mdlast">${last}</ul>` : ''}</div>`;
+  return `<div class="mdtray"><div class="mdth"><b>🧺 答案暫存區</b><small>點一下選取，或把數字拖到工具格／答案格</small><span class="grow"></span>${md.hist.length ? tbBtn('x:hist', 0, `📜 計算歷程（${md.hist.length}）`, 'sm') : ''}</div><div class="mdchips">${chips || '<small>還沒有暫存的數</small>'}</div>${acts}<div class="tbrow"><input class="mdin" id="mdManual" aria-label="自行算出的答案" placeholder="自行算出的答案，例如 15.96 或 3/5" maxlength="80">${tbBtn('x:manual', 0, '加入暫存區', 'sm')}</div>${last ? `<ul class="mdlast">${last}</ul>` : ''}</div>`;
 }
+const mdEscape = text => String(text).replace(/[&<>"']/g, ch =>
+  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
 function mdSlotsHtml() {
   const sl = TB.slots; if (!sl || !sl.length) return ''; const cur = sl.find(s => s.j === TB.slot) || sl[0], v = j => { const el = document.getElementById('a' + j); return el && el.value.trim(); };
   return `<div class="mdslots"><b>🎯 正在算</b>${sl.map(s => `<button class="mdsb ${s.j === cur.j ? 'on' : ''} ${v(s.j) ? 'done' : ''}" data-ta="x:slot" data-tv="${s.j}">${s.mark}${v(s.j) ? ` ＝ ${v(s.j)} ✔` : ''}</button>`).join('')}<span class="mdsx">${cur.wexpr} ＝ ${cur.expr} <i>→</i> ${cur.op === 'eval' || cur.frac || cur.inv === 'solve' ? '想想 □ ＝ ？' : cur.how + ' ＝ ？'}</span></div>`;
@@ -2189,19 +2706,37 @@ function mdHistDlg() { const md = TB.md; if (!md) return; modal(`<h2>📜 計算
   document.querySelectorAll('#mbox [data-mdcont]').forEach(b => b.onclick = () => { md.sel = b.dataset.mdcont; closeModal(); mdRefresh(); }); }
 function mdCopy(v) { const s = MV.str(v); try { navigator.clipboard.writeText(s).then(() => toast('📋 已複製 ' + s), () => toast('📋 已記下 ' + s)); } catch (e) { toast('📋 已記下 ' + s); } window.MD_CLIP = v; }
 /* 存一筆結果（一次可以存多筆，例如通分後的兩個分數） */
-function mdSaveResult() { const r = mdResult(), md = TB.md; if (!r || !md) return; const S = TB.S, par = (S && S.src) ? S.src.filter(Boolean) : [];
-  const ids = r.vals.map(v => { const dup = md.items.find(x => !x.stale && x.src === mdToolName(TB.k) && MV.eq(x.v, v) && x.v.form === v.form && x.v.n === v.n); return dup ? dup.id : mdPush(md, v, mdToolName(TB.k), r.expr, par, TB.k); });
-  md.hist.push({ tool: TB.k, ins: (S && S.vals ? S.vals.filter(Boolean).map(MV.str) : []), out: r.vals.map(MV.str).join('、'), steps: (S && S.steps ? S.steps.map(x => x.replace(/<[^>]+>/g, '')).join('；') : r.expr).slice(0, 160), ts: Date.now(), ids }); md.sel = ids[ids.length - 1]; mdSave(); sfx('ok'); toast(`💾 已存成 ${ids.join('、')}`); return ids; }
+function mdSaveResult(r = mdResult(), tool = TB.k) {
+  const md = TB.md;
+  if (!r || !md) return;
+  const S = tool === TB.k ? TB.S : null, par = S && Array.isArray(S.src) ? S.src.filter(Boolean) : [];
+  const source = mdToolName(tool);
+  const ids = r.vals.map(v => {
+    const dup = md.items.find(x => !x.stale && x.src === source && x.v.form === v.form && x.v.n === v.n && x.v.d === v.d);
+    return dup ? dup.id : mdPush(md, v, source, r.expr, par, tool);
+  });
+  const inputs = S && Array.isArray(S.vals) ? S.vals.filter(v => v && v.n != null && v.d != null).map(MV.str) : [];
+  const steps = S && Array.isArray(S.steps) && S.steps.every(step => typeof step === 'string') ?
+    S.steps.map(step => step.replace(/<[^>]+>/g, '')).join('；') : r.expr;
+  md.hist.push({ tool, ins: inputs, out: r.vals.map(MV.str).join(r.sep || '、'), steps: steps.slice(0, 160), ts: Date.now(), ids });
+  md.sel = ids[ids.length - 1]; mdSave(); sfx('ok'); toast(`💾 已存成 ${ids.join('、')}`); return ids;
+}
 /* 移除一筆：用到它的後續結果標成「已過期」 */
 function mdDel(id) { const md = TB.md; if (!md) return; const kill = new Set([id]); let grow = true; while (grow) { grow = false; md.items.forEach(x => { if (!kill.has(x.id) && x.par.some(p => kill.has(p)) && !x.stale) { x.stale = true; grow = true; kill.add(x.id); } }); }
   md.items = md.items.filter(x => x.id !== id); md.hist.forEach(h => { if (h.ids && h.ids.some(i => kill.has(i))) h.stale = true; }); if (md.sel === id) md.sel = null; mdSave(); }
-function mdRefresh() { const set = (id, h) => { const e = document.getElementById(id); if (e) e.innerHTML = h; }; set('mdresw', mdResultHtml()); set('mdtrayw', mdTrayHtml()); set('mdslotw', mdSlotsHtml()); mdDragBind(); }
+function mdRefresh() {
+  const set = (id, html) => { const el = document.getElementById(id); if (el) el.innerHTML = html; };
+  const draft = document.getElementById('mdManual')?.value;
+  set('mdresw', mdResultHtml()); set('mdtrayw', mdTrayHtml()); set('mdslotw', mdSlotsHtml());
+  if (draft) { const input = document.getElementById('mdManual'); if (input) input.value = draft; }
+  mdDragBind();
+}
 function mdDragBind() { document.querySelectorAll('#tbx .mdchip').forEach(el => { if (el._dg) return; el._dg = 1;
   el.addEventListener('pointerdown', ev => { const sx = ev.clientX, sy = ev.clientY; let gh = null;
     const mv = e => { if (!gh && Math.hypot(e.clientX - sx, e.clientY - sy) > 8) { gh = el.cloneNode(true); gh.classList.add('mdghost'); document.body.appendChild(gh); el._moved = 1; } if (gh) { gh.style.left = e.clientX - 30 + 'px'; gh.style.top = e.clientY - 20 + 'px'; const t = document.elementFromPoint(e.clientX, e.clientY); document.querySelectorAll('.mddrop').forEach(x => x.classList.remove('mddrop')); const z = t && (t.closest('[data-mdslot]') || (t.matches('input.num') ? t.closest('.fld') || t : null)); if (z) z.classList.add('mddrop'); } };
     const up = e => { document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', up); document.querySelectorAll('.mddrop').forEach(x => x.classList.remove('mddrop')); if (!gh) return; gh.remove(); setTimeout(() => { el._moved = 0; }, 50);
       const it = mdItem(el.dataset.mdid); if (!it) return; const t = document.elementFromPoint(e.clientX, e.clientY); if (!t) return; const sl = t.closest('[data-mdslot]'), inp = t.matches('input.num') ? t : t.closest('.fld') && t.closest('.fld').querySelector('input.num');
-      if (sl && TB.k) { mdLoad(TB.k, it.v, +sl.dataset.mdslot); } else if (inp) { const j = +(inp.id || '').replace(/\D/g, ''); mdFill(it.v, isNaN(j) ? null : j, it.stale); } };
+      if (sl && sl.closest('#mxroot')) { if (!mxLoadTo(it.v, +sl.dataset.mdslot) && !mxToolOk(it.v)) toast('這個工具不能接收這種數'); } else if (sl && TB.k) { mdLoad(TB.k, it.v, +sl.dataset.mdslot); } else if (inp) { const j = +(inp.id || '').replace(/\D/g, ''); mdFill(it.v, isNaN(j) ? null : j, it.stale); } };
     document.addEventListener('pointermove', mv); document.addEventListener('pointerup', up); }); }); }
 /* ---------- 逐空格切換 ---------- */
 function mdSlotGo(j, quiet) {
@@ -2223,8 +2758,8 @@ document.addEventListener('input', e => { const t = e.target; if (t && t.matches
 const MD_TOOLS = ['fpair', 'mdcalc', 'mdadd', 'mdmul', 'mdmix', 'mdsimp', 'mdlcd', 'mddec', 'mdgl'];
 function mdReset(S) { S.cur2 = null; S.log = null; S.steps = null; S.shown = 0; S.out = null; S.expr = ''; S.msg = ''; S.src = (S.vals || []).map(v => { const it = TB.md && TB.md.items.find(x => x.v === v || (x.v && v && x.v.n === v.n && x.v.d === v.d && x.v.form === v.form)); return it ? it.id : null; }); }
 const mdSlotBox = (S, i, lab) => `<div class="mdslot ${S.cur === i ? 'on' : ''} ${S.vals[i] ? 'has' : ''}" data-ta="slot" data-tv="${i}" data-mdslot="${i}"><small>${lab}</small><b>${S.vals[i] ? MV.html(S.vals[i]) : '空格'}</b><input class="mdin" data-mdin="${i}" placeholder="點暫存區的數、拖進來，或輸入" value=""></div>`;
-const mdStepsHtml = S => !S.steps ? '' : `<ol class="mdsteps">${S.steps.slice(0, S.shown).map(s => `<li>${s}</li>`).join('')}</ol>${S.shown < S.steps.length ? `<div class="tbrow">${tbBtn('next', 0, '下一步 ▶')}${tbBtn('all', 0, '⏩ 全部顯示', 'sm')}</div>` : S.out ? `<div class="ckwin">✔ 得到 ${[].concat(S.out).map(MV.html).join('、')}</div>` : ''}`;
-function mdInBind() { document.querySelectorAll('#tbx .mdin').forEach(el => { if (el._b) return; el._b = 1; el.addEventListener('pointerdown', e => e.stopPropagation()); el.addEventListener('click', e => e.stopPropagation()); el.addEventListener('change', () => { const v = MV.parse(el.value); if (!v) { toast('看不懂這個數，可以寫 15/2、7又1/2、2.5、28'); return; } tbAct('put', el.dataset.mdin + '|' + JSON.stringify(v)); }); el.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); el.blur(); } }); }); }
+const mdStepsHtml = S => !S.steps ? '' : `<ol class="mdsteps">${S.steps.slice(0, S.shown).map(s => `<li>${s}</li>`).join('')}</ol>${S.shown < S.steps.length ? `<div class="tbrow">${tbBtn('next', 0, '下一步 ▶')}</div>` : S.out ? `<div class="ckwin">✔ 得到 ${[].concat(S.out).map(MV.html).join('、')}</div>` : ''}`;
+function mdInBind() { document.querySelectorAll('#tbx .mdin, #mxroot .mdin').forEach(el => { if (el._b) return; el._b = 1; el.addEventListener('pointerdown', e => e.stopPropagation()); el.addEventListener('click', e => e.stopPropagation()); el.addEventListener('change', () => { const v = MV.parse(el.value); if (!v) { toast('看不懂這個數，可以寫 15/2、7又1/2、2.5、28'); return; } const go = () => tbAct('put', el.dataset.mdin + '|' + JSON.stringify(v)); if (el.closest('#mxroot') && typeof mxRun === 'function') { mxRun(go); setTimeout(() => { if (typeof mxAfterAct === 'function') mxAfterAct(); }, 5); } else go(); }); el.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); el.blur(); } }); }); }
 /* 共用：有輸入格、按「開始算」後一步一步顯示的計算台 */
 function mdTool(def) { return Object.assign({ ic: '🧮', tip: '', init(q) { const S = { vals: Array(def.slots).fill(null), cur: 0, op: def.ops ? def.ops[0] : null, steps: null, shown: 0, out: null, msg: '' }; return S; },
   html(S) { const labs = typeof def.labs === 'function' ? def.labs(S) : (def.labs || ['第 1 個數', '第 2 個數', '第 3 個數']), n = def.need ? def.need(S) : def.slots; let h = `${def.top ? def.top(S) : ''}<div class="mdrow">${mdSlotBox(S, 0, labs[0])}${n > 1 ? `${def.ops && !def.top ? `<div class="mdops">${def.ops.map(o => tbBtn('op', o, o, S.op === o ? 'on sm' : 'sm')).join('')}</div>` : '<span class="mdand">' + (def.and || '和') + '</span>'}${mdSlotBox(S, 1, labs[1])}` : ''}${n > 2 ? `<span class="mdand">${def.and || '和'}</span>${mdSlotBox(S, 2, labs[2])}` : ''}</div>`;
@@ -2232,7 +2767,7 @@ function mdTool(def) { return Object.assign({ ic: '🧮', tip: '', init(q) { con
   read(S) { return S.out ? `${def.n2 || def.n}：<b>${[].concat(S.out).map(MV.html).join('、')}</b>` : S.vals.some(Boolean) ? `已放入 ${S.vals.filter(Boolean).map(MV.html).join('、')}` : '從下方「答案暫存區」選數字放進來，或自己輸入'; },
   act(S, a, v) { if (a === 'slot') { S.cur = +v; return 'nosave'; } if (a === 'op') { if (S.op === v) return false; S.op = v; mdReset(S); return; }
     if (a === 'put') { const [i, js] = String(v).split(/\|(.*)/s); S.vals[+i] = JSON.parse(js); S.cur = Math.min(+i + 1, (def.need ? def.need(S) : def.slots) - 1); mdReset(S); return; }
-    if (a === 'next') { if (!S.steps || S.shown >= S.steps.length) return false; S.shown++; return; } if (a === 'all') { if (!S.steps) return false; S.shown = S.steps.length; return; }
+    if (a === 'next') { if (!S.steps || S.shown >= S.steps.length) return false; S.shown++; return; }
     if (a === 'go') { if (S.vals.slice(0, def.need ? def.need(S) : def.slots).some(x => !x)) { S.msg = '先把數字放進空格'; return 'nosave'; } let r; try { r = def.run(S); } catch (e) { r = { err: '這兩個數沒辦法這樣算' }; } if (!r || r.err) { S.msg = (r && r.err) || '沒辦法算'; return 'nosave'; } S.msg = ''; S.steps = r.steps; S.out = r.out; S.expr = r.expr || ''; S.shown = 1; if (S.steps.length === 1) S.shown = 1; return; }
     if (def.act) return def.act(S, a, v); return false; },
   check(S) { return S.out && S.shown >= S.steps.length ? `✔ 算好了，可以「💾 暫存答案」或「📝 填入最終答案」` : '把數字放進去，再按「開始算」一步一步看'; },
@@ -2334,8 +2869,9 @@ const TIER_ZH = { S: '主要', A: '輔助', B: '延伸', P: '📌', R: '最近' 
 { const QA0 = qAnalyze; qAnalyze = function (q, A) { const d = QA0(q, A); try { const T = TB.tiers && TB.tierQ === q ? TB.tiers : mdTiers(q, A, tbAllowed(), TB.sug), ok = [T.S].concat(T.A).filter(Boolean); d.preferredGames = ok.filter(k => TOOLS[k] && k !== 'scratch').slice(0, 4); d.concepts = T.cs; d.concept = T.cs[0] || d.concept; d.tiers = { S: T.S, A: T.A, B: T.B }; const sl = mdSlotsC(q); if (sl) d.slots = sl.map(s => ({ blank: s.mark, relation: s.whole + ' = ' + s.expr, solve: s.how })); } catch (e) { } return d; }; }
 { const Z = CONCEPT_ZH; Object.keys(MD_CZH).forEach(k => { if (!Z[k]) Z[k] = MD_CZH[k]; }); }
 /* tbBox：建立暫存區、找出每個空格的數學關係，第一格自動載入對應工具 */
-{ const B1 = tbBox; tbBox = function (q, A) { TB.slots = null; TB.slot = null; TB.slotS = {}; TB.qry = ''; let h = B1(q, A); if (!h || !TB.q) return h; TB.md = mdRestore(q);
+{ const B1 = tbBox; tbBox = function (q, A) { TB.slots = null; TB.slot = null; TB.slotS = {}; TB.qry = ''; TB.md = null; let h = B1(q, A); if (!h || !TB.q) return h; TB.md = mdRestore(q);
     if (!TB.plain) return h; const sl = mdSlotsC(q); if (sl && sl.length && TBSET.auto !== 0) { TB.slots = sl; TB.slot = null; mdSlotGo(sl[0].j, true); TB.sug = TB.k; h = `<div class="tbx" id="tbx"><div class="tbbody" id="tbbody">${tbInner()}</div></div>`; setTimeout(() => { const el = document.getElementById('a' + sl[0].j); if (el && el.closest('.fld')) el.closest('.fld').classList.add('mdcur'); }, 0); }
+    else h = `<div class="tbx ${TB.plain ? '' : 'tbquiet'} ${TB.k ? 'hasK' : ''}" id="tbx"><div class="tbbody" id="tbbody">${tbInner()}</div></div>`;
     return h; };
   const I1 = tbInner; tbInner = function () { const h = I1(); if (!TB.q || (typeof MX_ON !== 'undefined' && MX_ON)) return h; const pin = TB.k ? `<button class="tbb sm mdpin ${(TBSET.pins || []).includes(TB.k) ? 'on' : ''}" data-ta="x:pin" data-tv="${TB.k}" title="固定成常用工具">📌</button>` : '';
     const h2 = pin ? h.replace('<span class="grow"></span>', '<span class="grow"></span>' + pin) : h; return `<div id="mdslotw">${mdSlotsHtml()}</div>${h2}<div id="mdresw">${mdResultHtml()}</div><div id="mdtrayw">${mdTrayHtml()}</div>`; };
@@ -2344,11 +2880,30 @@ const TIER_ZH = { S: '主要', A: '輔助', B: '延伸', P: '📌', R: '最近' 
   const BD1 = tbBind; tbBind = function () { BD1(); mdDragBind(); mdInBind(); };
   const A1 = tbAct; tbAct = function (a, v) { if (typeof a !== 'string' || !a.startsWith('x:')) { const r = A1(a, v); if (TB.md && a !== 'slot') mdSave(); return r; }
     const md = TB.md, it = mdItem(v), cmd = a.slice(2); sfx('tap');
-    if (cmd === 'sel') { const el = document.querySelector(`#tbx [data-mdid="${v}"]`); if (el && el._moved) return; if (!md) return; md.sel = md.sel === v ? null : v; if (md.sel && TB.k && MD_TOOLS.includes(TB.k) && it && MD_IO[TB.k].acc.includes(MV.type(it.v)) && !it.stale) { mdLoad(TB.k, it.v, TB.S.cur); return; } return mdRefresh(); }
+    if (cmd === 'sel') { const el = document.querySelector(`#tbx [data-mdid="${v}"]`); if (el && el._moved) return; if (!md) return; md.sel = md.sel === v ? null : v; if (md.sel && TB.k && MD_TOOLS.includes(TB.k) && it && MD_IO[TB.k].acc.includes(MV.type(it.v)) && !it.stale) { mdLoad(TB.k, it.v, TB.S.cur); return; } if (md.sel && it && !it.stale && mxToolOk(it.v) && !(TB.k && MD_IO[TB.k] && MD_IO[TB.k].acc.includes(MV.type(it.v)))) { mxLoadTo(it.v, MX.S && MX.S.cur != null ? MX.S.cur : undefined); return mdRefresh(); } return mdRefresh(); }
+    if (cmd === 'putmx') { if (it) mxLoadTo(it.v, MX.S && MX.S.cur != null ? MX.S.cur : undefined); return; }
     if (cmd === 'put') { if (it) mdLoad(TB.k, it.v); return; } if (cmd === 'impsel') { if (it) mdImportDlg(it.v, null); return; } if (cmd === 'fill') { if (it) mdFill(it.v, null, it.stale); return mdRefresh(); }
     if (cmd === 'copysel') { if (it) mdCopy(it.v); return; } if (cmd === 'del') { mdDel(v); return mdRefresh(); }
-    if (cmd === 'save') { mdSaveResult(); return mdRefresh(); } if (cmd === 'imp') { const r = mdResult(); if (!r) return; const ids = mdSaveResult(); mdRefresh(); mdImportDlg(r.vals[r.vals.length - 1], TB.k); return; }
+    if (cmd === 'manual') {
+      const input = document.getElementById('mdManual');
+      const values = input ? input.value.split(/[、;；]/).map(value => MV.parse(value)) : [];
+      if (!values.length || values.some(value => !value)) return toast('請輸入整數、小數、分數或百分率，多個答案可用「、」隔開');
+      mdSaveResult({ vals: values, expr: '自行輸入' }, 'manual');
+      input.value = '';
+      return mdRefresh();
+    }
+    if (cmd === 'save') {
+      const ids = mdSaveResult();
+      if (!ids) return toast(TB.k === 'vboard' ?
+        (TB.S.op === '÷' ? '請先在直式最上面一列填好商' : '請先在直式最下面一列填好結果') : '請先完成工具上的計算');
+      if (MX_ON) { setTimeout(mdRefresh, 0); return; }
+      return mdRefresh();
+    }
+    if (cmd === 'imp') { const r = mdResult(); if (!r) return; mdSaveResult(); mdRefresh(); mdImportDlg(r.vals[r.vals.length - 1], TB.k); return; }
     if (cmd === 'fillr') { const r = mdResult(); if (r) mdFill(r.vals[0], TB.S && TB.S.slotJ != null ? TB.S.slotJ : null); return mdRefresh(); } if (cmd === 'copy') { const r = mdResult(); if (r) mdCopy(r.vals[0]); return; }
+    if (cmd === 'fillall') { const r = mdResult(), q = TB.q; if (!r) return; mdSaveResult(); const n = q && q.kind === 'multi' ? (q.fields || []).length : 0;
+      if (!n) { toast('💾 已記錄；這一題不是分格填寫的，可以用暫存區的質因數接著算'); return mdRefresh(); }
+      r.vals.forEach((v, i) => { if (i < n) mdFill(v, i); }); toast(r.vals.length > n ? '📝 已填入前面的格子，質因數比答案格多，檢查一下' : r.vals.length < n ? '📝 已填入，後面還有空格，檢查是否漏了質因數' : '📝 已記錄並依序填入答案格，檢查一下再確認'); return mdRefresh(); }
     if (cmd === 'hist') return mdHistDlg(); if (cmd === 'slot') return mdSlotGo(+v);
     if (cmd === 'pin') { const was = (TBSET.pins || []).includes(v), P = TBSET.pins = (TBSET.pins || []).filter(k => k !== v); if (!was) P.unshift(v); tbSaveSet(); toast(P.includes(v) ? '📌 已固定成常用工具' : '已取消固定'); tbRender(); return tbDock(); } };
   /* 工具定位板：分級標籤、搜尋 */
@@ -2443,9 +2998,9 @@ Object.assign(TOOLS, {
     init(q) { const ns = t9I(q).filter(x => x >= 1 && x <= 9); return { r: 0, c: 0, seen: [], qr: ns[0] || 0, qc: ns[1] || 0 }; },
     html(S) { let g = '<table class="t9tt"><tr><th>×</th>' + [1, 2, 3, 4, 5, 6, 7, 8, 9].map(c => `<th class="${c === S.c ? 'on' : c === S.qc ? 'qq' : ''}">${c}</th>`).join('') + '</tr>';
       for (let r = 1; r <= 9; r++) g += `<tr><th class="${r === S.r ? 'on' : r === S.qr ? 'qq' : ''}">${r}</th>${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(c => `<td class="${r === S.r && c === S.c ? 'hit' : r === S.r || c === S.c ? 'ln' : ''}" data-ta="cell" data-tv="${r}_${c}">${S.seen.includes(r * 10 + c) || (r === S.r && c === S.c) ? r * c : ''}</td>`).join('')}</tr>`;
-      return `<div class="tbscroll">${g}</table></div><div class="tbrow">${tbBtn('showall', 0, '顯示全部', 'sm')}${tbBtn('hide', 0, '全部蓋起來', 'sm')}</div>`; },
+      return `<div class="tbscroll">${g}</table></div><div class="tbrow">${tbBtn('hide', 0, '全部蓋起來', 'sm')}</div>`; },
     read: S => S.r && S.c ? `${S.r} × ${S.c} ＝ <b>${S.r * S.c}</b>` : '點一格看看',
-    act(S, a, v) { if (a === 'cell') { const [r, c] = String(v).split('_').map(Number); S.r = r; S.c = c; if (!S.seen.includes(r * 10 + c)) S.seen.push(r * 10 + c); return; } if (a === 'showall') { S.seen = []; for (let r = 1; r <= 9; r++) for (let c = 1; c <= 9; c++) S.seen.push(r * 10 + c); return; } if (a === 'hide') { S.seen = []; return; } return false; } },
+    act(S, a, v) { if (a === 'cell') { const [r, c] = String(v).split('_').map(Number); S.r = r; S.c = c; if (!S.seen.includes(r * 10 + c)) S.seen.push(r * 10 + c); return; } if (a === 'hide') { S.seen = []; return; } return false; } },
   /* 乘法面積模型 */
   areamul: { n: '乘法面積模型', ic: '🟩', tip: '把兩個數拆成整十、整百和個位，切成幾塊長方形。點每一塊算出部分積，最後全部加起來。',
     init(q) { const ns = t9I(q).filter(x => x >= 2 && x <= 9999); return { a: ns[0] || 23, b: ns[1] || 14, op: [] }; },
@@ -2494,11 +3049,10 @@ Object.assign(TOOLS, {
   sieve: { n: '質數篩選板', ic: '🧹', tip: '先劃掉 1（1 不是質數也不是合數）。點一個還沒劃掉的最小數，把它圈起來，它的倍數會全部被劃掉。重複到最後，沒被劃掉的都是質數。',
     init(q) { const t = (q.text || '').replace(/<[^>]+>/g, ''), m = t.match(/1\s*[～~到至]\s*(\d+)/); return { max: m ? Math.min(200, Math.max(10, +m[1])) : 100, x: [], p: [], one: false }; },
     html(S) { const pr = n => S.p.includes(n), cr = n => S.x.includes(n); let g = '<div class="t9sv">'; for (let n = 1; n <= S.max; n++) g += `<button class="${n === 1 && S.one ? 'x' : pr(n) ? 'p' : cr(n) ? 'x' : ''}" data-ta="tap" data-tv="${n}">${n}</button>`;
-      const done = S.one && S.p.length && S.p[S.p.length - 1] ** 2 > S.max; return g + `</div><div class="tbrow">${S.one ? '' : tbBtn('tap', 1, '先劃掉 1')}${done ? '' : tbBtn('auto', 0, '幫我做下一步', 'sm')}</div>${done ? `<div class="ckwin">${S.p[S.p.length - 1]}² 已經比 ${S.max} 大，剩下沒劃掉的都是質數！共 ${TOOLS.sieve._all(S).length} 個</div>` : ''}`; },
+      const done = S.one && S.p.length && S.p[S.p.length - 1] ** 2 > S.max; return g + `</div><div class="tbrow">${S.one ? '' : tbBtn('tap', 1, '先劃掉 1')}</div>${done ? `<div class="ckwin">${S.p[S.p.length - 1]}² 已經比 ${S.max} 大，剩下沒劃掉的都是質數！共 ${TOOLS.sieve._all(S).length} 個</div>` : ''}`; },
     _all(S) { const out = []; for (let n = 2; n <= S.max; n++) if (!S.x.includes(n)) out.push(n); return out; },
     read(S) { const done = S.one && S.p.length && S.p[S.p.length - 1] ** 2 > S.max; return done ? `1～${S.max} 的質數共 <b>${TOOLS.sieve._all(S).length}</b> 個` : `已圈起質數 ${S.p.join('、') || '（還沒有）'}`; },
-    act(S, a, v) { if (a === 'auto') { if (!S.one) { S.one = true; return; } v = TOOLS.sieve._all(S).find(n => !S.p.includes(n)); if (!v) return false; a = 'tap'; }
-      if (a === 'tap') { v = +v; if (v === 1) { if (S.one) return false; S.one = true; return; } if (!S.one) { S.msg = '先劃掉 1'; toast('先把 1 劃掉：1 不是質數'); return 'nosave'; } if (S.x.includes(v)) { toast(`${v} 已經是別人的倍數，被劃掉了，是合數`); return 'nosave'; } if (S.p.includes(v)) return false;
+    act(S, a, v) { if (a === 'tap') { v = +v; if (v === 1) { if (S.one) return false; S.one = true; return; } if (!S.one) { S.msg = '先劃掉 1'; toast('先把 1 劃掉：1 不是質數'); return 'nosave'; } if (S.x.includes(v)) { toast(`${v} 已經是別人的倍數，被劃掉了，是合數`); return 'nosave'; } if (S.p.includes(v)) return false;
         const nxt = TOOLS.sieve._all(S).find(n => !S.p.includes(n)); if (v !== nxt) { toast(`先點最小的、還沒劃掉的數：${nxt}`); return 'nosave'; } S.p.push(v); for (let m = v * 2; m <= S.max; m += v) if (!S.x.includes(m)) S.x.push(m); return; } return false; } },
   primesort: { n: '質數合數分類板', ic: '🗂️', tip: '先點一個數，再點下面的籃子：質數只有 1 和自己兩個因數；合數有 3 個以上的因數；1 兩種都不是。',
     init(q) { let it = t9I(q).filter(x => x >= 1 && x <= 999); if (it.length < 3) it = [1, 2, 9, 11, 15, 17, 21, 23]; return { it: [...new Set(it)].slice(0, 12), put: {}, sel: null, chk: false }; },
@@ -2513,9 +3067,9 @@ Object.assign(TOOLS, {
     _f(N) { const f = []; let n = N; for (let d = 2; d * d <= n; d++) while (n % d === 0) { f.push(d); n /= d; } if (n > 1) f.push(n); return f; },
     _sup: e => String(e).split('').map(c => '⁰¹²³⁴⁵⁶⁷⁸⁹'[+c]).join(''),
     html(S) { const f = TOOLS.pexp._f(S.N), rows = []; let n = S.N; f.forEach(p => { rows.push(`${p} ) ${n}`); n /= p; }); rows.push(`　 ${n}`); const g = {}; f.forEach(p => g[p] = (g[p] || 0) + 1); const ex = Object.entries(g).map(([p, e]) => e > 1 ? p + TOOLS.pexp._sup(e) : p).join(' × ');
-      return `<div class="tbrow">${tbStep('N', S.N, '要分解的數')}</div><pre class="t9sd">${rows.slice(0, S.sh + 1).join('\n')}</pre>${S.sh >= rows.length - 1 ? `<div class="ckwin">${S.N} ＝ ${f.join(' × ')}<br>整理成次方：${S.N} ＝ ${ex}</div>` : `<div class="tbrow">${tbBtn('next', 0, '下一步 ▶')}${tbBtn('all', 0, '⏩ 全部', 'sm')}</div>`}`; },
+      return `<div class="tbrow">${tbStep('N', S.N, '要分解的數')}</div><pre class="t9sd">${rows.slice(0, S.sh + 1).join('\n')}</pre>${S.sh >= rows.length - 1 ? `<div class="ckwin">${S.N} ＝ ${f.join(' × ')}<br>整理成次方：${S.N} ＝ ${ex}</div>` : `<div class="tbrow">${tbBtn('next', 0, '下一步 ▶')}</div>`}`; },
     read(S) { const f = TOOLS.pexp._f(S.N), g = {}; f.forEach(p => g[p] = (g[p] || 0) + 1); return S.sh >= f.length ? `${S.N} ＝ <b>${Object.entries(g).map(([p, e]) => e > 1 ? p + TOOLS.pexp._sup(e) : p).join(' × ')}</b>` : '一步一步用質數去除'; },
-    act(S, a, v) { const L = TOOLS.pexp._f(S.N).length; if (a === 'next') { if (S.sh >= L) return false; S.sh++; return; } if (a === 'all') { S.sh = L; return; } if (a === 'N') { S.sh = 0; return t9Set(S, a, 'N', 2, 9999999, v); } return false; } },
+    act(S, a, v) { const L = TOOLS.pexp._f(S.N).length; if (a === 'next') { if (S.sh >= L) return false; S.sh++; return; } if (a === 'N') { S.sh = 0; return t9Set(S, a, 'N', 2, 9999999, v); } return false; } },
   /* 真分數／假分數／帶分數／最簡分數判斷 */
   fjudge: { n: '分數判斷板', ic: '🔎', tip: '分子比分母小 → 真分數（小於 1）；分子大於或等於分母 → 假分數（大於或等於 1）；整數和真分數合在一起 → 帶分數。分子分母只有公因數 1 → 最簡分數。',
     init(q) { const v = mdSeeds(q).find(x => ['frac', 'mixed'].includes(MV.type(x))) || MV.mk(7, 4, 'frac'); return { v: JSON.stringify(v), k: '', s: '' }; },
@@ -2530,31 +3084,31 @@ Object.assign(TOOLS, {
   pay: { n: '購物付款找零板', ic: '🪙', tip: '點錢幣或鈔票付錢，付的錢要大於或等於價錢。多付的就是找零：用總共付的錢減去價錢，再想想找回哪些錢幣最少。',
     init(q) { const t = (q.text || '').replace(/<[^>]+>/g, ' '), m = t.match(/(\d+)\s*元/g) || [], ns = m.map(x => parseInt(x)); const price = /共|一共|總共/.test(t) && ns.length >= 2 ? ns.reduce((a, b) => a + b, 0) : ns[0] || 87; return { price, pd: [], sh: 0 }; },
     _V: [1, 5, 10, 50, 100, 500, 1000],
-    html(S) { const paid = S.pd.reduce((a, b) => a + b, 0), ch = paid - S.price, chg = []; let r = ch; [1000, 500, 100, 50, 10, 5, 1].forEach(v => { while (r >= v) { chg.push(v); r -= v; } });
+    html(S) { const paid = S.pd.reduce((a, b) => a + b, 0), ch = paid - S.price;
       return `<div class="tbrow">${tbStep('price', S.price, '價錢（元）')}</div><div class="t9coins">${TOOLS.pay._V.map(v => `<button data-ta="add" data-tv="${v}" title="${v} 元">${v >= 100 ? `<span class="t9bill">${v}</span>` : t9Coin(v)}</button>`).join('')}</div>
         <div class="t9paid">${S.pd.map(v => v >= 100 ? `<span class="t9bill sm">${v}</span>` : t9Coin(v)).join('') || '<small>點上面的錢付錢</small>'}</div><div class="tbrow">${tbBtn('pop', 0, '⌫ 拿回 1 個', 'sm')}${tbBtn('clr', 0, '全部拿回', 'sm')}</div>
-        <div class="${ch >= 0 ? 'ckwin' : 'ckmsg'}">付了 ${paid} 元，${ch >= 0 ? `要找 ${S.sh ? ch : '？'} 元` : `還差 ${-ch} 元`}</div>${ch > 0 ? (S.sh ? `<div class="t9paid">找回：${chg.map(v => v >= 100 ? `<span class="t9bill sm">${v}</span>` : t9Coin(v)).join('')}</div>` : `<div class="tbrow">${tbBtn('show', 0, '🧮 算找零')}</div>`) : ''}`; },
-    read(S) { const paid = S.pd.reduce((a, b) => a + b, 0); return paid >= S.price && S.sh ? `${paid} － ${S.price} ＝ 找 <b>${paid - S.price}</b> 元` : `價錢 ${S.price} 元，付了 ${paid} 元`; },
+        <div class="${ch >= 0 ? 'ckwin' : 'ckmsg'}">付了 ${paid} 元，${ch < 0 ? `還差 ${-ch} 元` : ch === 0 ? '剛好付足' : '還要算找零'}</div>${ch > 0 ? (S.sh ? `<div class="ckmsg">找零算式：${paid} － ${S.price} ＝ ？</div>` : `<div class="tbrow">${tbBtn('show', 0, '🧮 列出找零算式')}</div>`) : ''}`; },
+    read(S) { const paid = S.pd.reduce((a, b) => a + b, 0); return paid > S.price && S.sh ? `${paid} － ${S.price} ＝ ？（自己算找零）` : `價錢 ${S.price} 元，付了 ${paid} 元`; },
     act(S, a, v) { if (a === 'add') { if (S.pd.length > 40) return false; S.pd.push(+v); S.pd.sort((x, y) => y - x); S.sh = 0; return; } if (a === 'pop') { if (!S.pd.length) return false; S.pd.pop(); S.sh = 0; return; } if (a === 'clr') { if (!S.pd.length) return false; S.pd = []; S.sh = 0; return; }
-      if (a === 'show') { if (S.pd.reduce((x, y) => x + y, 0) < S.price) return false; S.sh = 1; return; } if (a === 'price') { S.sh = 0; return t9Set(S, a, 'price', 1, 99999, v); } return false; } },
+      if (a === 'show') { if (S.pd.reduce((x, y) => x + y, 0) <= S.price) return false; S.sh = 1; return; } if (a === 'price') { S.sh = 0; return t9Set(S, a, 'price', 1, 99999, v); } return false; } },
   /* 植樹問題 */
   trees: { n: '植樹問題工具', ic: '🌳', tip: '總長 ÷ 間隔 ＝ 段數。兩端都種：棵數 ＝ 段數 ＋ 1；只種一端：棵數 ＝ 段數；兩端都不種：棵數 ＝ 段數 － 1；圍成一圈：棵數 ＝ 段數。',
     init(q) { const t = (q.text || '').replace(/<[^>]+>/g, ''), ns = t9I(q).filter(x => x > 0); const L = ns.length ? Math.max(...ns) : 30, g = ns.find(x => x < L && L % x === 0) || 5;
-      return { L, g, m: /兩端都不|頭尾都不|都不種/.test(t) ? 'none' : /一端|一頭/.test(t) ? 'one' : /圈|圍|圓形|周圍/.test(t) ? 'loop' : 'both' }; },
-    html(S) { const seg = Math.floor(S.L / S.g), n = { both: seg + 1, one: seg, none: seg - 1, loop: seg }[S.m], W = Math.min(640, Math.max(260, seg * 26)); let g = '';
-      if (S.m === 'loop') { const R = 70; g = `<svg viewBox="0 0 200 180" width="200" height="180"><circle cx="100" cy="90" r="${R}" fill="none" stroke="#c9a77a" stroke-width="4"/>${Array.from({ length: Math.min(seg, 60) }, (_, i) => { const a = i / seg * 2 * Math.PI; return `<text x="${100 + R * Math.sin(a)}" y="${96 - R * Math.cos(a)}" text-anchor="middle" font-size="16">🌳</text>`; }).join('')}</svg>`; }
-      else { const step = W / Math.max(1, seg); g = `<svg viewBox="0 0 ${W + 40} 80" width="${W + 40}" height="80"><path d="M20 60H${W + 20}" stroke="#c9a77a" stroke-width="5"/>`; if (seg <= 60) for (let i = 0; i <= seg; i++) { const plant = S.m === 'both' || (S.m === 'one' && i < seg) || (S.m === 'none' && i > 0 && i < seg); g += plant ? `<text x="${20 + i * step}" y="54" text-anchor="middle" font-size="20">🌳</text>` : `<circle cx="${20 + i * step}" cy="60" r="4" fill="#c9a77a"/>`; } g += `<text x="${(W + 40) / 2}" y="76" text-anchor="middle" font-size="12" fill="#7a5a3a">${S.L} 公尺，每 ${S.g} 公尺一段，共 ${seg} 段</text></svg>`; }
-      return `<div class="tbrow">${tbStep('L', S.L, '總長')}${tbStep('g', S.g, '間隔')}</div><div class="tbrow">${[['both', '兩端都種'], ['one', '只種一端'], ['none', '兩端不種'], ['loop', '圍成一圈']].map(([k, nm]) => tbBtn('m', k, nm, S.m === k ? 'on sm' : 'sm')).join('')}</div><div class="tbscroll">${S.sh ? g : '<small>先想想：一共分成幾段？兩端有沒有種？</small>'}</div>${S.sh ? `<div class="ckwin">${S.L} ÷ ${S.g} ＝ ${seg} 段 → ${{ both: `${seg} ＋ 1`, one: `${seg}`, none: `${seg} － 1`, loop: `${seg}` }[S.m]} ＝ ${n} 棵</div>` : `<div class="tbrow">${tbBtn('sh', 0, '🌳 種種看')}</div>`}`; },
-    read(S) { const seg = Math.floor(S.L / S.g); return S.sh ? `共 <b>${{ both: seg + 1, one: seg, none: seg - 1, loop: seg }[S.m]}</b> 棵` : '共幾棵？'; },
-    act(S, a, v) { if (a === 'sh') { if (S.sh) return false; S.sh = 1; return; } if (a === 'm') { if (S.m === v) return false; S.m = v; return; } if (a === 'L') return t9Set(S, a, 'L', 1, 99999, v); if (a === 'g') return t9Set(S, a, 'g', 1, S.L, v); return false; } },
+      return { L, g, m: /兩端都不|頭尾都不|都不種/.test(t) ? 'none' : /一端|一頭/.test(t) ? 'one' : /圈|圍|圓形|周圍/.test(t) ? 'loop' : 'both', planted: 0 }; },
+    html(S) { const seg = Math.floor(S.L / S.g), total = { both: seg + 1, one: seg, none: Math.max(0, seg - 1), loop: seg }[S.m], W = Math.min(640, Math.max(260, seg * 26)); let g = '', planted = 0;
+      if (S.m === 'loop') { const R = 70; g = `<svg viewBox="0 0 200 180" width="200" height="180"><circle cx="100" cy="90" r="${R}" fill="none" stroke="#c9a77a" stroke-width="4"/>${Array.from({ length: Math.min(seg, 60) }, (_, i) => { const a = i / seg * 2 * Math.PI, mark = i < S.planted; return mark ? `<text x="${100 + R * Math.sin(a)}" y="${96 - R * Math.cos(a)}" text-anchor="middle" font-size="16">🌳</text>` : `<circle cx="${100 + R * Math.sin(a)}" cy="${90 - R * Math.cos(a)}" r="3" fill="#c9a77a"/>`; }).join('')}</svg>`; }
+      else { const step = W / Math.max(1, seg); g = `<svg viewBox="0 0 ${W + 40} 80" width="${W + 40}" height="80"><path d="M20 60H${W + 20}" stroke="#c9a77a" stroke-width="5"/>`; if (seg <= 60) for (let i = 0; i <= seg; i++) { const plant = S.m === 'both' || (S.m === 'one' && i < seg) || (S.m === 'none' && i > 0 && i < seg); const showTree = plant && planted < S.planted; if (plant) planted++; g += showTree ? `<text x="${20 + i * step}" y="54" text-anchor="middle" font-size="20">🌳</text>` : `<circle cx="${20 + i * step}" cy="60" r="4" fill="#c9a77a"/>`; } g += `<text x="${(W + 40) / 2}" y="76" text-anchor="middle" font-size="12" fill="#7a5a3a">${S.L} 公尺，每 ${S.g} 公尺一段</text></svg>`; }
+      return `<div class="tbrow">${tbStep('L', S.L, '總長')}${tbStep('g', S.g, '間隔')}</div><div class="tbrow">${[['both', '兩端都種'], ['one', '只種一端'], ['none', '兩端不種'], ['loop', '圍成一圈']].map(([k, nm]) => tbBtn('m', k, nm, S.m === k ? 'on sm' : 'sm')).join('')}</div><div class="tbscroll">${g}</div><div class="tbrow">${S.planted < total ? tbBtn('plant', 1, '🌳 種下一棵') : '<small>位置都種好了，數一數有幾棵</small>'}${S.planted ? tbBtn('undo', 0, '↩ 收回一棵', 'sm') : ''}${S.planted ? tbBtn('clear', 0, '重來', 'sm') : ''}</div>`; },
+    read(S) { return S.planted ? '沿著路線一棵一棵數，想想段數和樹的關係' : '先看清楚兩端的種植條件，再從第一個位置開始'; },
+    act(S, a, v) { const seg = Math.floor(S.L / S.g), total = { both: seg + 1, one: seg, none: Math.max(0, seg - 1), loop: seg }[S.m]; if (a === 'plant') { if (S.planted >= total) return false; S.planted++; return; } if (a === 'undo') { if (!S.planted) return false; S.planted--; return; } if (a === 'clear') { if (!S.planted) return false; S.planted = 0; return; } if (a === 'm') { if (S.m === v) return false; S.m = v; S.planted = 0; return; } if (a === 'L') { const r = t9Set(S, a, 'L', 1, 99999, v); if (r !== false) S.planted = 0; return r; } if (a === 'g') { const r = t9Set(S, a, 'g', 1, S.L, v); if (r !== false) S.planted = 0; return r; } return false; } },
   /* 雞兔同籠 */
   chick: { n: '雞兔同籠工具', ic: '🐔', tip: '先假設全部都是雞（每隻 2 隻腳），算出少了幾隻腳；每把 1 隻雞換成 1 隻兔，就多 2 隻腳。也可以直接按 ＋兔／－兔，看腳數什麼時候剛好。',
-    init(q) { const t = (q.text || '').replace(/<[^>]+>/g, ''), h = t.match(/(\d+)\s*(個|顆)?\s*頭/), l = t.match(/(\d+)\s*(隻|條)?\s*腳/), ns = t9I(q); return { H: h ? +h[1] : ns[0] || 10, Lg: l ? +l[1] : ns[1] || 28, r: 0, sh: 0 }; },
+    init(q) { const t = (q.text || '').replace(/<[^>]+>/g, ''), h = t.match(/(\d+)\s*(個|顆)?\s*頭/), l = t.match(/(\d+)\s*(隻|條)?\s*腳/), ns = t9I(q); return { H: h ? +h[1] : ns[0] || 10, Lg: l ? +l[1] : ns[1] || 28, r: 0 }; },
     html(S) { const c = S.H - S.r, legs = c * 2 + S.r * 4, ok = legs === S.Lg; return `<div class="tbrow">${tbStep('H', S.H, '頭')}${tbStep('Lg', S.Lg, '腳')}</div><div class="t9farm">${'🐔'.repeat(Math.min(c, 40))}${c > 40 ? `…${c}` : ''}<br>${'🐰'.repeat(Math.min(S.r, 40))}${S.r > 40 ? `…${S.r}` : ''}</div>
       <div class="tbrow">${tbBtn('r', -1, '－1 隻兔（換成雞）')}${tbBtn('r', 1, '＋1 隻兔（換掉雞）')}</div><table class="t9tab"><tr><th>雞</th><th>兔</th><th>腳數</th></tr><tr><td>${c}</td><td>${S.r}</td><td class="${ok ? 'ok' : ''}">${c}×2＋${S.r}×4 ＝ ${legs}${ok ? ' ✔' : legs < S.Lg ? `（少 ${S.Lg - legs}）` : `（多 ${legs - S.Lg}）`}</td></tr></table>
-      ${S.sh ? `<ol class="mdsteps"><li>假設 ${S.H} 隻全是雞：${S.H} × 2 ＝ ${S.H * 2} 隻腳</li><li>少了 ${S.Lg} － ${S.H * 2} ＝ ${S.Lg - S.H * 2} 隻腳</li><li>每換 1 隻兔多 2 隻腳：${S.Lg - S.H * 2} ÷ 2 ＝ ${(S.Lg - S.H * 2) / 2} 隻兔</li><li>雞：${S.H} － ${(S.Lg - S.H * 2) / 2} ＝ ${S.H - (S.Lg - S.H * 2) / 2} 隻</li></ol>` : `<div class="tbrow">${tbBtn('sh', 0, '💡 假設法一步一步看', 'sm')}</div>`}`; },
+      <p class="fdtip">調整兔子的數量，觀察總腳數怎麼變；試著讓腳數剛好符合題目。</p>`; },
     read(S) { const c = S.H - S.r, ok = c * 2 + S.r * 4 === S.Lg; return ok ? `雞 ${c} 隻、兔 <b>${S.r}</b> 隻` : `雞 ${c} 隻、兔 ${S.r} 隻，腳數還不對`; },
-    act(S, a, v) { if (a === 'r') return t9Set(S, a, 'r', 0, S.H, v); if (a === 'H') { S.r = Math.min(S.r, S.H + v); return t9Set(S, a, 'H', 1, 9999, v); } if (a === 'Lg') return t9Set(S, a, 'Lg', 2, 99999, v * 2); if (a === 'sh') { if (S.sh) return false; S.sh = 1; return; } return false; } },
+    act(S, a, v) { if (a === 'r') return t9Set(S, a, 'r', 0, S.H, v); if (a === 'H') { S.r = Math.min(S.r, S.H + v); return t9Set(S, a, 'H', 1, 9999, v); } if (a === 'Lg') return t9Set(S, a, 'Lg', 2, 99999, v * 2); return false; } },
   /* 規律推理 */
   pattern: { n: '規律推理工具', ic: '🔁', tip: '看相鄰兩項差多少（或是幾倍）。差都一樣 → 每次加同一個數；倍數都一樣 → 每次乘同一個數；差的差一樣 → 差本身也在規律變化。',
     init(q) { const ns = t9N(q); return { s: (ns.length >= 3 ? ns : [2, 5, 8, 11]).slice(0, 10).map(String), k: 0 }; },
@@ -2611,12 +3165,12 @@ Object.assign(TOOLS, {
     act(S, a, v) { if (a === 'add') { S.c[v]++; return; } if (a === 'sub') { if (!S.c[v]) return false; S.c[v]--; return; } return false; } },
   /* 平均數（移多補少） */
   avg: { n: '平均數工具', ic: '📊', tip: '先點高的那一疊拿一塊，再點矮的那一疊放上去（移多補少），直到每疊一樣高。一樣高的高度就是平均數；也可以用「總和 ÷ 個數」驗算。',
-    init(q) { let v = t9I(q).filter(x => x >= 0 && x <= 999); if (v.length < 2) v = [3, 7, 5, 9]; return { v: v.slice(0, 8), h: null, sh: 0 }; },
+    init(q) { let v = t9I(q).filter(x => x >= 0 && x <= 999); if (v.length < 2) v = [3, 7, 5, 9]; return { v: v.slice(0, 8), h: null }; },
     html(S) { const mx = Math.max(...S.v, 1), big = mx > 20, sum = S.v.reduce((a, b) => a + b, 0), n = S.v.length, eq = S.v.every(x => x === S.v[0]);
       return `<div class="t9bars">${S.v.map((x, i) => `<div class="t9col ${S.h === i ? 'on' : ''}" data-ta="col" data-tv="${i}">${big ? `<i style="height:${x / mx * 150}px" class="solid"></i>` : Array.from({ length: x }, () => '<i></i>').join('')}<b>${x}</b></div>`).join('')}</div>
-        <small>${S.h == null ? '點一疊比較高的拿起一塊' : '再點一疊比較矮的放上去'}</small>${eq ? `<div class="ckwin">每一疊都是 ${S.v[0]}，平均數是 ${S.v[0]}</div>` : ''}${S.sh ? `<div class="t9rule">總和 ÷ 個數：${S.v.join(' ＋ ')} ＝ ${sum}，${sum} ÷ ${n} ＝ ${+(sum / n).toFixed(4)}</div>` : `<div class="tbrow">${tbBtn('sh', 0, '🧮 用總和 ÷ 個數算', 'sm')}</div>`}`; },
-    read(S) { const sum = S.v.reduce((a, b) => a + b, 0); return S.sh || S.v.every(x => x === S.v[0]) ? `平均 <b>${+(sum / S.v.length).toFixed(4)}</b>` : '移多補少，讓每一疊一樣高'; },
-    act(S, a, v) { if (a === 'col') { v = +v; if (S.h == null) { if (!S.v[v]) return false; S.h = v; return 'nosave'; } if (S.h === v) { S.h = null; return 'nosave'; } S.v[S.h]--; S.v[v]++; S.h = null; return; } if (a === 'sh') { if (S.sh) return false; S.sh = 1; return; } return false; } },
+        <small>${S.h == null ? '點一疊比較高的拿起一塊' : '再點一疊比較矮的放上去'}</small>${eq ? '<div class="ckwin">每一疊都一樣高，這個高度就是平均數</div>' : ''}`; },
+    read(S) { return S.v.every(x => x === S.v[0]) ? '每一疊都一樣高，平均數就是每一疊的高度' : '移多補少，讓每一疊一樣高'; },
+    act(S, a, v) { if (a === 'col') { v = +v; if (S.h == null) { if (!S.v[v]) return false; S.h = v; return 'nosave'; } if (S.h === v) { S.h = null; return 'nosave'; } S.v[S.h]--; S.v[v]++; S.h = null; return; } return false; } },
   /* 可能性實驗 */
   chance: { n: '可能性實驗', ic: '🎲', tip: '擲硬幣、擲骰子或轉轉盤，次數越多，每一種結果出現的比例會越接近它的可能性。',
     init(q) { const t = (q.text || '').replace(/<[^>]+>/g, ''); return { k: /骰/.test(t) ? 'dice' : /轉盤/.test(t) ? 'spin' : 'coin', c: {}, n: 0, last: '' }; },
@@ -2734,7 +3288,7 @@ function t9Manager(cat = 0) {
 
 /* ================= 🐔🐰 兔兔與小雞的神祕農場（雞兔同籠共用引擎） =================
  * 同一套引擎處理：雞兔（腳數）、鴨狗、昆蟲（6／8 腳）、腳踏車汽車（輪子）、郵票、硬幣、票價、文具、麵包價錢…
- * 五種解法：動物替換法、假設全部是 A、假設全部是 B、抬腳法、列表法；大數字可先玩簡化題，再回到原題。 */
+ * 替換法與列表法都要求學生實際調整數量；大數字可先玩簡化題，再回到原題。 */
 const FR_TH = [
   [/小雞|雞/, '小雞', 2, 'cr_chick', '🐔'], [/兔/, '兔子', 4, 'cr_rabbit', '🐰'], [/鴨/, '鴨子', 2, '', '🦆'], [/鵝/, '鵝', 2, '', '🪿'], [/鳥/, '小鳥', 2, '', '🐦'], [/狗/, '小狗', 4, '', '🐶'], [/貓/, '小貓', 4, '', '🐱'],
   [/羊/, '羊', 4, '', '🐑'], [/牛/, '牛', 4, '', '🐮'], [/豬/, '豬', 4, '', '🐷'], [/螞蟻/, '螞蟻', 6, '', '🐜'], [/蜻蜓/, '蜻蜓', 6, '', '🪰'], [/蜘蛛/, '蜘蛛', 8, '', '🕷️'], [/甲蟲|獨角仙/, '甲蟲', 6, '', '🪲'],
@@ -2768,28 +3322,24 @@ function frParse(q) {
 }
 /* 簡化題：保留同樣的單位數量（數學結構不變），只把總個數縮小 */
 function frSmall(P, n) { const [, b] = P.sol; let b2 = Math.round(b * n / P.N); if (b > 0) b2 = Math.max(1, b2); if (b < P.N) b2 = Math.min(n - 1, b2); b2 = Math.max(0, Math.min(n, b2)); const Q = Object.assign({}, P, { N: n, T: P.u[0] * (n - b2) + P.u[1] * b2, sol: [n - b2, b2] }); return Q; }
-const FR_MODES = [['swap', '🔄 替換法'], ['allA', '假設全是 A'], ['allB', '假設全是 B'], ['lift', '🦵 抬腳法'], ['table', '📋 列表法']];
-TOOLS.chick = { n: '兔兔與小雞的神祕農場', ic: '🐔', tip: '點動物（或拖到另一邊）就會換成另一種，頭數不變、腳數會跟著變。也可以切換「假設全是雞」「抬腳法」「列表法」來想。數字太大時，先玩簡化題，再回到原題用同樣的方法。',
+const FR_MODES = [['swap', '🔄 替換法'], ['table', '📋 列表法']];
+TOOLS.chick = { n: '兔兔與小雞的神祕農場', ic: '🐔', tip: '點動物（或拖到另一邊）就會換成另一種，頭數不變、腳數會跟著變。試著用替換法或列表法，自己找出剛好符合目標的數量。數字太大時，先玩簡化題，再回到原題用同樣的方法。',
   init(q) { let P = frParse(q); const real = !!P; if (!P) { const t = (q && q.text || '').replace(/<[^>]+>/g, ''), h = t.match(/(\d+)\s*(個|顆)?\s*頭/), l = t.match(/(\d+)\s*(隻|條)?\s*腳/); P = { kind: 'legs', N: h ? +h[1] : 5, T: l ? +l[1] : 14, u: [2, 4], it: [{ nm: '小雞', img: 'cr_chick', em: '🐔' }, { nm: '兔子', img: 'cr_rabbit', em: '🐰' }], unit: '腳', cnt: '隻', head: '頭' }; const b = (P.T - 2 * P.N) / 2; P.sol = Number.isInteger(b) && b >= 0 && b <= P.N ? [P.N - b, b] : null; if (!P.sol) Object.assign(P, { N: 5, T: 14, sol: [3, 2] }); }
     const st = []; if (P.N > 12) { st.push(['s1', '簡化練習', frSmall(P, 5)]); if (P.N > 24) st.push(['s2', '基礎練習', frSmall(P, 10)]); } st.push(['o', '原始題目', P]);
-    return { st: st.map(s => [s[0], s[1], JSON.stringify(s[2])]), cur: st.length - 1, b: 0, mode: 'swap', sh: 0, rows: [], won: false, done: {}, real, fx: 0 }; },
+    return { st: st.map(s => [s[0], s[1], JSON.stringify(s[2])]), cur: st.length - 1, b: 0, mode: 'swap', rows: [], won: false, done: {}, real, fx: 0 }; },
   _P: S => JSON.parse(S.st[S.cur][2]),
-  html(S) { const P = TOOLS.chick._P(S), [A, B] = P.it, a = P.N - S.b, val = a * P.u[0] + S.b * P.u[1], d = P.u[1] - P.u[0], isO = S.st[S.cur][0] === 'o', lg = P.kind === 'legs', U = P.unit, ab = { A: A.nm, B: B.nm };
+  html(S) { const P = TOOLS.chick._P(S), [A, B] = P.it, a = P.N - S.b, val = a * P.u[0] + S.b * P.u[1], d = P.u[1] - P.u[0], isO = S.st[S.cur][0] === 'o', U = P.unit;
     const stg = S.st.length > 1 ? `<div class="frstg">${S.st.map((s, i) => `<button class="${i === S.cur ? 'on' : ''} ${S.done[s[0]] ? 'ok' : ''}" data-ta="stage" data-tv="${i}">${S.done[s[0]] ? '✔ ' : ''}${s[1]}<small>${JSON.parse(s[2]).N} ${P.head}</small></button>`).join('<i>→</i>')}</div>` : '';
-    const modes = `<div class="frmodes">${FR_MODES.filter(m => m[0] !== 'lift' || true).map(([k, n]) => tbBtn('mode', k, n.replace('A', A.nm).replace('B', B.nm).replace('抬腳法', lg ? '抬腳法' : P.kind === 'money' ? '先扣法' : '抬起法'), S.mode === k ? 'on sm' : 'sm')).join('')}</div>`;
+    const modes = `<div class="frmodes">${FR_MODES.map(([k, n]) => tbBtn('mode', k, n.replace('A', A.nm).replace('B', B.nm), S.mode === k ? 'on sm' : 'sm')).join('')}</div>`;
     const sz = P.N <= 8 ? 58 : P.N <= 16 ? 44 : P.N <= 36 ? 32 : 28, many = P.N > 40;
     const sp2 = (k2, w) => SC_DIM[k2] ? frIc({ img: k2 }, w) : '';
     const pen = (k, n) => { const it = P.it[k]; let g = ''; if (many) { const tens = Math.floor(n / 10), ones = n % 10; g = Array.from({ length: Math.min(tens, 12) }, () => `<button class="frbundle" data-ta="sw" data-tv="${k}_10" title="10 ${P.cnt}一組">${frIc(it, 30)}<b>×10</b></button>`).join('') + (tens > 12 ? `<b class="frmore">…共 ${tens} 組</b>` : '') + Array.from({ length: ones }, (_, i) => `<button class="franim k${k} ${S.fx && i === ones - 1 ? 'pop' : ''}" data-ta="sw" data-tv="${k}">${frIc(it, sz)}</button>`).join(''); }
-      else g = Array.from({ length: n }, (_, i) => `<button class="franim k${k} ${it.img === 'cr_chick' ? 'chick' : it.img === 'cr_rabbit' ? 'rab' : ''} ${S.fx && i === n - 1 && S.fx === k + 1 ? 'pop' : ''}" data-ta="sw" data-tv="${k}" data-frk="${k}">${frIc(it, sz)}${S.mode === 'lift' && S.sh >= 2 ? `<em class="frleg">${k ? `剩 ${d}` : '0'}</em>` : ''}</button>`).join('');
-      return `<div class="frpen p${k}" data-frpen="${k}">${P.kind === 'legs' ? `<span class="frdeco">${sp2(k ? 'cr_carrot' : 'cr_nest', k ? 34 : 54)}</span>` : ''}<div class="frph">${frIc(it, 30)}<b>${it.nm}</b><small>每${P.cnt} ${P.u[k]} ${U === '元' ? '元' : U}</small><span>${n} ${P.cnt}・${n * P.u[k]} ${U}</span></div><div class="frgrid ${S.mode === 'lift' && S.sh >= 2 ? 'lift' : ''} ${S.won ? 'win' : ''}">${g || '<small>（空）</small>'}</div></div>`; };
-    const stat = `<div class="frstat"><div><small>目前${P.head === '頭' ? '頭數' : '個數'}／目標</small><b>${a + S.b} / ${P.N}</b></div><div class="${val === P.T && !(S.mode === 'lift' && S.sh < 4) ? 'ok' : ''}"><small>目前${U === '元' ? '金額' : U + '數'}／目標</small><b>${S.mode === 'lift' && S.sh < 4 ? '？' : val} / ${P.T}</b>${S.fx ? `<em class="frd ${S.fx === 2 ? 'up' : 'dn'}">${S.fx === 2 ? '+' : '−'}${Math.abs(d)}</em>` : ''}</div></div>`;
+      else g = Array.from({ length: n }, (_, i) => `<button class="franim k${k} ${it.img === 'cr_chick' ? 'chick' : it.img === 'cr_rabbit' ? 'rab' : ''} ${S.fx && i === n - 1 && S.fx === k + 1 ? 'pop' : ''}" data-ta="sw" data-tv="${k}" data-frk="${k}">${frIc(it, sz)}</button>`).join('');
+      return `<div class="frpen p${k}" data-frpen="${k}">${P.kind === 'legs' ? `<span class="frdeco">${sp2(k ? 'cr_carrot' : 'cr_nest', k ? 34 : 54)}</span>` : ''}<div class="frph">${frIc(it, 30)}<b>${it.nm}</b><small>每${P.cnt} ${P.u[k]} ${U === '元' ? '元' : U}</small><span>${n} ${P.cnt}・${n * P.u[k]} ${U}</span></div><div class="frgrid ${S.won ? 'win' : ''}">${g || '<small>（空）</small>'}</div></div>`; };
+    const stat = `<div class="frstat"><div><small>目前${P.head === '頭' ? '頭數' : '個數'}／目標</small><b>${a + S.b} / ${P.N}</b></div><div class="${val === P.T ? 'ok' : ''}"><small>目前${U === '元' ? '金額' : U + '數'}／目標</small><b>${val} / ${P.T}</b>${S.fx ? `<em class="frd ${S.fx === 2 ? 'up' : 'dn'}">${S.fx === 2 ? '+' : '−'}${Math.abs(d)}</em>` : ''}</div></div>`;
     let tool = '', N = P.N, T = P.T;
     if (S.mode === 'swap') tool = `<div class="tbrow">${tbBtn('sw', '0', `把 1 ${P.cnt}${A.nm}換成${B.nm}（${d > 0 ? '＋' : '－'}${Math.abs(d)}）`, a ? '' : 'off')}${tbBtn('sw', '1', `把 1 ${P.cnt}${B.nm}換成${A.nm}（${d > 0 ? '－' : '＋'}${Math.abs(d)}）`, S.b ? '' : 'off')}</div>${N > 12 ? `<div class="tbrow">${[5, 10].map(k => tbBtn('sw', '0_' + k, `換 ${k} ${P.cnt}→${B.nm}`, a >= k ? 'sm' : 'off sm') + tbBtn('sw', '1_' + k, `換 ${k} ${P.cnt}→${A.nm}`, S.b >= k ? 'sm' : 'off sm')).join('')}</div>` : ''}<small>小提示：每換 1 ${P.cnt}，${U === '元' ? '金額' : U + '數'}就${d > 0 ? '多' : '少'} ${Math.abs(d)}。用 ← → 鍵也可以換。</small>`;
-    else if (S.mode === 'allA' || S.mode === 'allB') { const k = S.mode === 'allA' ? 0 : 1, o = 1 - k, base = N * P.u[k], diff = T - base, per = P.u[o] - P.u[k], st = [`假設 ${N} ${P.cnt}全部都是${P.it[k].nm}：${N} × ${P.u[k]} ＝ ${base} ${U}`, `和目標比：${T} － ${base} ＝ ${diff} ${U}（${diff >= 0 ? '少了' : '多了'} ${Math.abs(diff)}）`, `每把 1 ${P.cnt}${P.it[k].nm}換成${P.it[o].nm}，${per > 0 ? '多' : '少'} ${Math.abs(per)} ${U}：${Math.abs(diff)} ÷ ${Math.abs(per)} ＝ ${per ? diff / per : '？'} ${P.cnt}${P.it[o].nm}`, `${P.it[k].nm}：${N} － ${per ? diff / per : '？'} ＝ ${per ? N - diff / per : '？'} ${P.cnt}`];
-      tool = `<ol class="mdsteps">${st.slice(0, S.sh).map(x => `<li>${x}</li>`).join('')}</ol>${S.sh < 4 ? `<div class="tbrow">${tbBtn('next', 0, S.sh ? '下一步 ▶' : `▶ 先把全部都變成${P.it[k].nm}`)}</div>` : ''}`; }
-    else if (S.mode === 'lift') { const lifted = N * P.u[0], rest = T - lifted, st = lg ? [`所有動物都站好：一共 ${T} 隻腳`, `每隻動物都抬起 ${P.u[0]} 隻腳：${N} × ${P.u[0]} ＝ ${lifted} 隻腳抬起來了（${A.nm}全部離地）`, `還站在地上的腳：${T} － ${lifted} ＝ ${rest} 隻，都是${B.nm}的`, `每隻${B.nm}還剩 ${d} 隻腳：${rest} ÷ ${d} ＝ ${rest / d} 隻${B.nm}`, `${A.nm}：${N} － ${rest / d} ＝ ${N - rest / d} ${P.cnt}`] : [`總共 ${T} ${U}`, `每個都先扣掉 ${P.u[0]} ${U}：${N} × ${P.u[0]} ＝ ${lifted} ${U}`, `剩下 ${T} － ${lifted} ＝ ${rest} ${U}，都是${B.nm}多出來的`, `每個${B.nm}多 ${d} ${U}：${rest} ÷ ${d} ＝ ${rest / d} ${P.cnt}${B.nm}`, `${A.nm}：${N} － ${rest / d} ＝ ${N - rest / d} ${P.cnt}`];
-      tool = `<ol class="mdsteps">${st.slice(0, S.sh).map(x => `<li>${x}</li>`).join('')}</ol>${S.sh < 5 ? `<div class="tbrow">${tbBtn('next', 0, S.sh ? '下一步 ▶' : lg ? '🦵 全部抬腳' : '▶ 開始')}</div>` : ''}`; }
-    else { const rows = S.rows.slice(-8); tool = `<div class="tbrow">${tbBtn('sw', '0', `${B.nm} ＋1`)}${tbBtn('sw', '1', `${B.nm} －1`)}${tbBtn('rec', 0, '📝 記錄這一列', 'sm')}</div><table class="t9tab frtab"><tr><th>${A.nm}</th><th>${B.nm}</th><th>${U === '元' ? '金額' : U + '數'}</th><th>和目標差</th></tr>${rows.map(r => `<tr class="${r[2] === T ? 'ok' : ''}"><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[2] === T ? '✔ 剛好' : (r[2] < T ? '少 ' : '多 ') + Math.abs(T - r[2])}</td></tr>`).join('') || '<tr><td colspan="4"><small>每換一次就記一列，看看差距怎麼變</small></td></tr>'}</table>${S.rows.length >= 2 ? `<small>發現了嗎？${B.nm}每多 1 ${P.cnt}，${U === '元' ? '金額' : U + '數'}就多 ${d}。</small>` : ''}`; }
+    else { const rows = S.rows.slice(-8); tool = `<div class="tbrow">${tbBtn('sw', '0', `${B.nm} ＋1`)}${tbBtn('sw', '1', `${B.nm} －1`)}${tbBtn('rec', 0, '📝 記錄這一列', 'sm')}</div><table class="t9tab frtab"><tr><th>${A.nm}</th><th>${B.nm}</th><th>${U === '元' ? '金額' : U + '數'}</th><th>和目標差</th></tr>${rows.map(r => `<tr class="${r[2] === T ? 'ok' : ''}"><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[2] === T ? '✔ 剛好' : (r[2] < T ? '少 ' : '多 ') + Math.abs(T - r[2])}</td></tr>`).join('') || '<tr><td colspan="4"><small>每換一次就記一列，看看差距怎麼變</small></td></tr>'}${S.rows.length >= 2 ? `<tr><td colspan="4"><small>發現了嗎？${B.nm}每多 1 ${P.cnt}，${U === '元' ? '金額' : U + '數'}就多 ${d}。</small></td></tr>` : ''}</table>`; }
     const win = S.won ? `<div class="ckwin frwinbox">🎉 ${A.nm} ${a} ${P.cnt}、${B.nm} ${S.b} ${P.cnt}，剛好 ${P.N} ${P.head}、${P.T} ${U}！${isO ? '' : `<br>簡化題完成了，用同樣的方法回到原題！`}</div><div class="tbrow">${isO ? (S.real ? tbBtn('fill', 0, '📝 填入答案') : '') : tbBtn('stage', S.cur + 1, '➡ 下一關')}</div>` : `<div class="tbrow">${tbBtn('fchk', 0, '✅ 確認答案')}${tbBtn('reset', 0, '↺ 重新開始', 'sm')}</div>`;
     const sp = (k, w) => SC_DIM[k] ? frIc({ img: k }, w) : '', farmy = P.kind === 'legs' && (A.img === 'cr_chick' || B.img === 'cr_rabbit');
     const hdr = `<div class="frhdr">${sp('cr_chalk', 120)}<div class="frhdr2">${farmy ? sp('cr_legsign', 110) : `<div class="frrule">${A.nm} ${P.u[0]} ${U}・${B.nm} ${P.u[1]} ${U}</div>`}</div>${sp('cr_cage', 96)}</div>`;
@@ -2797,12 +3347,11 @@ TOOLS.chick = { n: '兔兔與小雞的神祕農場', ic: '🐔', tip: '點動物
   read(S) { const P = TOOLS.chick._P(S); return S.won ? `${P.it[0].nm} ${P.N - S.b} ${P.cnt}、${P.it[1].nm} <b>${S.b}</b> ${P.cnt}` : `${P.it[0].nm} ${P.N - S.b} ${P.cnt}、${P.it[1].nm} ${S.b} ${P.cnt}`; },
   act(S, a, v) { const P = TOOLS.chick._P(S), d = P.u[1] - P.u[0];
     if (a === 'sw') { const [k, n0] = String(v).split('_'), n = +(n0 || 1), from = +k; if (from === 0 && P.N - S.b < n) return false; if (from === 1 && S.b < n) return false; S.b += from === 0 ? n : -n; S.fx = from === 0 ? 2 : 1; S.won = false; if (S.mode === 'table') { const r = [P.N - S.b, S.b, (P.N - S.b) * P.u[0] + S.b * P.u[1]]; S.rows.push(r); } if (typeof sfx === 'function') sfx('tap'); return; }
-    if (a === 'mode') { if (S.mode === v) return false; S.mode = v; S.sh = 0; S.won = false; S.fx = 0; if (v === 'allA' || v === 'lift') S.b = 0; if (v === 'allB') S.b = P.N; if (v === 'table') { S.rows = [[P.N - S.b, S.b, (P.N - S.b) * P.u[0] + S.b * P.u[1]]]; } return; }
-    if (a === 'next') { const mx = S.mode === 'lift' ? 5 : 4; if (S.sh >= mx) return false; S.sh++; S.fx = 0; if ((S.mode === 'allA' && S.sh === 3) || (S.mode === 'lift' && S.sh === 4)) S.b = P.sol[1]; if (S.mode === 'allB' && S.sh === 3) S.b = P.sol[1]; if (S.sh === mx) { S.won = true; S.done[S.st[S.cur][0]] = 1; } return; }
+    if (a === 'mode') { if (S.mode === v || !FR_MODES.some(m => m[0] === v)) return false; S.mode = v; S.won = false; S.fx = 0; if (v === 'table') { S.rows = [[P.N - S.b, S.b, (P.N - S.b) * P.u[0] + S.b * P.u[1]]]; } return; }
     if (a === 'rec') { S.rows.push([P.N - S.b, S.b, (P.N - S.b) * P.u[0] + S.b * P.u[1]]); return; }
     if (a === 'fchk') { const val = (P.N - S.b) * P.u[0] + S.b * P.u[1]; if (val === P.T) { S.won = true; S.done[S.st[S.cur][0]] = 1; S.fx = 0; if (typeof sfx === 'function') sfx('ok'); return; } toast(val < P.T ? `還少 ${P.T - val} ${P.unit}，再把${d > 0 ? P.it[0].nm : P.it[1].nm}換成${d > 0 ? P.it[1].nm : P.it[0].nm}` : `多了 ${val - P.T} ${P.unit}，換回去一些`); return 'nosave'; }
-    if (a === 'reset') { S.b = 0; S.sh = 0; S.won = false; S.rows = []; S.fx = 0; return; }
-    if (a === 'stage') { v = +v; if (v < 0 || v >= S.st.length || v === S.cur) return false; S.cur = v; S.b = 0; S.sh = 0; S.won = false; S.rows = []; S.fx = 0; S.mode = 'swap'; return; }
+    if (a === 'reset') { S.b = 0; S.won = false; S.rows = []; S.fx = 0; return; }
+    if (a === 'stage') { v = +v; if (v < 0 || v >= S.st.length || v === S.cur) return false; S.cur = v; S.b = 0; S.won = false; S.rows = []; S.fx = 0; S.mode = 'swap'; return; }
     if (a === 'fill') { if (!S.won || S.st[S.cur][0] !== 'o') return 'nosave'; const q = TB.q || {}, cnt = [P.N - S.b, S.b], set = (id, x) => { const el = document.getElementById(id); if (el) { el.value = String(x); el.dispatchEvent(new Event('input', { bubbles: true })); } };
       if (q.kind === 'multi' && (q.fields || []).length === 2 && !q.frac) { const f = q.fields.map(x => (x.pre || '').replace(/\s/g, '')), idx = f.map(p => P.it.findIndex(it => it.nm.includes(p) || p.includes(it.nm.replace(/\s*\d+\s*元/, '')) || (p && it.nm.replace(/\s/g, '').includes(p)))); set('a0', cnt[idx[0] >= 0 ? idx[0] : 0]); set('a1', cnt[idx[1] >= 0 ? idx[1] : 1]); }
       else { const t = (q.text || '').replace(/<[^>]+>/g, ''), tail = t.split(/[，。,]/).pop(); let k = P.it.findIndex(it => tail.includes(it.nm.replace(/\s*\d+\s*元/, '').slice(-2))); if (k < 0) k = 1; set('a0', cnt[k]); }
@@ -2815,8 +3364,6 @@ TOOLS.chick = { n: '兔兔與小雞的神祕農場', ic: '🐔', tip: '點動物
       document.addEventListener('pointermove', mv); document.addEventListener('pointerup', up); });
     box.addEventListener('click', ev => { const an = ev.target.closest('.franim'); if (an && an._mv) { ev.stopPropagation(); ev.preventDefault(); } }, true); }
 };
-document.addEventListener('keydown', e => { if (typeof TB === 'undefined' || TB.k !== 'chick' || !document.getElementById('tbx')) return; const tg = e.target; if (tg && /INPUT|TEXTAREA|SELECT/.test(tg.tagName)) return;
-  if (e.key === 'ArrowRight') { tbAct('sw', '0'); e.preventDefault(); } else if (e.key === 'ArrowLeft') { tbAct('sw', '1'); e.preventDefault(); } });
 TB_IC.chick = `<svg viewBox="0 0 48 48"></svg>`.replace('<svg viewBox="0 0 48 48"></svg>', '') + '<rect x="3" y="6" width="42" height="36" rx="10" fill="#fff6dc" stroke="#c9a77a" stroke-width="2"/><text x="16" y="33" font-size="18" text-anchor="middle">🐔</text><text x="33" y="33" font-size="18" text-anchor="middle">🐰</text>';
 MD_IO.chick = { acc: ['int'] };
 /* 題目辨識：雞兔同籠結構（腳數、輪數、價錢、票價、郵票、硬幣…）→ 農場當主要工具 */
@@ -2957,7 +3504,8 @@ MD_CT.packdiv = ['obj', 'share', 'divfac']; MD_CZH.packdiv = '包含除（分組
     if (/每\s*\d+\s*\S{0,2}\s*(一|1)\s*(組|袋|盒|包|堆|箱|籃|串|瓶|束|排)|有幾(組|袋|盒|包|堆|箱|籃|串|束)|可以(裝|分|排)成?幾(組|袋|盒|包|堆|箱|籃|串|束)|裝成幾/.test(t) && !/分數|公分|公尺|公升|毫升/.test(t)) { c = c.filter(k => k !== 'mul'); c.unshift('packdiv'); } return c; }; }
 /* ---------- 逐題選主要互動面板 ---------- */
 const MX_SCENE = ['cut', 'water', 'chick'];
-function mxPick(q, A) { if (!q || q.tool) return null; if (KINDS[q.kind] || !['num', 'multi', 'choice', 'tap'].includes(q.kind)) return null; if (mdSlotsC(q)) return null;
+function mxPick(q, A) { if (!q) return null; try { if (decFracInfo(q)) return 'fconv'; } catch (e) { }
+  if (q.tool || KINDS[q.kind] || !['num', 'multi', 'choice', 'tap'].includes(q.kind)) return null; if (mdSlotsC(q)) return null;
   try { if (cutParse(q)) return 'cut'; if (waterParse(q)) return 'water'; if (frParse(q)) return 'chick'; } catch (e) { }
   if (q.pic) return null;   /* 看圖數數的題目：圖本身就是主要互動 */
   let raw = null; try { raw = tbSuggestPrev(q, A, tbAllowed()); } catch (e) { } let T = null; try { T = mdTiers(q, A, tbAllowed(), raw); } catch (e) { } const S = T && T.S; if (!S || S === 'scratch' || !TOOLS[S] || !'ABCD'.includes(lvOf(S))) return null; return S; }
@@ -2973,12 +3521,12 @@ function mxPick(q, A) { if (!q || q.tool) return null; if (KINDS[q.kind] || !['n
 function mxFix(k, S, q) { try { if (k === 'vboard' && S && S.op === '÷') { const a = +S.a, b = +S.b, ans = (mxAns(q) || [])[0]; if (a < b || (ans != null && Math.abs(b / a - ans) < 1e-6 && Math.abs(a / b - ans) > 1e-6)) { const t = S.a; S.a = S.b; S.b = t; } } } catch (e) { } return S; }
 /* 主要面板 HTML */
 function mxHtml() { if (!MX.k && !MX.pick) return ''; const inner = mxRun(() => tbInner()) || ''; return `<div class="tbx mx hasK" id="mxroot"><div class="mxlab">🎮 主要互動<small>${MX.k ? MX_TIP[MX.k] || '照題目動手操作，再把答案填進答案格' : ''}</small></div><div class="tbbody" id="mxbody">${inner}</div></div>`; }
-const MX_TIP = { cut: '拖動鋸子或剪刀，量好長度再切', water: '倒進、倒出，看水位刻度讀出水量', chick: '換一換動物，讓頭數和腳數都剛好', trees: '想想分成幾段、兩端有沒有種', pay: '點錢幣付錢，再算找零', tape: '畫線段圖，找出 1 份是多少', scene: '依照題目移動、合起來或拿走物件', obj: '一個一個操作物件', fpair: '把積木平均分給每一組', vboard: '在直式板上一位一位算', base10: '用積木表示數，滿十換一條', nline: '在數線上跳一跳', tenframe: '把十格框排滿', array: '排成幾排幾個', share: '把東西平均分', addfac: '用積木合起來或拿走，記得進位退位', divfac: '一位一位拆開來除' };
-function mxBind() { const root = document.getElementById('mxroot'); if (!root || root._mxb) return; root._mxb = 1;
+const MX_TIP = { cut: '拖動鋸子或剪刀，量好長度再切', water: '倒進、倒出，看水位刻度讀出水量', chick: '換一換動物，讓頭數和腳數都剛好', speed: '先配對題目中的速率、時間、距離，再選所求量並逐步操作軌道', fconv: '先定位或標記，再逐步完成等值分數、約分或除法，最後自行作答', trees: '想想分成幾段、兩端有沒有種', pay: '點錢幣付錢，再算找零', tape: '畫線段圖，找出 1 份是多少', scene: '依照題目移動、合起來或拿走物件', obj: '一個一個操作物件', fpair: '把積木平均分給每一組', vboard: '在直式板上一位一位算', base10: '用積木表示數，滿十換一條', nline: '在數線上跳一跳', tenframe: '把十格框排滿', array: '排成幾排幾個', share: '把東西平均分', addfac: '用積木合起來或拿走，記得進位退位', divfac: '一位一位拆開來除' };
+function mxBind() { const root = document.getElementById('mxroot'); if (root && typeof mdInBind === 'function') mdInBind(); if (!root || root._mxb) return; root._mxb = 1;
   root.addEventListener('click', e => { const b = e.target.closest('[data-ta]'); if (!b || !root.contains(b)) return; e.stopPropagation(); const raw = b.dataset.tv, v = raw !== '' && raw != null && !isNaN(+raw) && !/_/.test(raw) ? +raw : raw; mxRun(() => tbAct(b.dataset.ta, v)); if (MX_HELD && MX_ON) { MX_HELD = false; MX_ON = false; mxSwap(); } setTimeout(mxAfterAct, 5); });
   root.addEventListener('pointerdown', e => { if (MX_ON) return; mxSwap(); MX_ON = true; MX_HELD = true; const done = () => { document.removeEventListener('pointerup', done, true); document.removeEventListener('pointercancel', done, true); setTimeout(() => { if (MX_HELD && MX_ON) { MX_HELD = false; MX_ON = false; mxSwap(); } }, 0); }; document.addEventListener('pointerup', done, true); document.addEventListener('pointercancel', done, true); }, true);
   mxRun(() => { if (TB.k && TOOLS[TB.k].after) TOOLS[TB.k].after(TB.S); }); }
-function mxAfterAct() { const lab = document.querySelector('#mxroot .mxlab small'); if (lab) lab.textContent = MX.k ? MX_TIP[MX.k] || '照題目動手操作，再把答案填進答案格' : ''; if (typeof tbDock === 'function' && TB.q) tbDock(); }
+function mxAfterAct() { if (typeof mdInBind === 'function') mdInBind(); const lab = document.querySelector('#mxroot .mxlab small'); if (lab) lab.textContent = MX.k ? MX_TIP[MX.k] || '照題目動手操作，再把答案填進答案格' : ''; if (typeof tbDock === 'function' && TB.q) tbDock(); }
 function mxFocus() { const r = document.getElementById('mxroot'); if (!r) return; r.scrollIntoView({ behavior: 'smooth', block: 'center' }); r.classList.remove('mxflash'); void r.offsetWidth; r.classList.add('mxflash'); }
 /* 讓舊工具在主要面板裡也能用：MX 互動中呼叫的 tbRender／tbAct 都導到主要面板 */
 { const MI = tbInner; tbInner = function () { if (MX_ON && !TB.k) return `<div class="tbempty"><button class="btn sm" data-ta="game" data-tv="${MX.pick || ''}">🎮 打開主要互動</button></div>`; return MI(); }; }
@@ -3287,7 +3835,7 @@ TOOLS.pack = { n: '篩選分裝工廠', ic: '🏭', tip: '多步驟：先扣掉�
 }
 const gxSceneOf = q => { try { return packParse(q) ? 'pack' : polyParse(q) ? 'poly' : ringParse(q) ? 'ring' : gapParse(q) ? 'gap' : null; } catch (e) { return null; } };
 /* 選面板：新的情境引擎優先（十進位積木、數線等留在工具箱） */
-{ const P0 = mxPick; mxPick = function (q, A) { if (q && !q.tool && !KINDS[q.kind] && ['num', 'multi', 'choice', 'tap'].includes(q.kind)) { const k = gxSceneOf(q); if (k) return k; } return P0(q, A); }; }
+{ const P0 = mxPick; mxPick = function (q, A) { if (q && decFracInfo(q)) return P0(q, A); if (q && !q.tool && !KINDS[q.kind] && ['num', 'multi', 'choice', 'tap'].includes(q.kind)) { const k = gxSceneOf(q); if (k) return k; } return P0(q, A); }; }
 { const V3 = autoVis; autoVis = function (q, A) { if (gxSceneOf(q)) return; return V3(q, A); }; }
 { const MT3 = mdTiers; mdTiers = function (q, A, list, sug) { const T = MT3(q, A, list, sug); try { const k = gxSceneOf(q); if (k && T.S !== k) { T.A = [T.S].concat(T.A).filter(x => x && x !== k && !['base10', 'tenframe', 'nline', 'jline', 'obj', 'scene', 'addfac'].includes(x)).slice(0, 3); T.S = k; T.rel = [k].concat(T.rel || []); } } catch (e) { } return T; }; }
 
@@ -3588,12 +4136,6 @@ function ddAfter(S) {
   /* 小數點移動動畫：先畫在原位，下一格移到新位置 */
   requestAnimationFrame(() => document.querySelectorAll('.ddpt[data-p]').forEach(p => { p.style.setProperty('--p', p.dataset.p); }));
 }
-if (!window.DD_KEYS) { window.DD_KEYS = 1; document.addEventListener('keydown', e => {
-  if (/^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || '') || e.ctrlKey || e.metaKey || e.altKey) return;
-  const inMx = typeof MX !== 'undefined' && MX.k === 'ddiv' && document.querySelector('#mxroot .ddw'), inTb = typeof TB !== 'undefined' && TB.k === 'ddiv' && document.querySelector('#tbx .ddw');
-  const w = window.DD_LAST === 'mx' && inMx ? document.querySelector('#mxroot .ddw') : inTb ? document.querySelector('#tbx .ddw') : inMx ? document.querySelector('#mxroot .ddw') : null; if (!w) return;
-  const k = e.key; let a = null, v = 0; if (/^[0-9.]$/.test(k)) { a = 'key'; v = k === '.' ? '.' : +k; } else if (k === 'Backspace') a = 'bk'; else if (k === 'Enter') a = 'ok'; if (!a) return;
-  if (!w.querySelector('.ddpad')) return; e.preventDefault(); ddDo(w, a, v); }); }
 /* ---------- 工具箱登記 ---------- */
 TOOLS.ddiv = { n: '小數除法工坊', ic: '🧮', tip: '先列式，再選一塊板子操作：平均分配／分組看懂意思；位值板「換開」再分；小數點移動板讓除數變整數（被除數一起移）；直式除法一步一步算（試商、相乘、相減、落下、補 0、點小數點）；最後用「被除數 ＝ 除數 × 商 ＋ 餘數」驗算。',
   init: q => ddNew(q), html: S => ddHtml(S), act: (S, a, v) => ddAct(S, a, v), after: S => ddAfter(S),
@@ -3602,16 +4144,397 @@ TOOLS.ddiv = { n: '小數除法工坊', ic: '🧮', tip: '先列式，再選一�
 /* 和關卡連動：五、六年級工具箱都有；小數除法的題目優先推薦、主要互動用小數除法工坊 */
 ['5', '6'].forEach(g => { if (TB_GRADE[g] && !TB_GRADE[g].includes('ddiv')) TB_GRADE[g].unshift('ddiv'); });
 if (typeof TB_UNIT !== 'undefined') TB_UNIT.unshift([/小數除|除以整數|小數的除法|整數、小數除以/, [5, 6], ['ddiv', 'dec', 'vboard']]);
-{ const TS = tbSuggest; tbSuggest = function (q, A, list) { try { if (list.includes('ddiv') && ddIsDec(q)) return 'ddiv'; } catch (e) {} return TS(q, A, list); }; }
-if (typeof mxPick === 'function') { const MP = mxPick; mxPick = function (q, A) { try { if (q && !q.tool && !KINDS[q.kind] && ['num', 'multi', 'choice'].includes(q.kind) && tbAllowed().includes('ddiv') && ddIsDec(q)) return 'ddiv'; } catch (e) {} return MP(q, A); }; }
+{ const TS = tbSuggest; tbSuggest = function (q, A, list) { const preferred = TS(q, A, list); try { if (preferred === 'fconv' || preferred === 'shop') return preferred; if (list.includes('basepct') && TOOLS.basepct.parse(q)) return 'basepct'; if (list.includes('ddiv') && ddIsDec(q)) return 'ddiv'; } catch (e) {} return preferred; }; }
+if (typeof mxPick === 'function') { const MP = mxPick; mxPick = function (q, A) { const preferred = MP(q, A); try { if (preferred === 'fconv' || preferred === 'shop') return preferred; if (q && !q.tool && !KINDS[q.kind] && ['num', 'multi', 'choice'].includes(q.kind) && tbAllowed().includes('basepct') && TOOLS.basepct.parse(q)) return 'basepct'; if (q && !q.tool && !KINDS[q.kind] && ['num', 'multi', 'choice'].includes(q.kind) && tbAllowed().includes('ddiv') && ddIsDec(q)) return 'ddiv'; } catch (e) {} return preferred; }; }
 if (typeof MX_TIP !== 'undefined') MX_TIP.ddiv = '先列式，再用情境、小數點移動、直式除法一步一步算';
 if (typeof ldivOf === 'function') { const LD = ldivOf; ldivOf = function (q) { try { if (ddIsDec(q)) return null; } catch (e) {} return LD(q); }; }   /* 小數除法改用工坊，不重複放舊的直式格子 */
 /* 正式檢測：老師勾選「允許小數除法工坊」時，題目旁邊才有按鈕（題目、配分不變；不給提示） */
-function ddFormalOpen(text) {
+function ddFormalOpen(text, storageKey) {
   modal(`<h2>🧮 小數除法工坊</h2><p class="mnote small">老師允許在這份檢測卷使用。工具只幫你操作，不會自動算出答案；答案還是要寫在答案格。</p><div class="tbx hasK" id="tbx"><div class="tbbody" id="tbbody"></div></div>`, 'wide');
   TB.q = { kind: 'num', text: String(text || '') }; TB.A = { grade: 6 }; TB.plain = true; TB.list = ['ddiv']; TB.k = null; TB.S = null; TB.undo = []; TB.redo = []; TB.saved = {}; TB.formal = true; TB.tip = false;
+  TB.slots = null; TB.slot = null; TB.md = mdRestore(TB.q, storageKey);
   const keep = TBSET.tips; TBSET.tips = 0; tbOpen('ddiv', true); tbRender(); tbBind(); TBSET.tips = keep;
 }
 if (typeof tbBox === 'function') { const TBX = tbBox; tbBox = function (q, A) { TB.formal = false; return TBX(q, A); }; }
+
+/* 📋 比例對照表（6-3 正比例應用題）：把題目的兩個量放進表，兩邊同時乘或除，找出要到達的那一邊 */
+const PT_UNIT = '格|公畝|公頃|公斤|公克|公尺|公分|公里|公升|毫公升|毫升|平方公尺|分鐘|小時|秒|天|元|斤|顆|個|枝|本|張|杯|瓶|條|包|盒|袋|步|人|次|架|頁|克|組|輛|隻';
+const ptFmt = x => String(Math.round(x * 1e6) / 1e6);
+const ptUnits = t => [...t.matchAll(new RegExp('(\\d+(?:\\.\\d+)?)\\s*(' + PT_UNIT + ')', 'g'))].map(m => ({ v: +m[1], u: m[2] }));
+TOOLS.ptab = { n: '比例對照表', ic: '📋', tip: '把題目的兩個量放進表的第一列。兩邊要「同時」乘或除以同一個數，對應關係才不會變。自己輸入要乘或除的數，想辦法讓目標那一邊變成題目問的數。',
+  init(q) { const t = (q.text || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '), N = ptUnits(t), per = t.match(new RegExp('每\\s*(?:一|1)?\\s*(' + PT_UNIT + ')'));
+    let a = 1, b = 1, ua = '甲量', ub = '乙量', tv = null, tu = '';
+    if (per && N.length >= 2) { a = 1; ua = per[1]; b = N[0].v; ub = N[0].u; tv = N[1].v; tu = N[1].u; }
+    else if (N.length >= 3) { a = N[0].v; ua = N[0].u; b = N[1].v; ub = N[1].u; tv = N[2].v; tu = N[2].u; }
+    else if (N.length === 2) { a = N[0].v; ua = N[0].u; b = N[1].v; ub = N[1].u; }
+    const side = tv == null ? null : tu === ua ? 'a' : tu === ub ? 'b' : null, same = ua === ub;
+    return { rows: [{ a, b, op: '' }], ua: same ? ua + '（前）' : ua, ub: same ? ub + '（後）' : ub, tv, side, en: { k: '' }, ent: 'k', msg: '' }; },
+  cur(S) { return S.rows[S.rows.length - 1]; },
+  hit(S, r) { return S.tv != null && S.side && Math.abs(r[S.side] - S.tv) < 1e-9; },
+  html(S) { const T = TOOLS.ptab, tgt = S.tv != null ? `<div class="ptgt">🎯 目標：${S.side === 'a' ? S.ua : S.side === 'b' ? S.ub : '題目最後問的那個量'} 要到 <b>${ptFmt(S.tv)}</b></div>` : '';
+    const rows = S.rows.map((r, i) => `<tr class="${i === S.rows.length - 1 ? 'cur' : ''}"><td class="${S.side === 'a' && T.hit(S, r) ? 'hit' : ''}">${ptFmt(r.a)}</td><td class="${S.side === 'b' && T.hit(S, r) ? 'hit' : ''}">${ptFmt(r.b)}</td><td class="op">${r.op}</td></tr>`).join('');
+    return `${tgt}<table class="pttab"><thead><tr><th>${S.ua}</th><th>${S.ub}</th><th>做了什麼</th></tr></thead><tbody>${rows}</tbody></table>${tbIn(S, [['k', '兩邊同時乘／除以']])}<div class="tbrow">${tbBtn('op', '÷', '兩邊都 ÷')}${tbBtn('op', '×', '兩邊都 ×')}${tbBtn('one', 0, '先求 1 份', 'sm')}</div>`; },
+  read(S) { if (S.msg) return '⚠️ ' + S.msg; const T = TOOLS.ptab, c = T.cur(S);
+    if (T.hit(S, c)) return `✔ ${S.side === 'a' ? S.ua : S.ub} 到 ${ptFmt(S.tv)} 了，另一邊是 <b>${ptFmt(c[S.side === 'a' ? 'b' : 'a'])}</b>`;
+    return `${ptFmt(c.a)} ${S.ua} 對應 ${ptFmt(c.b)} ${S.ub}；兩邊同時乘或除，對應關係不變`; },
+  act(S, a, v) { S.msg = ''; const k = tbKey(S, a, v); if (k) return k; const c = TOOLS.ptab.cur(S), rd = x => Math.round(x * 1e12) / 1e12;
+    if (a === 'one') { if (!c.a || c.a === 1) { S.msg = '左邊已經是 1 了'; return 'nosave'; } S.rows.push({ a: 1, b: rd(c.b / c.a), op: '÷' + ptFmt(c.a) }); if (S.rows.length > 12) S.rows.shift(); return; }
+    if (a === 'op') { const n = qIn(S, 'k'); if (!n || !(n.n > 0)) { S.msg = '請輸入一個大於 0 的數'; return 'nosave'; } const m = n.n / n.d; if (m === 1) { S.msg = '乘或除以 1 不會變喔'; return 'nosave'; }
+      const f = v === '×' ? x => x * m : x => x / m; S.rows.push({ a: rd(f(c.a)), b: rd(f(c.b)), op: v + ptFmt(m) }); S.en.k = ''; if (S.rows.length > 12) S.rows.shift(); return; } return false; },
+  check(S) { return TOOLS.ptab.hit(S, TOOLS.ptab.cur(S)) ? '✔ 目標那一邊到了！把另一邊的數寫進答案格' : '想想要同時乘或除以幾，才能讓目標那一邊變成題目問的數'; } };
+TB_IC.ptab = '<rect x="5" y="8" width="38" height="32" rx="4" fill="#fff" stroke="#6a8ec8" stroke-width="2"/><path d="M5 18h38M24 8v32" stroke="#6a8ec8" stroke-width="1.8"/><text x="14" y="15.5" font-size="7" text-anchor="middle" font-weight="900" fill="#3a5a90">9</text><text x="34" y="15.5" font-size="7" text-anchor="middle" font-weight="900" fill="#3a5a90">25</text><text x="14" y="34" font-size="9" text-anchor="middle" font-weight="900" fill="#e06a8a">×5</text><text x="34" y="34" font-size="9" text-anchor="middle" font-weight="900" fill="#e06a8a">×5</text>';
+TB_CAT.ptab = 'num'; TB_REL.ptab = ['scale2', 'ratio', 'speed']; TB_REL.scale2 = (TB_REL.scale2 || []).concat(['ptab']); LV_OF.B.push('ptab'); CONCEPT.ptab = 'proportion';
+[6].forEach(g => { if (TB_GRADE[g] && !TB_GRADE[g].includes('ptab')) TB_GRADE[g].push('ptab'); });
+
+/* 六年級補強：原本沒有工具、或配到不合適工具的題型（6-1、6-2、6-3） */
+{ const TS = tbSuggest; tbSuggest = function (q, A, list) { const r = TS(q, A, list);
+  try { if (!A || A.grade !== 6 || q.tool || KINDS[q.kind] || !['num', 'multi', 'choice', 'tap'].includes(q.kind)) return r;
+    const t = (q.text || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '), ns = (t.match(/\d+(?:\.\d+)?/g) || []).length, cjk = (t.match(/[\u4e00-\u9fa5]/g) || []).length, ask = /[？?]|幾|多少/.test(t), grp = ((BANK_BY[CUR && CUR.id] || {}).group || ''), has = k => list.includes(k) && TOOLS[k] ? k : null, frac = /class="frac"/.test(q.text || '');
+    if (/^6-3/.test(grp)) {
+      if (/成正比/.test(t)) return has('ratio') || r;
+      if (/最簡單整數比|最簡整數比|比值|相等的比/.test(t) && !frac && !/比值是\s*\d/.test(t)) return has('scale2') || r;
+      if (/求\s*□|□\s*[：:]|[：:]\s*□/.test(t) && !frac && /\d\s*[：:]\s*\d/.test(t)) return has('scale2') || r;
+      if (r === 'area' && /[：:]/.test(t)) return (ptUnits(t).length >= 2 ? has('ptab') : has('ratio')) || r;
+      if (r === 'ruler') return has('ratio') || r;
+      if (/倍等於/.test(t)) return has('qcomp') || r;
+      if (r === 'ddiv' && frac && /是.{0,6}的/.test(t)) return has('qcomp') || r;
+      if (ask && !/[：:]|比/.test(t) && ns <= 4 && ptUnits(t).length >= 2 && ptUnits(t).length <= 3) return has('ptab') || r;
+      if (!r && q.kind === 'choice') return has('ratio') || r;
+    }
+    if (/^6-2/.test(grp)) {
+      if (r === 'vboard' && q.kind === 'choice') return (frac || /分數/.test(t) ? has('fbar') : has('dec')) || r;
+      if (!r && /帶分數/.test(t)) return has('mixconv') || r;
+      if (!r && /分子一樣|分母較大|分母較小/.test(t)) return has('fbar') || r;
+      if (r === 'vboard' && /\d+\.\d+/.test(t) && ask && /每|剩|裝|平分/.test(t)) return has('ddiv') || r;
+    }
+    if (r && !['vboard', 'area', 'nline'].concat(/^6-1/.test(grp) ? ['chart', 'cmpb'] : []).includes(r)) return r;
+    if (/^6-1/.test(grp) && (r === 'chart' || r === 'cmpb')) return (r === 'chart' ? has('venn') : has('rabbits')) || r;
+    if (/……|\.\.\./.test(t) && /第|格|排|號|根/.test(t) && ask) return has('pattern') || r;
+    if (/相等的比|最簡單整數比|最簡整數比/.test(t)) return has('scale2') || r;
+    if (r === 'area' && /\d\s*[：:]\s*\d/.test(t)) return has('ratio') || r;
+    if (!r && (/比/.test(grp) || /^6-3/.test(grp)) && ns >= 3 && ask) return has('ratio') || r;
+    if (/剪.{0,4}刀/.test(t) && ask) return has('gap') || r;
+    if (/邊長/.test(t) && /鋪|剛好/.test(t) && /最長|最大/.test(t) && ns >= 2) return has('venn') || r;
+    if (/歲/.test(t) && /相差|差幾/.test(t)) return has('tape') || r;
+    if (!r && /(^|[^a-z])[xy]([^a-z]|$)/i.test(t) && ask) return (/比.{1,6}(大|小|多|少)\s*\d+/.test(t) ? has('tape') : has('scene')) || r;
+    if (r === 'vboard' && ns >= 3 && cjk >= 18 && ask && !frac && !/算算看|用直式/.test(t)) return has('simplify') || r;
+  } catch (e) { }
+  return r; }; }
+
+/* 6-1～6-3 的應用題不自動掛直式除法內建工具（最大公因數、比例等題目的重點不是直式除法） */
+{ const LD = ldivOf; ldivOf = function (q) { try { if (CUR && CUR.A && CUR.A.grade === 6 && /^6-[123]/.test((BANK_BY[CUR.id] || {}).group || '')) return null; } catch (e) { } return LD(q); }; }
+
+/* 主要互動面板（mxPick）也採用 6-1～6-3 的工具修正，三處（工具箱推薦、主要互動、關卡橫幅）才會一致 */
+{ const MP = mxPick; mxPick = function (q, A) { const r = MP(q, A); try { if (r === 'fconv' || !A || A.grade !== 6 || !r || MX_SCENE.includes(r) || !/^6-[123]/.test((BANK_BY[CUR && CUR.id] || {}).group || '')) return r; const k = tbSuggest(q, A, tbAllowed()); return k && TOOLS[k] && 'ABCD'.includes(lvOf(k)) ? k : r; } catch (e) { return r; } }; }
+
+/* 六年級 6-1、6-2、6-3 關卡任務橫幅：第幾關＋遊戲任務＋使用工具（只引導操作，不顯示答案，完成後仍要在答案格作答） */
+const LV_MIS = {
+  ftree: (q, n) => { const m = (q.text || '').match(/把\s*(\d+)\s*做質因數分解/); return m ? `幫魔法樹長葉子：把 ${m[1]} 一層一層拆開，直到每片葉子都是質數 ✔` : '幫魔法樹長葉子：自己輸入質數去除，直到每片葉子都是質數 ✔'; },
+  venn: (q, n) => { const m = (q.text || '').match(/求\s*(\d+)\s*[、,]\s*(\d+)\s*的最大公因數/); return m ? `把 ${m[1]} 和 ${m[2]} 的因數放進雙圈，兩圈中間共有的就是公因數` : '把兩個數的因數分進雙圈，中間共有的就是公因數，找出其中最大的'; },
+  rabbits: (q, n) => { const m = (q.text || '').match(/求\s*(\d+)\s*[、,]\s*(\d+)\s*的最小公倍數/); return m ? `兩隻小兔以 ${m[1]}、${m[2]} 為步伐從 0 出發，看看牠們第一次一起踩到哪裡` : '兩隻小兔各跳各的步伐，找出牠們一起踩到的點（★）'; },
+  hboard: () => '在倍數棋盤上用顏色找一找，哪些數符合題目的條件',
+  sdiv: () => '用短除法，照題目的順序一層一層往下除',
+  simplify: () => '先找關鍵條件，再拆成一步一步，第 1 步的答案可以留給第 2 步用',
+  scene: () => '看圖把題目的情境演一遍，再回頭想問題問的是什麼',
+  mdgl: () => '用公因數與公倍數工具，把題目的數放進去慢慢找',
+  obj: () => '用物件把兩種人數分成組，每組裡兩種的人數都要一樣多，看看最多能分成幾組',
+  fbar: () => '用分數條切一切、塗一塗，看看題目裡的分數可以怎麼平分',
+  fcake: () => '在小熊蛋糕工坊把分數切成一樣大的份，再拿去分、拿去比',
+  mdmul: () => '把題目的分數放進乘除台，一步一步看除法怎麼變成乘法',
+  fshare: () => '把東西平均分給幾份，看每一份分到多少',
+  fcut: () => '把一條緞帶一段一段剪下來，看看可以剪成幾段',
+  recip: () => '翻一翻倒數卡：除以一個分數，就是乘它的倒數',
+  ribbon: () => '用生活情境把總量一段一段分出去，數數看分了幾次',
+  fnline: () => '在分數數線上一段一段跳，看看跳幾次會到終點',
+  mixconv: () => '先把帶分數換成假分數，再往下算',
+  dec: () => '在小數位值板上，被除數和除數的小數點一起往右搬，直到除數變成整數',
+  ddiv: () => '在小數除法工坊，把小數變整數再除，一步一步看商和餘數',
+  cmpb: () => '把幾個算式的結果排排看，比一比誰大誰小',
+  scale2: (q) => { const m = (q.text || '').replace(/<[^>]+>/g, ' ').match(/(d+(?:.d+)?)s*[：:]s*(d+(?:.d+)?)/); return m ? `把 ${m[1]}：${m[2]} 的兩邊同時乘或除同一個數，直到不能再化簡，或變成題目要的樣子` : '兩邊同時乘或除同一個數，比的大小不會變，直到化成最簡單的整數'; },
+  ratio: () => '用比例長條，把兩種量切成同樣大小的份，看 1 份是多少',
+  ptab: () => '把題目的兩個量填進對照表，兩邊同時乘或除，直到目標那一邊變成題目問的數',
+  qcomp: () => '先找基準量（1 倍），再用倍數關係找比較量',
+  tape: () => '把兩個量畫成線段，看看倍數或差在哪裡',
+  fpair: q => { const t = (q.text || '').replace(/<[^>]+>/g, ' ');
+    return /①/.test(t) ? '把數一層一層拆成因數相乘，想想每個圈圈裡該放什麼' : /最少|最短|最小|再同時|下一次|同時/.test(t) ? '用積木把兩種間隔排出來，找出它們第一次一起對齊的地方' : '用積木把東西平均分組：每組一樣多、全部分完，看看最多能分成幾組'; }
+};
+function lvMission(q, A) {
+  const grp = (BANK_BY[CUR && CUR.id] || {}).group || ''; if (!A || A.grade !== 6 || !/^6-[123]/.test(grp)) return;
+  const k = (typeof MX !== 'undefined' && MX.k && (!MX.q || MX.q === q) ? MX.k : null) || TB.k || TB.sug; if (!k || !TOOLS[k]) return; const T = TOOLS[k], f = LV_MIS[k], tx = f ? f(q) : (T.tip || '').split(/[。！]/)[0];
+  const no = CUR && CUR.qs ? `第 ${CUR.i + 1} 關` : '本關';
+  setTimeout(() => { const c = document.getElementById('card'); if (!c || !CUR || CUR.qs[CUR.i] !== q) return; c.querySelectorAll('.lvmis').forEach(x => x.remove());
+    const h = `<div class="lvmis"><b>🎮 ${no}任務</b>${tx}<em>🧰 用「${T.n}」操作，再把答案寫在答案格</em></div>`, p = c.querySelector('.q'); if (p) p.insertAdjacentHTML('afterend', h); }, 0);
+}
+{ const TBM = tbBox; tbBox = function (q, A) { const h = TBM(q, A); try { lvMission(q, A); } catch (e) { } return h; }; }
+
+TOOLS.agesum = {
+  n: '年齡和差線段圖',
+  ic: '📏',
+  tip: '把要找的人設為 □，用題目的年齡差表示其他人，再把所有人的年齡加起來。',
+  init(q) {
+    const data = q.ageSum;
+    return data ? { ...data, ref: data.target, balance: false } : null;
+  },
+  html(S) {
+    if (!S) return '<p>請在有年齡總和及年齡差的題目使用線段圖。</p>';
+    const relative = S.offsets.map(offset => offset - S.offsets[S.ref]);
+    const expression = delta => delta ? `□ ${delta > 0 ? '＋' : '－'} ${Math.abs(delta)}` : '□';
+    const buttons = S.names.map((name, i) => tbBtn('ref', i, mdEscape(name), S.ref === i ? 'on sm' : 'sm')).join('');
+    const unitWidth = Math.max(1, ...S.offsets);
+    const rows = S.names.map((name, i) => `<tr><th scope="row">${mdEscape(name)}${i === S.target ? '（本題要找）' : ''}</th>
+      <td><div class="agebar" aria-hidden="true"><span>最小年齡</span>${S.offsets[i] ?
+        `<span class="agebar-extra" style="--age-width:${S.offsets[i] / unitWidth}">＋ ${S.offsets[i]}</span>` : ''}</div></td>
+      <td>${expression(relative[i])} 歲</td></tr>`).join('');
+    const terms = relative.map(delta => delta ? `（${expression(delta)}）` : '□').join(' ＋ ');
+    const sum = relative.reduce((a, b) => a + b, 0), n = S.names.length;
+    const combined = `${n} × □${sum ? ` ${sum > 0 ? '＋' : '－'} ${Math.abs(sum)}` : ''}`;
+    const step = S.balance ? `<ol class="mdsteps"><li>合併同類項，得到 ${combined} ＝ ${S.total}。</li>
+      ${sum ? `<li>等式兩邊同時${sum > 0 ? '減' : '加'} ${Math.abs(sum)}，得到 ${n} × □ ＝ ${S.total - sum}。</li>` : ''}
+      <li>等式兩邊要同除以幾，才能只剩下一個 □？算完後，到答案格填寫本題要找的年齡。</li></ol>` : '';
+    return `<p>選一個人當作 □，比較其他人跟他的年齡差。</p><div class="tbrow">${buttons}</div>
+      <table class="pttab"><thead><tr><th scope="col">人物</th><th scope="col">年齡線段</th><th scope="col">以${mdEscape(S.names[S.ref])}為 □</th></tr></thead><tbody>${rows}</tbody></table>
+      <p class="qcrule">${terms} ＝ ${S.total} 歲</p>
+      <div class="tbrow">${tbBtn('balance', 0, S.balance ? '收起等量公理提示' : '用等量公理解題', 'sm')}</div>${step}`;
+  },
+  read(S) { return S ? '把多出的年齡減掉、少掉的年齡補回，再除以人數。' : ''; },
+  act(S, action, value) {
+    if (!S) return false;
+    if (action === 'balance') { S.balance = !S.balance; return; }
+    if (action !== 'ref' || !Number.isInteger(value) || !S.names[value] || value === S.ref) return false;
+    S.ref = value;
+    S.balance = false;
+  },
+  check(S) { return S ? `把${S.names[S.target]}的年齡寫進本題的答案格。` : '請先開啟年齡和差題。'; }
+};
+TB_CAT.agesum = 'num';
+LV_OF.B.push('agesum');
+{
+  const allowed = tbAllowed;
+  tbAllowed = function () {
+    const tools = allowed();
+    return TB.q?.ageSum && !tools.includes('agesum') ? ['agesum', ...tools] : tools;
+  };
+  const suggest = tbSuggest;
+  tbSuggest = function (q, A, list) {
+    if (q.seating) return null;
+    return q.ageSum && list.includes('agesum') ? 'agesum' : suggest(q, A, list);
+  };
+  const pick = mxPick;
+  mxPick = function (q, A) {
+    if (q?.seating) return null;
+    return q?.ageSum ? 'agesum' : pick(q, A);
+  };
+}
+MX_TIP.agesum = '換一位當作 □，觀察同一組年齡差可以怎麼列式';
+
+/* 鍵盤與滑鼠共用同一組工具動作，保留原本的復原與檢查流程。 */
+const MATH_KEY_ROOT = '#tbx,#mxroot,#tbdock,.wtool';
+const MATH_KEY_PAINT = '#tbarea [data-i],#tbg100 [data-i]';
+const MATH_KEY_ACTION = '[data-ta],[data-dk],[data-drag]:not([data-drag="1"]),[data-drop],.ldc.in,' + MATH_KEY_PAINT;
+const mathPaintIndex = new Map();
+const mathDragSource = new WeakMap();
+const mathNativeControl = el => el.matches('button,input,select,textarea,a[href],summary');
+const mathActionKey = el => JSON.stringify([
+  el.id, el.dataset.ta, el.dataset.tv, el.dataset.dk, el.dataset.v, el.dataset.drag, el.dataset.drop,
+  el.dataset.i, el.closest('svg')?.id, el.dataset.r, el.dataset.c, el.dataset.k
+]);
+function mathEnableKeyboard(root) {
+  root.querySelectorAll(MATH_KEY_ACTION).forEach(el => {
+    if (mathNativeControl(el) || el.matches('[aria-hidden="true"]')) return;
+    const isPaint = el.matches(MATH_KEY_PAINT);
+    if (isPaint) {
+      const grid = el.closest('svg');
+      const key = root.id + ':' + grid.id;
+      el.setAttribute('tabindex', el.dataset.i === (mathPaintIndex.get(key) || '0') ? '0' : '-1');
+      el.setAttribute('aria-label', `第 ${Number(el.dataset.i) + 1} 格`);
+    } else if (!el.hasAttribute('tabindex')) {
+      el.setAttribute('tabindex', '0');
+    }
+    if (!el.hasAttribute('role')) el.setAttribute('role', 'button');
+    if (!el.hasAttribute('aria-label') && !el.textContent.trim()) {
+      el.setAttribute('aria-label', el.dataset.drag ? '可移動的物件' : el.dataset.drop ? '放置位置' : '工具操作格');
+    }
+    if (el.matches('[data-drag]')) el.setAttribute('aria-pressed', String(mathDragSource.get(root) === el.dataset.drag));
+  });
+}
+function mathKeepFocus(root, el) {
+  const id = root.id, signature = mathActionKey(el);
+  requestAnimationFrame(() => {
+    if (el.isConnected || (document.activeElement && document.activeElement !== document.body)) return;
+    const panel = root.isConnected ? root : id ? document.getElementById(id) : null;
+    if (!panel) return;
+    mathEnableKeyboard(panel);
+    const next = [...panel.querySelectorAll(MATH_KEY_ACTION)].find(x => mathActionKey(x) === signature && !x.disabled);
+    if (!next) panel.setAttribute('tabindex', '-1');
+    (next || panel).focus({ preventScroll:true });
+  });
+}
+function mathClick(root, el, action = el) {
+  mathKeepFocus(root, el);
+  // 舊的拖曳元件會忽略 detail=0，用既有的點擊處理來完成動作。
+  action.dispatchEvent(new MouseEvent('click', { bubbles:true, cancelable:true, detail:1 }));
+}
+function mathPanelAction(root, fn) {
+  if (root.id !== 'mxroot') return fn();
+  const result = mxRun(fn);
+  if (result) mxAfterAct();
+  return result;
+}
+function mathValueKey(e, root, target) {
+  const key = e.key;
+  const act = (action, value = 0) => { tbAct(action, value); return true; };
+  if (!TB.k || !TB.S) return false;
+  if (e.ctrlKey || e.metaKey) {
+    if (key.toLowerCase() === 'z') return act(e.shiftKey ? 'redo' : 'undo');
+    if (key.toLowerCase() === 'y') return act('redo');
+    return false;
+  }
+  if (e.altKey || key === 'Tab') return false;
+  const digit = /^[0-9]$/.test(key), S = TB.S;
+  const stepper = target.closest('.tbstep');
+  if (stepper && (key === 'ArrowUp' || key === 'ArrowDown')) {
+    const step = stepper.querySelector(`[data-tv="${key === 'ArrowUp' ? '1' : '-1'}"]`);
+    if (step) { mathClick(root, target, step); return true; }
+  }
+  if (TB.k === 'ddiv' && root.querySelector('.ddpad')) {
+    if (digit || key === '.') return act('key', digit ? +key : key);
+    if (key === 'Backspace' || key === 'Delete') return act('bk');
+    if (key === 'Enter') return act('ok');
+  }
+  if (TB.k === 'addfac' && !S.done) {
+    if (digit) {
+      const { av } = TOOLS.addfac._cnt(S);
+      return act(S.mode === 'puzzle' && av == null ? 'pz' : 'dig', +key);
+    }
+    if (key === 'Enter' && !S.merged) return act('merge');
+    if (key === ' ' && S.merged && !S.pk) return act('pack');
+  }
+  if (TB.k === 'fcake') {
+    if (/^[1-4]$/.test(key)) return act('view', Object.keys(FC_VIEWS)[+key - 1]);
+    if (key === 'Enter') return act('comp');
+    if (key === 'Backspace') return act('split');
+  }
+  if (TB.k === 'chick' && ['ArrowRight','ArrowLeft'].includes(key)) return act('sw', key === 'ArrowRight' ? '0' : '1');
+  if (TB.k === 'vboard' && (S.edit || !S.a || !S.b)) {
+    if (digit || key === '.') return act('num', digit ? +key : key);
+    if (key === 'Backspace' || key === 'Delete') return act('num', 'del');
+    if (key === 'Enter') return act('go');
+  }
+  if (S.en && typeof S.en === 'object') {
+    if (digit || key === '.' || key === '/') return act('key', digit ? +key : key);
+    if (key === '-' && TB.k !== 'fcalc') return act('key', 'neg');
+    if (key === 'Backspace' || key === 'Delete') return act('key', 'del');
+    const go = { recip:'done', fcalc:S.calc ? 'done' : 'go', eqbal:S.mode === 'try' ? 'try' : '', sdiv:'row', round:'go', simplify:'calc' }[TB.k];
+    if (key === 'Enter' && go) return act(go);
+  }
+  // 其餘工具若提供數字鍵，實體鍵盤啟動同一顆按鈕。
+  if (digit || key === '.') {
+    const pad = [...root.querySelectorAll('[data-ta="key"],[data-ta="num"],[data-ta="dig"]')].find(x => x.dataset.tv === key);
+    if (pad) { mathClick(root, target, pad); return true; }
+  }
+  return false;
+}
+function mathPickOrDrop(root, target) {
+  const source = mathDragSource.get(root), from = target.dataset.drag, to = target.dataset.drop;
+  if (source && to != null) {
+    const [kind, value] = source.split(':');
+    const pair = kind === 'chip' && /^[01]$/.test(to) ? `chip:${value}:${to}`
+      : kind === 'pc' && /^p\d+$/.test(to) ? `pc:${value}:${to.slice(1)}`
+      : source === 'cut' && to === 'mat' ? 'cut:mat' : source === 'dig' && to === 'ld' ? 'dig:ld' : null;
+    if (!pair) return false;
+    mathDragSource.delete(root);
+    mathKeepFocus(root, target);
+    ddDo(target, 'drop', pair);
+    return true;
+  }
+  if (!from) return false;
+  if (from === source) mathDragSource.delete(root);
+  else mathDragSource.set(root, from);
+  mathEnableKeyboard(root);
+  return true;
+}
+document.addEventListener('keydown', e => {
+  const target = e.target;
+  const root = target?.closest?.(MATH_KEY_ROOT);
+  if (!root || e.key === 'Tab' || e.altKey || e.defaultPrevented || e.isComposing || target.matches('input,textarea,select,[contenteditable]')) return;
+  const action = target.closest(MATH_KEY_ACTION);
+  const activate = e.key === 'Enter' || e.key === ' ';
+  const paint = action?.matches(MATH_KEY_PAINT);
+  const grid = paint ? action.closest('svg') : null;
+  const columns = grid?.id === 'tbarea' ? 12 : 10;
+  const arrow = { ArrowLeft:-1, ArrowRight:1, ArrowUp:-columns, ArrowDown:columns }[e.key];
+  let handled = false;
+  if (e.key === 'Escape' && mathDragSource.has(root)) {
+    mathDragSource.delete(root);
+    mathEnableKeyboard(root);
+    handled = true;
+  } else if (paint && arrow) {
+    const from = Number(action.dataset.i), to = from + arrow;
+    const canMove = Math.abs(arrow) > 1 || Math.floor(from / columns) === Math.floor(to / columns);
+    const next = canMove && grid.querySelector(`[data-i="${to}"]`);
+    if (next) {
+      mathPaintIndex.set(root.id + ':' + grid.id, next.dataset.i);
+      mathEnableKeyboard(root);
+      next.focus();
+    }
+    handled = true;
+  } else if (paint && activate) {
+    mathKeepFocus(root, action);
+    mathPanelAction(root, () => { tbAct('paint', Number(action.dataset.i)); return true; });
+    handled = true;
+  } else if (activate && action && !mathNativeControl(action)) {
+    handled = mathPickOrDrop(root, action);
+    if (!handled && action.matches('[data-ta],.ldc.in,[data-dk]')) { mathClick(root, action); handled = true; }
+  } else if (!activate || !mathNativeControl(target)) {
+    if (root.matches('.wtool') || target.closest('.ldiv:not(.vb)')) {
+      const key = /^[0-9.]$/.test(e.key) ? e.key : e.key === 'Backspace' ? 'del' : e.key === 'Delete' ? 'clr' : '';
+      const pad = key && root.querySelector(`.ldk[data-k="${key}"]:not([data-ta])`);
+      if (pad) {
+        mathClick(root, target, pad);
+        if (target.matches('.ldc.in')) root.querySelector('.ldc.in.on')?.focus({ preventScroll:true });
+        handled = true;
+      }
+    } else if (root.id !== 'tbdock') {
+      handled = mathPanelAction(root, () => mathValueKey(e, root, target));
+      if (handled) mathKeepFocus(root, target);
+    }
+  }
+  if (handled) { e.preventDefault(); e.stopImmediatePropagation(); }
+}, true);
+document.addEventListener('focusin', e => {
+  if (e.target?.matches?.('.ldiv:not(.vb) .ldc.in:not(.on)') && e.target.closest(MATH_KEY_ROOT)) e.target.click();
+});
+document.addEventListener('click', e => {
+  if (e.detail !== 0) return;
+  const control = e.target?.closest?.('button');
+  const root = control?.closest(MATH_KEY_ROOT);
+  if (!root || control !== document.activeElement) return;
+  if (control.matches('[data-dk="tool"]')) {
+    const tool = control.dataset.v;
+    requestAnimationFrame(() => {
+      const panel = document.getElementById(MX.k === tool ? 'mxroot' : 'tbx');
+      if (panel && (MX.k === tool || TB.k === tool)) {
+        panel.setAttribute('tabindex', '-1');
+        panel.focus({ preventScroll:true });
+      }
+    });
+  } else {
+    mathKeepFocus(root, control);
+  }
+}, true);
+let mathKeyboardFrame = 0;
+const scheduleMathKeyboard = () => {
+  if (mathKeyboardFrame) return;
+  mathKeyboardFrame = requestAnimationFrame(() => {
+    mathKeyboardFrame = 0;
+    document.querySelectorAll(MATH_KEY_ROOT).forEach(mathEnableKeyboard);
+  });
+};
+new MutationObserver(records => {
+  if (records.some(({ target, addedNodes }) => target.closest?.(MATH_KEY_ROOT) || [...addedNodes].some(node =>
+    node.matches?.(MATH_KEY_ROOT) || node.querySelector?.(MATH_KEY_ROOT)
+  ))) scheduleMathKeyboard();
+}).observe(document.body, { childList:true, subtree:true });
+scheduleMathKeyboard();
 
 window.TOOLS_READY = true;
