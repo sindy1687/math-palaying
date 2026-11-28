@@ -253,7 +253,7 @@ KINDS.wk = {
         const previous = [...V.querySelectorAll('.potion-liquid')].map(el => el.dataset.level);
         V.innerHTML = q.items.map(([e, n], i) => {
           const level = Math.min(100, S.n[i] / total * 100), start = previous[i] == null ? level : +previous[i];
-          return `<div class="pot potion-pot"><div class="potion-vial ${S.pour === i ? 'pouring' : ''}" role="img" aria-label="${n}，${S.n[i]} 滴"><div class="potion-liquid-mask" aria-hidden="true"><div class="potion-liquid" data-level="${level}" style="height:${start}%;--potion-light:${colors[i][0]};--potion-color:${colors[i][1]};--potion-deep:${colors[i][2]}"></div></div><span class="potion-stream" style="--potion-color:${colors[i][1]}" aria-hidden="true"></span><img class="potion-art" src="assets/potion-bottle-empty.png" alt="" draggable="false"></div><small>${n}</small></div>`;
+          return `<div class="pot potion-pot"><div class="potion-vial ${S.pour === i ? 'pouring' : ''}" role="img" aria-label="${n}，${S.n[i]} 滴"><div class="potion-liquid-mask" aria-hidden="true"><div class="potion-liquid" data-level="${level}" style="height:${start}%;--potion-light:${colors[i][0]};--potion-color:${colors[i][1]};--potion-deep:${colors[i][2]}"></div></div><span class="potion-stream" style="--potion-color:${colors[i][1]}" aria-hidden="true"></span><img class="potion-art" src="assets/potion-bottle-empty.webp" alt="" draggable="false"></div><small>${n}</small></div>`;
         }).join('');
         requestAnimationFrame(() => V.querySelectorAll('.potion-liquid').forEach(el => { el.style.height = el.dataset.level + '%'; }));
         S.pour = -1;

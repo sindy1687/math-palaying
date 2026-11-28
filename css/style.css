@@ -2543,7 +2543,7 @@ body[data-scr="home"] .full-scene::after{border:3px solid #f5ecd3;box-shadow:ins
 @media(max-height:490px){body[data-scr="home"] .village-controls{top:5px;left:8px}.village-controls.compact .floatTip{display:none}.village-task{min-height:34px;padding:4px 10px}}
 
 /* The painted clearing is the continuous ground beneath the editable village. */
-body[data-scr="home"] .full-scene.homeLite{background:#c4d399 url('../assets/home-meadow.png') center top/cover no-repeat}
+body[data-scr="home"] .full-scene.homeLite{background:#c4d399 url('../assets/home-meadow.webp') center top/cover no-repeat}
 .homeLite > .scene-svg{visibility:hidden}
 .homeLite .scene-svg :is(.hot,#hs-sign,.gadd,#home-meadow-decor){visibility:visible}
 .homeLite #hs-map{display:none!important}
@@ -2587,7 +2587,7 @@ body[data-scr="home"] .village-glade {
 }
 body[data-scr="home"] .village-glade-wide {
   overflow:hidden;
-  background:#224a34 url('../assets/home-meadow-wide.jpg') center center / cover no-repeat;
+  background:#224a34 url('../assets/home-meadow-wide.webp') center center / cover no-repeat;
 }
 .village-glade-wide .village-glade-map {
   width:100%;
@@ -2819,7 +2819,7 @@ body[data-scr="home"][data-village-guide="house"] #hs-house .village-label {
 @media (orientation:landscape) and (min-width:681px) {
   .full-scene.world-picker .tsc {
     container-type:size;
-    background:linear-gradient(#244c3025, #173b3280), url('../assets/home-meadow-wide.jpg') center / cover no-repeat;
+    background:linear-gradient(#244c3025, #173b3280), url('../assets/home-meadow-wide.webp') center / cover no-repeat;
   }
   .world-picker-map { width:min(100%, max(680px, 153.84cqh)); }
   .world-picker-map .world-picker-art { display:none; }
@@ -3351,7 +3351,7 @@ svg .grade-node:hover { transform:scale(1.08); }
 @keyframes farm-pick { 0% { transform:translateY(6px) scale(.8); opacity:1; } 72% { opacity:1; } 100% { transform:translateY(-18px) scale(1.06); opacity:0; } }
 @media (orientation:landscape) and (min-width:701px) {
   .farm.farm-refresh {
-    background:linear-gradient(#203c253b,#28472a16), url('../assets/farm-meadow-wide.jpg') center / cover no-repeat!important;
+    background:linear-gradient(#203c253b,#28472a16), url('../assets/farm-meadow-wide.webp') center / cover no-repeat!important;
   }
   .farm.farm-refresh > * { width:min(100%, 1340px); }
   .farm-refresh .farm-header,.farm-refresh .farm-cycle { background:#fffcf1f0; }

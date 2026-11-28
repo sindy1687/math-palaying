@@ -68,7 +68,7 @@ function villageGladeSVG(st, wide = false) {
   const panel = wide ? 'x="279" y="448" width="642" height="70"' : 'x="88" y="885" width="336" height="124"';
   return `<svg class="scene-svg village-glade-map" viewBox="${wide ? '0 0 1200 532' : '0 0 512 1024'}">
     ${DEFS}
-    <image ${wide ? 'visibility="hidden"' : 'href="assets/home-meadow.png"'} width="512" height="1024" aria-hidden="true" pointer-events="none"/>
+    <image ${wide ? 'visibility="hidden"' : 'href="assets/home-meadow.webp"'} width="512" height="1024" aria-hidden="true" pointer-events="none"/>
     ${gladeAmbient(wide)}
     <g${wide ? ' transform="translate(344 -12)"' : ''}><g class="village-title-sign">
       <path d="M196 53l12-18m108 18-12-18" aria-hidden="true"/>

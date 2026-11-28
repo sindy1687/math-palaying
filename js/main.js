@@ -313,7 +313,7 @@ function goGradeMap(g, chapterIndex) {
     ).join('')}</nav>`;
   }
   const wide = !!chapter && gradeLandscape.matches;
-  const panorama = wide ? `<picture class="grade-panorama" aria-hidden="true"><img src="assets/grade-wide-${g}.jpg" alt="" fetchpriority="high"></picture>` : '';
+  const panorama = wide ? `<picture class="grade-panorama" aria-hidden="true"><img src="assets/grade-wide-${g}.webp" alt="" fetchpriority="high"></picture>` : '';
   setScreen(`<div class="full-scene grade-map-shell${portrait ? ' grade-map-portrait' : ''}${chapter ? ' grade-chapter-map' : ''}${wide ? ' grade-map-wide' : ''}">
     <header class="grade-overview">
       ${chapter ? '<button type="button" id="gm-back" class="grade-map-back">← 森林大地圖</button>' : ''}
@@ -326,7 +326,7 @@ function goGradeMap(g, chapterIndex) {
   </div>`, 'grade');
   const panoramaImg = document.querySelector('.grade-panorama img');
   if (panoramaImg) {
-    const fallback = BG_MAPS[g]?.img || 'assets/home-meadow-wide.jpg';
+    const fallback = BG_MAPS[g]?.img || 'assets/home-meadow-wide.webp';
     panoramaImg.addEventListener('error', () => { panoramaImg.src = fallback; }, { once:true });
     if (panoramaImg.complete && !panoramaImg.naturalWidth) panoramaImg.src = fallback;
   }
@@ -1607,7 +1607,7 @@ function farmPlotPhase(p, now, picked) {
   if (elapsed < Math.min(1600, p.dur * 0.15)) return 'watering';
   return elapsed < p.dur / 2 ? 'sprout' : 'half';
 }
-const farmCanArt = k => `<img class="farm-can-art" src="assets/farm-watering-can.png" data-can-style="${CANS[k] ? k : 'basic'}" alt="" draggable="false">`;
+const farmCanArt = k => `<img class="farm-can-art" src="assets/farm-watering-can.webp" data-can-style="${CANS[k] ? k : 'basic'}" alt="" draggable="false">`;
 const canMax = F => ({ basic: 5, drop: 7, flower: 8, star: 10 })[F.can] || 5;
 const simg = (k, w) => { const d = SC_DIM[k]; return d ? `<svg class="pimg" viewBox="0 0 ${d.join(' ')}" style="width:${w}%"><use href="#sc-${k}"/></svg>` : ''; };
 function farmStageArt(phase, crop = 'carrot', can = 'basic', pouring = false) {

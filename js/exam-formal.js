@@ -223,7 +223,7 @@ async function fmWorld() {
   const E = (await fmAll('exams')).filter(e => e.status === 'published' && e.source !== 'cloud').sort((a, b) => (a.title || '').localeCompare(b.title || '', 'zh-Hant') || b.ver - a.ver);
   const W = 1000, H = 640, I = (k, x, y, w) => SC_DIM[k] ? scImg(k, x, y, w) : '';
   let s = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" class="scene-svg">${DEFS}`;
-  s += `<image href="assets/village-watercolor.png" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="xMidYMid slice"/>`;
+  s += `<image href="assets/village-watercolor.webp" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="xMidYMid slice"/>`;
   { const [x, y] = FM_SPOTS[0], cur = fmCur.get();
     s += `<g id="fm-hall" class="hot">${ell(x, y + 12, 102, 26, '#8fbf74', 0, 'opacity=".45"')}${I('node0', x, y + 18, 205)}${animal('owl', x + 132, y + 34, 0.5, { hat: 'wizard' })}${plaque(x, y + 58, '貓頭鷹檢測學院', 16, '#eaf4ff')}${cur ? `<g>${rr(x - 62, y + 76, 124, 24, 12, '#fff3c4', 1.8)}${txt(x, y + 88, '▶ 繼續作答', 13)}</g>` : ''}</g>`; }
   E.forEach((e, i) => {
