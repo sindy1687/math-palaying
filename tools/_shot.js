@@ -1,13 +1,13 @@
 // CDP screenshot tool: node tools/_shot.js <outname> <evalJs> [width] [height] [waitMs]
 const { spawn } = require('child_process');
-const fs = require('fs'), path = require('path');
+const fs = require('fs'), path = require('path'), os = require('os');
 const CH = 'C:/Program Files/Google/Chrome/Application/chrome.exe', PORT = 9333;
 const URL = 'http://localhost:8765/index.html';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 (async () => {
   const out = process.argv[2] || 'shot', evalJs = process.argv[3] || '';
   const W = +(process.argv[4] || 1400), H = +(process.argv[5] || 900), WAIT = +(process.argv[6] || 3500);
-  const p = spawn(CH, ['--headless=new', '--disable-gpu', `--remote-debugging-port=${PORT}`, `--window-size=${W},${H}`, 'about:blank'], { stdio: 'ignore' });
+  const p = spawn(CH, ['--headless=new', '--disable-gpu', `--user-data-dir=${path.join(os.tmpdir(), 'shot-chrome-' + Date.now())}`, `--remote-debugging-port=${PORT}`, `--window-size=${W},${H}`, 'about:blank'], { stdio: 'ignore' });
   let tabs; for (let i = 0; i < 40; i++) { try { tabs = await (await fetch(`http://127.0.0.1:${PORT}/json`)).json(); if (tabs.length) break; } catch (e) { } await sleep(250); }
   const ws = new WebSocket(tabs.find(t => t.type === 'page').webSocketDebuggerUrl); await new Promise(r => ws.onopen = r);
   let id = 0; const pend = {}; ws.onmessage = m => { const d = JSON.parse(m.data); if (d.id && pend[d.id]) { pend[d.id](d); delete pend[d.id]; } };

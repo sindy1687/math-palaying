@@ -47,3 +47,10 @@ node tools/_check_exams.js   # 用無頭 Chrome 測 http:// 與 file:// 三種�
 - 建好角色 → `lbIssueKey()` 自動 `bind` 領取登入碼並顯示，同時 `syTick('bind')` 把整份存檔上傳 GAS。
 - 已領金鑰後 `ST.lbCode` 有值；`welcomeGate` 對沒有金鑰的舊帳號會顯示「領取金鑰」。
 - `node tools/_check_login.js` 用 mock 的 gasSend 驗證整條流程（不會動到真的雲端）。
+
+## 依單元套用工具（js/math-tools.js 結尾的 `UNIT_TOOLS`）
+
+- 每個單元（`年級-單元`，取自 `BANK_BY[id].group` 開頭）列出可用工具 `fam`；挑到單元外的工具會改用單元工具，換玩法與工具箱推薦也只留單元內的工具。
+- `strict: 1`（5-2、6-1、6-3）：連題目自帶的積木配圖也不加，一律用單元工具當主要互動。因數倍數單元依題意挑工具（`UNIT_PICK_FM`），數字太大會改用短除法板（`unitFmFit`）。
+- 多空格題每一格的計算小幫手（`mdSlotGo`）不受影響。
+- 檢查：`node tools/_probe_unit_tools.js [年級,...]` 開無頭 Chrome 跑每一題，結果寫到 `tools/results/_unit_tools.json`（每題的主要工具 `mx`／`tb` 與換玩法 `games`）。

@@ -1,0 +1,532 @@
+{
+ "kind": "mf-formal-exam",
+ "v": 1,
+ "files": [
+  {
+   "id": "EBY1-6-5-01-pdf",
+   "name": "(01)6-5   列式與等式.pdf",
+   "type": "application/pdf",
+   "url": "by-grade6b/6-5.pdf",
+   "previews": [
+    "by-grade6b/6-5-1.webp",
+    "by-grade6b/6-5-2.webp"
+   ]
+  },
+  {
+   "id": "EBY1-6-6-01-pdf",
+   "name": "(01)6-6   分數小數混合四則運算.pdf",
+   "type": "application/pdf",
+   "url": "by-grade6b/6-6.pdf",
+   "previews": [
+    "by-grade6b/6-6-1.webp",
+    "by-grade6b/6-6-2.webp"
+   ]
+  }
+ ],
+ "exams": [
+  {
+   "id": "EBY1-6-5-01",
+   "sid": "EBY1-6-5-01",
+   "title": "01 博幼四則運算基礎檢測卷 6-5 列式與等式",
+   "topic": "列式與等式",
+   "grade": 6,
+   "unit": "6-5",
+   "ver": 1,
+   "status": "published",
+   "sourcePdfName": "(01)6-5   列式與等式.pdf",
+   "declTotal": "100",
+   "files": [
+    "EBY1-6-5-01-pdf"
+   ],
+   "items": [
+    {
+     "no": "一1",
+     "text": "用 x 表示某數，依題目敘述列出等式。",
+     "points": 4,
+     "paper": 1,
+     "ok": true,
+     "type": "manual",
+     "answer": "",
+     "img": "data/by-grade6b/6-5-q1-1.webp",
+     "imgAlt": "原卷第 一1 題",
+     "math": true
+    },
+    {
+     "no": "一2",
+     "text": "用 x 表示某數，依題目敘述列出等式。",
+     "points": 4,
+     "paper": 1,
+     "ok": true,
+     "type": "manual",
+     "answer": "",
+     "img": "data/by-grade6b/6-5-q1-2.webp",
+     "imgAlt": "原卷第 一2 題",
+     "math": true
+    },
+    {
+     "no": "一3",
+     "text": "用 x 表示某數，依題目敘述列出等式。",
+     "points": 4,
+     "paper": 1,
+     "ok": true,
+     "type": "manual",
+     "answer": "",
+     "img": "data/by-grade6b/6-5-q1-3.webp",
+     "imgAlt": "原卷第 一3 題",
+     "math": true
+    },
+    {
+     "no": "一4",
+     "text": "用 x 表示某數，依題目敘述列出等式。",
+     "points": 4,
+     "paper": 1,
+     "ok": true,
+     "type": "manual",
+     "answer": "",
+     "img": "data/by-grade6b/6-5-q1-4.webp",
+     "imgAlt": "原卷第 一4 題",
+     "math": true
+    },
+    {
+     "no": "一5",
+     "text": "用 x 表示某數，依題目敘述列出等式。",
+     "points": 4,
+     "paper": 1,
+     "ok": true,
+     "type": "manual",
+     "answer": "",
+     "img": "data/by-grade6b/6-5-q1-5.webp",
+     "imgAlt": "原卷第 一5 題",
+     "math": true
+    },
+    {
+     "no": "二1(1)",
+     "text": "求出下列各題的值。",
+     "points": 4,
+     "paper": 1,
+     "ok": true,
+     "type": "num",
+     "answer": "7",
+     "img": "data/by-grade6b/6-5-q2-1.webp",
+     "imgAlt": "原卷第 二1(1) 題"
+    },
+    {
+     "no": "二1(2)",
+     "text": "求出下列各題的值。",
+     "points": 4,
+     "paper": 1,
+     "ok": true,
+     "type": "num",
+     "answer": "18",
+     "img": "data/by-grade6b/6-5-q2-2.webp",
+     "imgAlt": "原卷第 二1(2) 題"
+    },
+    {
+     "no": "二1(3)",
+     "text": "求出下列各題的值。",
+     "points": 4,
+     "paper": 1,
+     "ok": true,
+     "type": "num",
+     "answer": "5",
+     "img": "data/by-grade6b/6-5-q2-3.webp",
+     "imgAlt": "原卷第 二1(3) 題"
+    },
+    {
+     "no": "二1(4)",
+     "text": "求出下列各題的值。",
+     "points": 4,
+     "paper": 1,
+     "ok": true,
+     "type": "num",
+     "answer": "13",
+     "img": "data/by-grade6b/6-5-q2-4.webp",
+     "imgAlt": "原卷第 二1(4) 題"
+    },
+    {
+     "no": "二2(1)",
+     "text": "求出 x 的值。",
+     "points": 4,
+     "paper": 1,
+     "ok": true,
+     "type": "num",
+     "answer": "8",
+     "img": "data/by-grade6b/6-5-q2-5.webp",
+     "imgAlt": "原卷第 二2(1) 題"
+    },
+    {
+     "no": "二2(2)",
+     "text": "求出 x 的值。",
+     "points": 4,
+     "paper": 1,
+     "ok": true,
+     "type": "num",
+     "answer": "3",
+     "img": "data/by-grade6b/6-5-q2-6.webp",
+     "imgAlt": "原卷第 二2(2) 題"
+    },
+    {
+     "no": "二2(3)",
+     "text": "求出 x 的值。",
+     "points": 4,
+     "paper": 1,
+     "ok": true,
+     "type": "num",
+     "answer": "5",
+     "img": "data/by-grade6b/6-5-q2-7.webp",
+     "imgAlt": "原卷第 二2(3) 題"
+    },
+    {
+     "no": "二2(4)",
+     "text": "求出 x 的值。",
+     "points": 4,
+     "paper": 1,
+     "ok": true,
+     "type": "num",
+     "answer": "42",
+     "img": "data/by-grade6b/6-5-q2-8.webp",
+     "imgAlt": "原卷第 二2(4) 題"
+    },
+    {
+     "no": "二2(5)",
+     "text": "求出 x 的值。",
+     "points": 4,
+     "paper": 1,
+     "ok": true,
+     "type": "num",
+     "answer": "6",
+     "img": "data/by-grade6b/6-5-q2-9.webp",
+     "imgAlt": "原卷第 二2(5) 題"
+    },
+    {
+     "no": "二2(6)",
+     "text": "求出 x 的值。",
+     "points": 4,
+     "paper": 1,
+     "ok": true,
+     "type": "num",
+     "answer": "48",
+     "img": "data/by-grade6b/6-5-q2-10.webp",
+     "imgAlt": "原卷第 二2(6) 題"
+    },
+    {
+     "no": "三1",
+     "text": "應用題",
+     "points": 8,
+     "paper": 2,
+     "ok": true,
+     "type": "manual",
+     "answer": "",
+     "img": "data/by-grade6b/6-5-q3-1.webp",
+     "imgAlt": "原卷第 三1 題",
+     "math": true
+    },
+    {
+     "no": "三2",
+     "text": "應用題",
+     "points": 8,
+     "paper": 2,
+     "ok": true,
+     "type": "manual",
+     "answer": "",
+     "img": "data/by-grade6b/6-5-q3-2.webp",
+     "imgAlt": "原卷第 三2 題",
+     "math": true
+    },
+    {
+     "no": "三3",
+     "text": "應用題",
+     "points": 8,
+     "paper": 2,
+     "ok": true,
+     "type": "manual",
+     "answer": "",
+     "img": "data/by-grade6b/6-5-q3-3.webp",
+     "imgAlt": "原卷第 三3 題",
+     "math": true
+    },
+    {
+     "no": "三4",
+     "text": "應用題",
+     "points": 8,
+     "paper": 2,
+     "ok": true,
+     "type": "manual",
+     "answer": "",
+     "img": "data/by-grade6b/6-5-q3-4.webp",
+     "imgAlt": "原卷第 三4 題",
+     "math": true
+    },
+    {
+     "no": "三5",
+     "text": "應用題",
+     "points": 8,
+     "paper": 2,
+     "ok": true,
+     "type": "manual",
+     "answer": "",
+     "img": "data/by-grade6b/6-5-q3-5.webp",
+     "imgAlt": "原卷第 三5 題",
+     "math": true
+    }
+   ]
+  },
+  {
+   "id": "EBY1-6-6-01",
+   "sid": "EBY1-6-6-01",
+   "title": "01 博幼四則運算基礎檢測卷 6-6 分數小數混合四則運算",
+   "topic": "分數小數混合四則運算",
+   "grade": 6,
+   "unit": "6-6",
+   "ver": 1,
+   "status": "published",
+   "sourcePdfName": "(01)6-6   分數小數混合四則運算.pdf",
+   "declTotal": "100",
+   "files": [
+    "EBY1-6-6-01-pdf"
+   ],
+   "items": [
+    {
+     "no": "一1",
+     "text": "計算題",
+     "points": 4,
+     "paper": 1,
+     "ok": true,
+     "type": "num",
+     "answer": "10/3",
+     "img": "data/by-grade6b/6-6-q1-1.webp",
+     "imgAlt": "原卷第 一1 題",
+     "math": "fraction"
+    },
+    {
+     "no": "一2",
+     "text": "計算題",
+     "points": 4,
+     "paper": 1,
+     "ok": true,
+     "type": "num",
+     "answer": "109/18",
+     "img": "data/by-grade6b/6-6-q1-2.webp",
+     "imgAlt": "原卷第 一2 題",
+     "math": "fraction"
+    },
+    {
+     "no": "一3",
+     "text": "計算題",
+     "points": 4,
+     "paper": 1,
+     "ok": true,
+     "type": "num",
+     "answer": "44",
+     "img": "data/by-grade6b/6-6-q1-3.webp",
+     "imgAlt": "原卷第 一3 題",
+     "math": "fraction"
+    },
+    {
+     "no": "一4",
+     "text": "計算題",
+     "points": 4,
+     "paper": 1,
+     "ok": true,
+     "type": "num",
+     "answer": "27/5",
+     "img": "data/by-grade6b/6-6-q1-4.webp",
+     "imgAlt": "原卷第 一4 題",
+     "math": "fraction"
+    },
+    {
+     "no": "一5",
+     "text": "計算題",
+     "points": 4,
+     "paper": 1,
+     "ok": true,
+     "type": "num",
+     "answer": "7/20",
+     "img": "data/by-grade6b/6-6-q1-5.webp",
+     "imgAlt": "原卷第 一5 題",
+     "math": "fraction"
+    },
+    {
+     "no": "一6",
+     "text": "計算題",
+     "points": 4,
+     "paper": 1,
+     "ok": true,
+     "type": "num",
+     "answer": "14.44",
+     "img": "data/by-grade6b/6-6-q1-6.webp",
+     "imgAlt": "原卷第 一6 題",
+     "math": "fraction"
+    },
+    {
+     "no": "一7",
+     "text": "計算題",
+     "points": 4,
+     "paper": 1,
+     "ok": true,
+     "type": "num",
+     "answer": "1.8975",
+     "img": "data/by-grade6b/6-6-q1-7.webp",
+     "imgAlt": "原卷第 一7 題",
+     "math": "fraction"
+    },
+    {
+     "no": "一8",
+     "text": "計算題",
+     "points": 4,
+     "paper": 1,
+     "ok": true,
+     "type": "num",
+     "answer": "0.65",
+     "img": "data/by-grade6b/6-6-q1-8.webp",
+     "imgAlt": "原卷第 一8 題",
+     "math": "fraction"
+    },
+    {
+     "no": "一9",
+     "text": "計算題",
+     "points": 4,
+     "paper": 1,
+     "ok": true,
+     "type": "num",
+     "answer": "8.2",
+     "img": "data/by-grade6b/6-6-q1-9.webp",
+     "imgAlt": "原卷第 一9 題",
+     "math": "fraction"
+    },
+    {
+     "no": "一10",
+     "text": "計算題",
+     "points": 4,
+     "paper": 1,
+     "ok": true,
+     "type": "num",
+     "answer": "3.8",
+     "img": "data/by-grade6b/6-6-q1-10.webp",
+     "imgAlt": "原卷第 一10 題",
+     "math": "fraction"
+    },
+    {
+     "no": "一11",
+     "text": "計算題",
+     "points": 4,
+     "paper": 1,
+     "ok": true,
+     "type": "num",
+     "answer": "10.8",
+     "img": "data/by-grade6b/6-6-q1-11.webp",
+     "imgAlt": "原卷第 一11 題",
+     "math": "fraction"
+    },
+    {
+     "no": "一12",
+     "text": "計算題",
+     "points": 4,
+     "paper": 1,
+     "ok": true,
+     "type": "num",
+     "answer": "1.5",
+     "img": "data/by-grade6b/6-6-q1-12.webp",
+     "imgAlt": "原卷第 一12 題",
+     "math": "fraction"
+    },
+    {
+     "no": "一13",
+     "text": "計算題",
+     "points": 4,
+     "paper": 2,
+     "ok": true,
+     "type": "num",
+     "answer": "7.63",
+     "img": "data/by-grade6b/6-6-q1-13.webp",
+     "imgAlt": "原卷第 一13 題",
+     "math": "fraction"
+    },
+    {
+     "no": "一14",
+     "text": "計算題",
+     "points": 4,
+     "paper": 2,
+     "ok": true,
+     "type": "num",
+     "answer": "10.8",
+     "img": "data/by-grade6b/6-6-q1-14.webp",
+     "imgAlt": "原卷第 一14 題",
+     "math": "fraction"
+    },
+    {
+     "no": "一15",
+     "text": "計算題",
+     "points": 4,
+     "paper": 2,
+     "ok": true,
+     "type": "num",
+     "answer": "117/350",
+     "img": "data/by-grade6b/6-6-q1-15.webp",
+     "imgAlt": "原卷第 一15 題",
+     "math": "fraction"
+    },
+    {
+     "no": "二1",
+     "text": "應用題",
+     "points": 8,
+     "paper": 2,
+     "ok": true,
+     "type": "num",
+     "answer": "24",
+     "img": "data/by-grade6b/6-6-q2-1.webp",
+     "imgAlt": "原卷第 二1 題",
+     "math": "fraction"
+    },
+    {
+     "no": "二2",
+     "text": "應用題",
+     "points": 8,
+     "paper": 2,
+     "ok": true,
+     "type": "num",
+     "answer": "1",
+     "img": "data/by-grade6b/6-6-q2-2.webp",
+     "imgAlt": "原卷第 二2 題",
+     "math": "fraction"
+    },
+    {
+     "no": "二3",
+     "text": "應用題",
+     "points": 8,
+     "paper": 2,
+     "ok": true,
+     "type": "num",
+     "answer": "121",
+     "img": "data/by-grade6b/6-6-q2-3.webp",
+     "imgAlt": "原卷第 二3 題",
+     "math": "fraction"
+    },
+    {
+     "no": "二4",
+     "text": "應用題",
+     "points": 8,
+     "paper": 2,
+     "ok": true,
+     "type": "num",
+     "answer": "56",
+     "img": "data/by-grade6b/6-6-q2-4.webp",
+     "imgAlt": "原卷第 二4 題",
+     "math": "fraction"
+    },
+    {
+     "no": "二5",
+     "text": "應用題",
+     "points": 8,
+     "paper": 2,
+     "ok": true,
+     "type": "num",
+     "answer": "20",
+     "img": "data/by-grade6b/6-6-q2-5.webp",
+     "imgAlt": "原卷第 二5 題",
+     "math": "fraction"
+    }
+   ]
+  }
+ ]
+}

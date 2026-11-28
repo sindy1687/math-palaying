@@ -1,0 +1,1318 @@
+{
+ "kind": "mf-formal-exam",
+ "v": 1,
+ "files": [
+  {
+   "id": "EBY1-1-1-01-pdf",
+   "name": "(01)1-1  20以內的數.pdf",
+   "type": "application/pdf",
+   "url": "by-grade1/1-1.pdf",
+   "previews": [
+    "by-grade1/1-1-1.webp",
+    "by-grade1/1-1-2.webp"
+   ]
+  },
+  {
+   "id": "EBY1-1-2-01-pdf",
+   "name": "(01)1-2  20以內的加減.pdf",
+   "type": "application/pdf",
+   "url": "by-grade1/1-2.pdf",
+   "previews": [
+    "by-grade1/1-2-1.webp",
+    "by-grade1/1-2-2.webp"
+   ]
+  },
+  {
+   "id": "EBY1-1-3-01-pdf",
+   "name": "(01)1-3  100以內的數.pdf",
+   "type": "application/pdf",
+   "url": "by-grade1/1-3.pdf",
+   "previews": [
+    "by-grade1/1-3-1.webp",
+    "by-grade1/1-3-2.webp"
+   ]
+  }
+ ],
+ "exams": [
+  {
+   "id": "EBY1-1-1-01",
+   "sid": "EBY1-1-1-01",
+   "title": "01 博幼四則運算基礎檢測卷 1-1 20以內的數",
+   "topic": "20以內的數",
+   "grade": 1,
+   "unit": "1-1",
+   "ver": 1,
+   "status": "published",
+   "sourcePdfName": "(01)1-1  20以內的數.pdf",
+   "declTotal": "100",
+   "files": [
+    "EBY1-1-1-01-pdf"
+   ],
+   "items": [
+    {
+     "no": "一1(1)",
+     "text": "寫出下面數字正確的讀法。\n「5」讀作（　）。",
+     "type": "text",
+     "answer": "五",
+     "points": 3,
+     "ok": true
+    },
+    {
+     "no": "一1(2)",
+     "text": "寫出下面數字正確的讀法。\n「6」讀作（　）。",
+     "type": "text",
+     "answer": "六",
+     "points": 3,
+     "ok": true
+    },
+    {
+     "no": "一1(3)",
+     "text": "寫出下面數字正確的讀法。\n「0」讀作（　）。",
+     "type": "text",
+     "answer": "零|〇",
+     "points": 3,
+     "ok": true
+    },
+    {
+     "no": "一2(1)",
+     "text": "寫出下面數字正確的記法。\n「十七」記作（　）。",
+     "type": "num",
+     "answer": "17",
+     "points": 3,
+     "ok": true
+    },
+    {
+     "no": "一2(2)",
+     "text": "寫出下面數字正確的記法。\n「八」記作（　）。",
+     "type": "num",
+     "answer": "8",
+     "points": 3,
+     "ok": true
+    },
+    {
+     "no": "一2(3)",
+     "text": "寫出下面數字正確的記法。\n「十」記作（　）。",
+     "type": "num",
+     "answer": "10",
+     "points": 3,
+     "ok": true
+    },
+    {
+     "no": "一3-1",
+     "text": "2 個 2 個一數，按照數字的順序寫出來。\n8 → 10 →（　）→（　）",
+     "type": "num",
+     "answer": "12",
+     "points": 3,
+     "ok": true,
+     "responseLabel": "第 1 格"
+    },
+    {
+     "no": "一3-2",
+     "text": "2 個 2 個一數，按照數字的順序寫出來。\n8 → 10 →（　）→（　）",
+     "type": "num",
+     "answer": "14",
+     "points": 3,
+     "ok": true,
+     "responseLabel": "第 2 格"
+    },
+    {
+     "no": "一4-1",
+     "text": "5 個 5 個一數，按照數字的順序寫出來。\n20 → 15 →（　）→（　）",
+     "type": "num",
+     "answer": "10",
+     "points": 3,
+     "ok": true,
+     "responseLabel": "第 1 格"
+    },
+    {
+     "no": "一4-2",
+     "text": "5 個 5 個一數，按照數字的順序寫出來。\n20 → 15 →（　）→（　）",
+     "type": "num",
+     "answer": "5",
+     "points": 3,
+     "ok": true,
+     "responseLabel": "第 2 格"
+    },
+    {
+     "no": "一5",
+     "text": "媽媽在排隊買玫瑰花，她的前面排了 3 個人，媽媽排在第（　）個。",
+     "type": "num",
+     "answer": "4",
+     "points": 3,
+     "ok": true
+    },
+    {
+     "no": "一6",
+     "text": "晶晶排隊買果汁，她排在第 7 個，晶晶的前面排了（　）個人。",
+     "type": "num",
+     "answer": "6",
+     "points": 3,
+     "ok": true
+    },
+    {
+     "no": "二1(1)",
+     "text": "找出最大的數字，並在（　）裡打ˇ。",
+     "type": "choice",
+     "answer": "7",
+     "points": 3,
+     "ok": true,
+     "options": [
+      {
+       "k": "7",
+       "t": "7"
+      },
+      {
+       "k": "6",
+       "t": "6"
+      },
+      {
+       "k": "2",
+       "t": "2"
+      }
+     ]
+    },
+    {
+     "no": "二1(2)",
+     "text": "找出最大的數字，並在（　）裡打ˇ。",
+     "type": "choice",
+     "answer": "19",
+     "points": 3,
+     "ok": true,
+     "options": [
+      {
+       "k": "15",
+       "t": "15"
+      },
+      {
+       "k": "13",
+       "t": "13"
+      },
+      {
+       "k": "19",
+       "t": "19"
+      }
+     ]
+    },
+    {
+     "no": "二2-1",
+     "text": "將下面數字從大排到小。\n5、0、9、13\n（　）→（　）→（　）→（　）",
+     "type": "num",
+     "answer": "13",
+     "points": 3,
+     "ok": true,
+     "responseLabel": "第 1 格"
+    },
+    {
+     "no": "二2-2",
+     "text": "將下面數字從大排到小。\n5、0、9、13\n（　）→（　）→（　）→（　）",
+     "type": "num",
+     "answer": "9",
+     "points": 3,
+     "ok": true,
+     "responseLabel": "第 2 格"
+    },
+    {
+     "no": "二2-3",
+     "text": "將下面數字從大排到小。\n5、0、9、13\n（　）→（　）→（　）→（　）",
+     "type": "num",
+     "answer": "5",
+     "points": 3,
+     "ok": true,
+     "responseLabel": "第 3 格"
+    },
+    {
+     "no": "二2-4",
+     "text": "將下面數字從大排到小。\n5、0、9、13\n（　）→（　）→（　）→（　）",
+     "type": "num",
+     "answer": "0",
+     "points": 3,
+     "ok": true,
+     "responseLabel": "第 4 格"
+    },
+    {
+     "no": "三1",
+     "text": "找找看，從 5 數到 12，下面缺少哪個數字？\n5、12、7、11、9、10、8",
+     "type": "num",
+     "answer": "6",
+     "points": 3,
+     "ok": true
+    },
+    {
+     "no": "三2",
+     "text": "找找看，從 13 數到 20，下面缺少哪個數字？\n14、16、20、18、17、19、13",
+     "type": "num",
+     "answer": "15",
+     "points": 3,
+     "ok": true
+    },
+    {
+     "no": "四1-1",
+     "text": "數一數，將數量一樣多的蘋果連起來。",
+     "type": "choice",
+     "answer": "右邊第 3 列",
+     "points": 4,
+     "ok": true,
+     "options": [
+      {
+       "k": "右邊第 1 列",
+       "t": "右邊第 1 列"
+      },
+      {
+       "k": "右邊第 2 列",
+       "t": "右邊第 2 列"
+      },
+      {
+       "k": "右邊第 3 列",
+       "t": "右邊第 3 列"
+      },
+      {
+       "k": "右邊第 4 列",
+       "t": "右邊第 4 列"
+      },
+      {
+       "k": "右邊第 5 列",
+       "t": "右邊第 5 列"
+      }
+     ],
+     "img": "data/by-grade1/apple-pairs.webp",
+     "imgAlt": "左右各五列的蘋果連線圖",
+     "responseLabel": "左邊從上數第 1 列，要連到右邊哪一列？"
+    },
+    {
+     "no": "四1-2",
+     "text": "數一數，將數量一樣多的蘋果連起來。",
+     "type": "choice",
+     "answer": "右邊第 1 列",
+     "points": 4,
+     "ok": true,
+     "options": [
+      {
+       "k": "右邊第 1 列",
+       "t": "右邊第 1 列"
+      },
+      {
+       "k": "右邊第 2 列",
+       "t": "右邊第 2 列"
+      },
+      {
+       "k": "右邊第 3 列",
+       "t": "右邊第 3 列"
+      },
+      {
+       "k": "右邊第 4 列",
+       "t": "右邊第 4 列"
+      },
+      {
+       "k": "右邊第 5 列",
+       "t": "右邊第 5 列"
+      }
+     ],
+     "img": "data/by-grade1/apple-pairs.webp",
+     "imgAlt": "左右各五列的蘋果連線圖",
+     "responseLabel": "左邊從上數第 2 列，要連到右邊哪一列？"
+    },
+    {
+     "no": "四1-3",
+     "text": "數一數，將數量一樣多的蘋果連起來。",
+     "type": "choice",
+     "answer": "右邊第 4 列",
+     "points": 4,
+     "ok": true,
+     "options": [
+      {
+       "k": "右邊第 1 列",
+       "t": "右邊第 1 列"
+      },
+      {
+       "k": "右邊第 2 列",
+       "t": "右邊第 2 列"
+      },
+      {
+       "k": "右邊第 3 列",
+       "t": "右邊第 3 列"
+      },
+      {
+       "k": "右邊第 4 列",
+       "t": "右邊第 4 列"
+      },
+      {
+       "k": "右邊第 5 列",
+       "t": "右邊第 5 列"
+      }
+     ],
+     "img": "data/by-grade1/apple-pairs.webp",
+     "imgAlt": "左右各五列的蘋果連線圖",
+     "responseLabel": "左邊從上數第 3 列，要連到右邊哪一列？"
+    },
+    {
+     "no": "四1-4",
+     "text": "數一數，將數量一樣多的蘋果連起來。",
+     "type": "choice",
+     "answer": "右邊第 5 列",
+     "points": 4,
+     "ok": true,
+     "options": [
+      {
+       "k": "右邊第 1 列",
+       "t": "右邊第 1 列"
+      },
+      {
+       "k": "右邊第 2 列",
+       "t": "右邊第 2 列"
+      },
+      {
+       "k": "右邊第 3 列",
+       "t": "右邊第 3 列"
+      },
+      {
+       "k": "右邊第 4 列",
+       "t": "右邊第 4 列"
+      },
+      {
+       "k": "右邊第 5 列",
+       "t": "右邊第 5 列"
+      }
+     ],
+     "img": "data/by-grade1/apple-pairs.webp",
+     "imgAlt": "左右各五列的蘋果連線圖",
+     "responseLabel": "左邊從上數第 4 列，要連到右邊哪一列？"
+    },
+    {
+     "no": "四1-5",
+     "text": "數一數，將數量一樣多的蘋果連起來。",
+     "type": "choice",
+     "answer": "右邊第 2 列",
+     "points": 4,
+     "ok": true,
+     "options": [
+      {
+       "k": "右邊第 1 列",
+       "t": "右邊第 1 列"
+      },
+      {
+       "k": "右邊第 2 列",
+       "t": "右邊第 2 列"
+      },
+      {
+       "k": "右邊第 3 列",
+       "t": "右邊第 3 列"
+      },
+      {
+       "k": "右邊第 4 列",
+       "t": "右邊第 4 列"
+      },
+      {
+       "k": "右邊第 5 列",
+       "t": "右邊第 5 列"
+      }
+     ],
+     "img": "data/by-grade1/apple-pairs.webp",
+     "imgAlt": "左右各五列的蘋果連線圖",
+     "responseLabel": "左邊從上數第 5 列，要連到右邊哪一列？"
+    },
+    {
+     "no": "四2-1",
+     "text": "數一數，將正確的蘋果數量連起來。",
+     "type": "choice",
+     "answer": "右邊第 2 列",
+     "points": 4,
+     "ok": true,
+     "options": [
+      {
+       "k": "右邊第 1 列",
+       "t": "右邊第 1 列"
+      },
+      {
+       "k": "右邊第 2 列",
+       "t": "右邊第 2 列"
+      },
+      {
+       "k": "右邊第 3 列",
+       "t": "右邊第 3 列"
+      },
+      {
+       "k": "右邊第 4 列",
+       "t": "右邊第 4 列"
+      },
+      {
+       "k": "右邊第 5 列",
+       "t": "右邊第 5 列"
+      }
+     ],
+     "img": "data/by-grade1/apple-numbers.webp",
+     "imgAlt": "左右各五列的蘋果連線圖",
+     "responseLabel": "左邊從上數第 1 列，要連到右邊哪一列？"
+    },
+    {
+     "no": "四2-2",
+     "text": "數一數，將正確的蘋果數量連起來。",
+     "type": "choice",
+     "answer": "右邊第 1 列",
+     "points": 4,
+     "ok": true,
+     "options": [
+      {
+       "k": "右邊第 1 列",
+       "t": "右邊第 1 列"
+      },
+      {
+       "k": "右邊第 2 列",
+       "t": "右邊第 2 列"
+      },
+      {
+       "k": "右邊第 3 列",
+       "t": "右邊第 3 列"
+      },
+      {
+       "k": "右邊第 4 列",
+       "t": "右邊第 4 列"
+      },
+      {
+       "k": "右邊第 5 列",
+       "t": "右邊第 5 列"
+      }
+     ],
+     "img": "data/by-grade1/apple-numbers.webp",
+     "imgAlt": "左右各五列的蘋果連線圖",
+     "responseLabel": "左邊從上數第 2 列，要連到右邊哪一列？"
+    },
+    {
+     "no": "四2-3",
+     "text": "數一數，將正確的蘋果數量連起來。",
+     "type": "choice",
+     "answer": "右邊第 3 列",
+     "points": 4,
+     "ok": true,
+     "options": [
+      {
+       "k": "右邊第 1 列",
+       "t": "右邊第 1 列"
+      },
+      {
+       "k": "右邊第 2 列",
+       "t": "右邊第 2 列"
+      },
+      {
+       "k": "右邊第 3 列",
+       "t": "右邊第 3 列"
+      },
+      {
+       "k": "右邊第 4 列",
+       "t": "右邊第 4 列"
+      },
+      {
+       "k": "右邊第 5 列",
+       "t": "右邊第 5 列"
+      }
+     ],
+     "img": "data/by-grade1/apple-numbers.webp",
+     "imgAlt": "左右各五列的蘋果連線圖",
+     "responseLabel": "左邊從上數第 3 列，要連到右邊哪一列？"
+    },
+    {
+     "no": "四2-4",
+     "text": "數一數，將正確的蘋果數量連起來。",
+     "type": "choice",
+     "answer": "右邊第 5 列",
+     "points": 4,
+     "ok": true,
+     "options": [
+      {
+       "k": "右邊第 1 列",
+       "t": "右邊第 1 列"
+      },
+      {
+       "k": "右邊第 2 列",
+       "t": "右邊第 2 列"
+      },
+      {
+       "k": "右邊第 3 列",
+       "t": "右邊第 3 列"
+      },
+      {
+       "k": "右邊第 4 列",
+       "t": "右邊第 4 列"
+      },
+      {
+       "k": "右邊第 5 列",
+       "t": "右邊第 5 列"
+      }
+     ],
+     "img": "data/by-grade1/apple-numbers.webp",
+     "imgAlt": "左右各五列的蘋果連線圖",
+     "responseLabel": "左邊從上數第 4 列，要連到右邊哪一列？"
+    },
+    {
+     "no": "四2-5",
+     "text": "數一數，將正確的蘋果數量連起來。",
+     "type": "choice",
+     "answer": "右邊第 4 列",
+     "points": 4,
+     "ok": true,
+     "options": [
+      {
+       "k": "右邊第 1 列",
+       "t": "右邊第 1 列"
+      },
+      {
+       "k": "右邊第 2 列",
+       "t": "右邊第 2 列"
+      },
+      {
+       "k": "右邊第 3 列",
+       "t": "右邊第 3 列"
+      },
+      {
+       "k": "右邊第 4 列",
+       "t": "右邊第 4 列"
+      },
+      {
+       "k": "右邊第 5 列",
+       "t": "右邊第 5 列"
+      }
+     ],
+     "img": "data/by-grade1/apple-numbers.webp",
+     "imgAlt": "左右各五列的蘋果連線圖",
+     "responseLabel": "左邊從上數第 5 列，要連到右邊哪一列？"
+    }
+   ]
+  },
+  {
+   "id": "EBY1-1-2-01",
+   "sid": "EBY1-1-2-01",
+   "title": "01 博幼四則運算基礎檢測卷 1-2 20以內的加減",
+   "topic": "20以內的加減",
+   "grade": 1,
+   "unit": "1-2",
+   "ver": 1,
+   "status": "published",
+   "sourcePdfName": "(01)1-2  20以內的加減.pdf",
+   "declTotal": "100",
+   "files": [
+    "EBY1-1-2-01-pdf"
+   ],
+   "items": [
+    {
+     "no": "一1(1)",
+     "text": "請根據圖的數量，回答問題。\n7 可以由 3 和（　）合起來。",
+     "type": "num",
+     "answer": "4",
+     "points": 3,
+     "ok": true,
+     "img": "data/by-grade1/shapes-1.webp",
+     "imgAlt": "空心和實心圖形排列"
+    },
+    {
+     "no": "一1(2)-1",
+     "text": "請根據圖的數量，回答問題。\n9 可以由（　）和（　）合起來。",
+     "type": "num",
+     "answer": "6",
+     "points": 3,
+     "ok": true,
+     "responseLabel": "第 1 格（空心圖形）",
+     "img": "data/by-grade1/shapes-2.webp",
+     "imgAlt": "空心和實心圖形排列"
+    },
+    {
+     "no": "一1(2)-2",
+     "text": "請根據圖的數量，回答問題。\n9 可以由（　）和（　）合起來。",
+     "type": "num",
+     "answer": "3",
+     "points": 3,
+     "ok": true,
+     "responseLabel": "第 2 格（實心圖形）",
+     "img": "data/by-grade1/shapes-2.webp",
+     "imgAlt": "空心和實心圖形排列"
+    },
+    {
+     "no": "一1(3)-1",
+     "text": "請根據圖的數量，回答問題。\n10 可以由（　）和（　）合起來。",
+     "type": "num",
+     "answer": "2",
+     "points": 3,
+     "ok": true,
+     "responseLabel": "第 1 格（空心圖形）",
+     "img": "data/by-grade1/shapes-3.webp",
+     "imgAlt": "空心和實心圖形排列"
+    },
+    {
+     "no": "一1(3)-2",
+     "text": "請根據圖的數量，回答問題。\n10 可以由（　）和（　）合起來。",
+     "type": "num",
+     "answer": "8",
+     "points": 3,
+     "ok": true,
+     "responseLabel": "第 2 格（實心圖形）",
+     "img": "data/by-grade1/shapes-3.webp",
+     "imgAlt": "空心和實心圖形排列"
+    },
+    {
+     "no": "一2(1)",
+     "text": "4 ＋（　）＝ 10",
+     "type": "num",
+     "answer": "6",
+     "points": 3,
+     "ok": true
+    },
+    {
+     "no": "一2(2)",
+     "text": "9 ＋（　）＝ 10",
+     "type": "num",
+     "answer": "1",
+     "points": 3,
+     "ok": true
+    },
+    {
+     "no": "一2(3)",
+     "text": "（　）＋ 8 ＝ 10",
+     "type": "num",
+     "answer": "2",
+     "points": 3,
+     "ok": true
+    },
+    {
+     "no": "一2(4)",
+     "text": "3 ＋（　）＝ 10",
+     "type": "num",
+     "answer": "7",
+     "points": 3,
+     "ok": true
+    },
+    {
+     "no": "一2(5)",
+     "text": "（　）＋ 5 ＝ 10",
+     "type": "num",
+     "answer": "5",
+     "points": 3,
+     "ok": true
+    },
+    {
+     "no": "二1",
+     "text": "1 ＋ 5 ＝（　）",
+     "type": "num",
+     "answer": "6",
+     "points": 3,
+     "ok": true
+    },
+    {
+     "no": "二2",
+     "text": "8 − 1 ＝（　）",
+     "type": "num",
+     "answer": "7",
+     "points": 3,
+     "ok": true
+    },
+    {
+     "no": "二3",
+     "text": "13 ＋ 0 ＝（　）",
+     "type": "num",
+     "answer": "13",
+     "points": 3,
+     "ok": true
+    },
+    {
+     "no": "二4",
+     "text": "7 ＋ 9 ＝（　）",
+     "type": "num",
+     "answer": "16",
+     "points": 3,
+     "ok": true
+    },
+    {
+     "no": "二5",
+     "text": "11 − 8 ＝（　）",
+     "type": "num",
+     "answer": "3",
+     "points": 3,
+     "ok": true
+    },
+    {
+     "no": "二6",
+     "text": "19 − 4 ＝（　）",
+     "type": "num",
+     "answer": "15",
+     "points": 3,
+     "ok": true
+    },
+    {
+     "no": "二7",
+     "text": "10 − 0 ＝（　）",
+     "type": "num",
+     "answer": "10",
+     "points": 3,
+     "ok": true
+    },
+    {
+     "no": "二8",
+     "text": "13 ＋ 4 ＝（　）",
+     "type": "num",
+     "answer": "17",
+     "points": 3,
+     "ok": true
+    },
+    {
+     "no": "二9",
+     "text": "7 ＋ 7 ＝（　）",
+     "type": "num",
+     "answer": "14",
+     "points": 3,
+     "ok": true
+    },
+    {
+     "no": "二10",
+     "text": "15 − 6 ＝（　）",
+     "type": "num",
+     "answer": "9",
+     "points": 3,
+     "ok": true
+    },
+    {
+     "no": "三1",
+     "text": "魚缸裡原本有 4 條魚，哥哥又放了 3 條魚進去，請問現在魚缸裡一共有幾條魚？",
+     "type": "num",
+     "answer": "7",
+     "points": 5,
+     "ok": true
+    },
+    {
+     "no": "三2",
+     "text": "阿兩有 15 條橡皮筋，而中村有 5 條橡皮筋，請問兩人相差幾條橡皮筋？",
+     "type": "num",
+     "answer": "10",
+     "points": 5,
+     "ok": true
+    },
+    {
+     "no": "三3",
+     "text": "石頭上有 12 隻蝸牛，如果石頭下的蝸牛比石頭上的多了 6 隻，請問石頭下有幾隻蝸牛？",
+     "type": "num",
+     "answer": "18",
+     "points": 5,
+     "ok": true
+    },
+    {
+     "no": "三4",
+     "text": "大明原本有 20 張卡片，被小明拿走了 11 張，請問大明還剩下幾張卡片？",
+     "type": "num",
+     "answer": "9",
+     "points": 5,
+     "ok": true
+    },
+    {
+     "no": "三5",
+     "text": "小熊有 13 顆栗子，如果大熊的栗子比小熊少了 9 顆，請問大熊有幾顆栗子？",
+     "type": "num",
+     "answer": "4",
+     "points": 5,
+     "ok": true
+    },
+    {
+     "no": "三6",
+     "text": "阿華有 7 張獎狀，而且阿華的獎狀比阿寶少了 8 張，請問阿寶有幾張獎狀？",
+     "type": "num",
+     "answer": "15",
+     "points": 5,
+     "ok": true
+    },
+    {
+     "no": "三7",
+     "text": "電線桿上原來有一些小鳥，飛走 13 隻以後，還剩下 5 隻，請問電線桿上原來有幾隻小鳥？",
+     "type": "num",
+     "answer": "18",
+     "points": 5,
+     "ok": true
+    },
+    {
+     "no": "三8",
+     "text": "小毛今天早上吃了 10 顆果凍，下午又吃了 9 顆，請問小毛今天一共吃了幾顆果凍？",
+     "type": "num",
+     "answer": "19",
+     "points": 5,
+     "ok": true
+    }
+   ]
+  },
+  {
+   "id": "EBY1-1-3-01",
+   "sid": "EBY1-1-3-01",
+   "title": "01 博幼四則運算基礎檢測卷 1-3 100以內的數",
+   "topic": "100以內的數",
+   "grade": 1,
+   "unit": "1-3",
+   "ver": 1,
+   "status": "published",
+   "sourcePdfName": "(01)1-3  100以內的數.pdf",
+   "declTotal": "100",
+   "files": [
+    "EBY1-1-3-01-pdf"
+   ],
+   "items": [
+    {
+     "no": "一1",
+     "text": "數數看，共有幾顆彈珠？\n共有（　）顆。",
+     "type": "num",
+     "answer": "26",
+     "points": 2,
+     "ok": true,
+     "img": "data/by-grade1/marbles.webp",
+     "imgAlt": "彈珠排列圖"
+    },
+    {
+     "no": "一2",
+     "text": "數數看，共有幾枝鉛筆？\n共有（　）枝。",
+     "type": "num",
+     "answer": "42",
+     "points": 2,
+     "ok": true,
+     "img": "data/by-grade1/pencils.webp",
+     "imgAlt": "鉛筆排列圖"
+    },
+    {
+     "no": "一3-1",
+     "text": "數數看，共有幾顆蘋果？將數量寫在定位板上，並回答問題。\n蘋果的數量可由（　）個 10 和（　）個 1 合起來的。",
+     "type": "num",
+     "answer": "3",
+     "points": 2,
+     "ok": true,
+     "img": "data/by-grade1/apples.webp",
+     "imgAlt": "蘋果排列圖",
+     "responseLabel": "定位板的十位"
+    },
+    {
+     "no": "一3-2",
+     "text": "數數看，共有幾顆蘋果？將數量寫在定位板上，並回答問題。\n蘋果的數量可由（　）個 10 和（　）個 1 合起來的。",
+     "type": "num",
+     "answer": "6",
+     "points": 2,
+     "ok": true,
+     "img": "data/by-grade1/apples.webp",
+     "imgAlt": "蘋果排列圖",
+     "responseLabel": "定位板的個位"
+    },
+    {
+     "no": "一3-3",
+     "text": "數數看，共有幾顆蘋果？將數量寫在定位板上，並回答問題。\n蘋果的數量可由（　）個 10 和（　）個 1 合起來的。",
+     "type": "num",
+     "answer": "3",
+     "points": 2,
+     "ok": true,
+     "img": "data/by-grade1/apples.webp",
+     "imgAlt": "蘋果排列圖",
+     "responseLabel": "幾個 10"
+    },
+    {
+     "no": "一3-4",
+     "text": "數數看，共有幾顆蘋果？將數量寫在定位板上，並回答問題。\n蘋果的數量可由（　）個 10 和（　）個 1 合起來的。",
+     "type": "num",
+     "answer": "6",
+     "points": 2,
+     "ok": true,
+     "img": "data/by-grade1/apples.webp",
+     "imgAlt": "蘋果排列圖",
+     "responseLabel": "幾個 1"
+    },
+    {
+     "no": "一4-1",
+     "text": "52 的個位數是（　），十位數是（　）。",
+     "type": "num",
+     "answer": "2",
+     "points": 2,
+     "ok": true,
+     "responseLabel": "個位數"
+    },
+    {
+     "no": "一4-2",
+     "text": "52 的個位數是（　），十位數是（　）。",
+     "type": "num",
+     "answer": "5",
+     "points": 2,
+     "ok": true,
+     "responseLabel": "十位數"
+    },
+    {
+     "no": "一5",
+     "text": "十位數為 8，且個位數為 6 的數是（　）。",
+     "type": "num",
+     "answer": "86",
+     "points": 2,
+     "ok": true
+    },
+    {
+     "no": "一6-1",
+     "text": "64 可以分成（　）個 10 和（　）個 1。",
+     "type": "num",
+     "answer": "6",
+     "points": 2,
+     "ok": true,
+     "responseLabel": "幾個 10"
+    },
+    {
+     "no": "一6-2",
+     "text": "64 可以分成（　）個 10 和（　）個 1。",
+     "type": "num",
+     "answer": "4",
+     "points": 2,
+     "ok": true,
+     "responseLabel": "幾個 1"
+    },
+    {
+     "no": "一7",
+     "text": "8 個 10、1 個 5 和 7 個 1 合起來的數是（　）。",
+     "type": "num",
+     "answer": "92",
+     "points": 2,
+     "ok": true
+    },
+    {
+     "no": "一8(1)",
+     "text": "寫出數字正確的記法。\n「五十四」記作（　）。",
+     "type": "num",
+     "answer": "54",
+     "points": 2,
+     "ok": true
+    },
+    {
+     "no": "一8(2)",
+     "text": "寫出數字正確的記法。\n「七十八」記作（　）。",
+     "type": "num",
+     "answer": "78",
+     "points": 2,
+     "ok": true
+    },
+    {
+     "no": "一9(1)",
+     "text": "寫出數字正確的讀法。\n「61」讀作（　）。",
+     "type": "text",
+     "answer": "六十一",
+     "points": 2,
+     "ok": true
+    },
+    {
+     "no": "一9(2)",
+     "text": "寫出數字正確的讀法。\n「93」讀作（　）。",
+     "type": "text",
+     "answer": "九十三",
+     "points": 2,
+     "ok": true
+    },
+    {
+     "no": "一10(1)-1",
+     "text": "按照數字的順序填填看。\n95 → 93 →（　）→ 89 →（　）→ 85",
+     "type": "num",
+     "answer": "91",
+     "points": 2,
+     "ok": true,
+     "responseLabel": "第 1 格"
+    },
+    {
+     "no": "一10(1)-2",
+     "text": "按照數字的順序填填看。\n95 → 93 →（　）→ 89 →（　）→ 85",
+     "type": "num",
+     "answer": "87",
+     "points": 2,
+     "ok": true,
+     "responseLabel": "第 2 格"
+    },
+    {
+     "no": "一10(2)-1",
+     "text": "按照數字的順序填填看。\n74 → 76 →（　）→ 80 →（　）→ 84",
+     "type": "num",
+     "answer": "78",
+     "points": 2,
+     "ok": true,
+     "responseLabel": "第 1 格"
+    },
+    {
+     "no": "一10(2)-2",
+     "text": "按照數字的順序填填看。\n74 → 76 →（　）→ 80 →（　）→ 84",
+     "type": "num",
+     "answer": "82",
+     "points": 2,
+     "ok": true,
+     "responseLabel": "第 2 格"
+    },
+    {
+     "no": "一10(3)-1",
+     "text": "按照數字的順序填填看。\n55 → 60 →（　）→（　）→ 75",
+     "type": "num",
+     "answer": "65",
+     "points": 2,
+     "ok": true,
+     "responseLabel": "第 1 格"
+    },
+    {
+     "no": "一10(3)-2",
+     "text": "按照數字的順序填填看。\n55 → 60 →（　）→（　）→ 75",
+     "type": "num",
+     "answer": "70",
+     "points": 2,
+     "ok": true,
+     "responseLabel": "第 2 格"
+    },
+    {
+     "no": "一11(1)-1",
+     "text": "比一比，最大的數字在（　）裡打ˇ，最小的數字打×。",
+     "type": "choice",
+     "answer": "29",
+     "points": 2,
+     "ok": true,
+     "options": [
+      {
+       "k": "25",
+       "t": "25"
+      },
+      {
+       "k": "29",
+       "t": "29"
+      },
+      {
+       "k": "27",
+       "t": "27"
+      }
+     ],
+     "responseLabel": "最大的數字"
+    },
+    {
+     "no": "一11(1)-2",
+     "text": "比一比，最大的數字在（　）裡打ˇ，最小的數字打×。",
+     "type": "choice",
+     "answer": "25",
+     "points": 2,
+     "ok": true,
+     "options": [
+      {
+       "k": "25",
+       "t": "25"
+      },
+      {
+       "k": "29",
+       "t": "29"
+      },
+      {
+       "k": "27",
+       "t": "27"
+      }
+     ],
+     "responseLabel": "最小的數字"
+    },
+    {
+     "no": "一11(2)-1",
+     "text": "比一比，最大的數字在（　）裡打ˇ，最小的數字打×。",
+     "type": "choice",
+     "answer": "61",
+     "points": 2,
+     "ok": true,
+     "options": [
+      {
+       "k": "57",
+       "t": "57"
+      },
+      {
+       "k": "61",
+       "t": "61"
+      },
+      {
+       "k": "49",
+       "t": "49"
+      }
+     ],
+     "responseLabel": "最大的數字"
+    },
+    {
+     "no": "一11(2)-2",
+     "text": "比一比，最大的數字在（　）裡打ˇ，最小的數字打×。",
+     "type": "choice",
+     "answer": "49",
+     "points": 2,
+     "ok": true,
+     "options": [
+      {
+       "k": "57",
+       "t": "57"
+      },
+      {
+       "k": "61",
+       "t": "61"
+      },
+      {
+       "k": "49",
+       "t": "49"
+      }
+     ],
+     "responseLabel": "最小的數字"
+    },
+    {
+     "no": "一11(3)-1",
+     "text": "比一比，最大的數字在（　）裡打ˇ，最小的數字打×。",
+     "type": "choice",
+     "answer": "94",
+     "points": 2,
+     "ok": true,
+     "options": [
+      {
+       "k": "94",
+       "t": "94"
+      },
+      {
+       "k": "71",
+       "t": "71"
+      },
+      {
+       "k": "88",
+       "t": "88"
+      }
+     ],
+     "responseLabel": "最大的數字"
+    },
+    {
+     "no": "一11(3)-2",
+     "text": "比一比，最大的數字在（　）裡打ˇ，最小的數字打×。",
+     "type": "choice",
+     "answer": "71",
+     "points": 2,
+     "ok": true,
+     "options": [
+      {
+       "k": "94",
+       "t": "94"
+      },
+      {
+       "k": "71",
+       "t": "71"
+      },
+      {
+       "k": "88",
+       "t": "88"
+      }
+     ],
+     "responseLabel": "最小的數字"
+    },
+    {
+     "no": "一11(4)-1",
+     "text": "比一比，最大的數字在（　）裡打ˇ，最小的數字打×。",
+     "type": "choice",
+     "answer": "62",
+     "points": 2,
+     "ok": true,
+     "options": [
+      {
+       "k": "62",
+       "t": "62"
+      },
+      {
+       "k": "38",
+       "t": "38"
+      },
+      {
+       "k": "56",
+       "t": "56"
+      }
+     ],
+     "responseLabel": "最大的數字"
+    },
+    {
+     "no": "一11(4)-2",
+     "text": "比一比，最大的數字在（　）裡打ˇ，最小的數字打×。",
+     "type": "choice",
+     "answer": "38",
+     "points": 2,
+     "ok": true,
+     "options": [
+      {
+       "k": "62",
+       "t": "62"
+      },
+      {
+       "k": "38",
+       "t": "38"
+      },
+      {
+       "k": "56",
+       "t": "56"
+      }
+     ],
+     "responseLabel": "最小的數字"
+    },
+    {
+     "no": "二1",
+     "text": "數一數，圈出 43 個積木。",
+     "type": "manual",
+     "answer": "",
+     "points": 5,
+     "ok": true,
+     "draw": "data/by-grade1/blocks-1.webp"
+    },
+    {
+     "no": "二2",
+     "text": "數一數，圈出 60 個積木。",
+     "type": "manual",
+     "answer": "",
+     "points": 5,
+     "ok": true,
+     "draw": "data/by-grade1/blocks-2.webp"
+    },
+    {
+     "no": "二3",
+     "text": "數一數，圈出 92 個積木。",
+     "type": "manual",
+     "answer": "",
+     "points": 5,
+     "ok": true,
+     "draw": "data/by-grade1/blocks-3.webp"
+    },
+    {
+     "no": "二4",
+     "text": "數一數，共有幾個積木？\n共有（　）個。",
+     "type": "num",
+     "answer": "73",
+     "points": 5,
+     "ok": true,
+     "img": "data/by-grade1/blocks-4.webp",
+     "imgAlt": "積木排列圖"
+    },
+    {
+     "no": "二5",
+     "text": "數一數，共有幾個積木？\n共有（　）個。",
+     "type": "num",
+     "answer": "81",
+     "points": 5,
+     "ok": true,
+     "img": "data/by-grade1/blocks-5.webp",
+     "imgAlt": "積木排列圖"
+    },
+    {
+     "no": "二6",
+     "text": "數一數，共有幾個積木？\n共有（　）個。",
+     "type": "num",
+     "answer": "69",
+     "points": 5,
+     "ok": true,
+     "img": "data/by-grade1/blocks-6.webp",
+     "imgAlt": "積木排列圖"
+    },
+    {
+     "no": "二7",
+     "text": "用 ○ 畫出剪刀的數量。",
+     "type": "manual",
+     "answer": "",
+     "points": 5,
+     "ok": true,
+     "draw": true,
+     "img": "data/by-grade1/scissors.webp",
+     "imgAlt": "剪刀 52 把"
+    },
+    {
+     "no": "二8",
+     "text": "用 ○ 畫出膠水的數量。",
+     "type": "manual",
+     "answer": "",
+     "points": 5,
+     "ok": true,
+     "draw": true,
+     "img": "data/by-grade1/glue.webp",
+     "imgAlt": "膠水 19 瓶"
+    }
+   ]
+  }
+ ]
+}

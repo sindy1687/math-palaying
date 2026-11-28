@@ -1528,6 +1528,11 @@ body.tbfullon #tbdock{z-index:201}
 .rdout{text-align:center;font-weight:800;color:#6b4a33}.rdin summary{cursor:pointer;font-weight:800;color:#8a6a4a;text-align:center;font-size:13px}
 .ebal{display:flex;align-items:center;justify-content:center;gap:10px;font-size:20px;font-weight:900;color:#5a4636;flex-wrap:wrap}.ebside{min-width:90px;padding:6px 10px;border-radius:12px;background:#fff;border:2px solid #e3c9a8;text-align:center}
 .s2pair{display:flex;align-items:center;justify-content:center;gap:10px;font-size:26px;font-weight:900;margin:6px 0}.tbcard.fr{font-size:26px}
+.s2ed{font:inherit;color:inherit;cursor:pointer}
+button.tbcard.s2ed{padding:8px 12px}
+.s2ed.on{background:#ffe3ef;outline:2px dashed #f6a9c4;border-radius:8px}
+button.tbcard.s2ed.on{border-color:#f6a9c4;outline:none;background:#fff0f6}
+.fr .s2ed{background:none;border:none;padding:0 2px}
 .sdtab{display:inline-flex;flex-direction:column;margin:6px auto;font-size:20px;font-weight:900;color:#5a4636}.sdrow{display:flex;align-items:center}.sdd{width:46px;text-align:right;padding:4px 8px;border-right:3px solid #5a4636;color:#e06a8a;min-height:30px}.sdn{min-width:52px;text-align:center;padding:4px 6px;border-bottom:3px solid #5a4636}.sdrow:last-child .sdn{border-bottom:0}
 .sdrow.now button{font:inherit;font-weight:900;background:#fff;border:2px dashed #c9b0e8;border-radius:8px;cursor:pointer}.sdrow.now button.on{border-style:solid;border-color:#f08ab0;background:#fff0f6}.sdrow.now .sdd{border-right:3px solid #5a4636}
 .fdtk.op{border:0;background:none;font:inherit;color:#c07a9a;cursor:pointer;border-radius:8px;padding:2px 6px}.fdtk.op.pk{background:#ffe08a}.fdtk.op.hint{box-shadow:0 0 0 2px #f0b840;animation:tbpulse 1.6s infinite}
@@ -3371,6 +3376,12 @@ svg .grade-node:hover { transform:scale(1.08); }
   display:grid; place-items:center; position:relative; width:100%; height:100%; min-height:32px;
 }
 .farm-plot-art > svg { display:block; width:92%; height:100%; max-height:55px; }
+.farm-plot-art > img { display:block; max-width:96%; max-height:100%; object-fit:contain; }
+.farm-stage-picture > img { height:100%; max-width:100%; object-fit:contain; }
+.si .cimg { width:90px; height:94px; object-fit:contain; }
+.sqty { display:flex; align-items:center; gap:4px; margin:3px 0; }
+.sqn { width:52px; text-align:center; font:inherit; font-weight:800; color:#6b4a33; background:#fffaf0; border:2px solid #e3cfa8; border-radius:10px; padding:4px 2px; }
+.sqn::-webkit-outer-spin-button,.sqn::-webkit-inner-spin-button { -webkit-appearance:none; margin:0; }
 .farm-plot-label {
   display:block; max-width:100%; padding:2px 4px;
   border-radius:5px; background:#fff3d9; color:#574230; font-size:clamp(10px, 1.05vw, 13px);
@@ -3394,10 +3405,10 @@ svg .grade-node:hover { transform:scale(1.08); }
 .farm-water-fx i:nth-of-type(2) { left:48%; animation-delay:.15s; }
 .farm-water-fx i:nth-of-type(3) { left:53%; animation-delay:.27s; }
 .farm-phase-planted .pseed { animation:farm-seed .4s ease-out both; }
-.farm-phase-sprout .farm-plot-art > svg,.farm-phase-half .farm-plot-art > svg {
+.farm-phase-sprout .farm-plot-art > :is(svg,img),.farm-phase-half .farm-plot-art > :is(svg,img) {
   transform-origin:center 82%; animation:farm-grow .7s ease-out both;
 }
-.farm-phase-ripe .farm-plot-art > svg { animation:farm-grow .8s ease-out both; }
+.farm-phase-ripe .farm-plot-art > :is(svg,img) { animation:farm-grow .8s ease-out both; }
 .farm-pick-fx { display:grid; place-items:center; }
 .farm-phase-picked .farm-pick-fx { animation:farm-pick 1s ease-out both; }
 @keyframes farm-seed { from { opacity:0; translate:0 -9px; } to { opacity:1; translate:0 0; } }
@@ -3426,9 +3437,9 @@ svg .grade-node:hover { transform:scale(1.08); }
   .farm-stage-picture .farm-pick-fx svg { width:27px; height:27px; }
 }
 @media(prefers-reduced-motion:reduce) {
-  .farm-refresh .plot :is(.farm-can-art,.farm-water-fx i,.pseed,.farm-pick-fx,.farm-plot-art > svg) { animation:none; }
+  .farm-refresh .plot :is(.farm-can-art,.farm-water-fx i,.pseed,.farm-pick-fx,.farm-plot-art > svg,.farm-plot-art > img) { animation:none; }
 }
-html.am-off .farm-refresh .plot :is(.farm-can-art,.farm-water-fx i,.pseed,.farm-pick-fx,.farm-plot-art > svg) { animation:none; }
+html.am-off .farm-refresh .plot :is(.farm-can-art,.farm-water-fx i,.pseed,.farm-pick-fx,.farm-plot-art > svg,.farm-plot-art > img) { animation:none; }
 
 :is(#tbx,#mxroot,#tbdock,.wtool) :is([role="button"],button,input,textarea):focus-visible {
   outline:2px solid #28638c;
@@ -3533,16 +3544,25 @@ html.am-off .vil-twk,html.rm .vil-twk{display:none}
 html.am-off body[data-scr="home"] .village-task,html.rm body[data-scr="home"] .village-task{animation:none!important}
 
 /* ---- 開場載入動畫 ---- */
-#bootLoader{position:fixed;inset:0;z-index:100000;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:6px;padding-top:11vh;background:radial-gradient(circle at 50% 32%,#fff6da 0%,#e9f2cc 42%,#c3dd9d 72%,#a4cc83 100%);transition:opacity .55s ease;cursor:pointer}
+#bootLoader{position:fixed;inset:0;z-index:100000;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:6px;padding-top:11vh;padding-bottom:6vh;background:#cfe0a0;transition:opacity .55s ease;cursor:pointer}
 #bootLoader.bl-out{opacity:0;pointer-events:none}
-.bl-title{font-family:'Fredoka','Huninn',sans-serif;font-size:clamp(30px,6vw,48px);font-weight:700;color:#3c5a3a;text-shadow:0 3px 0 #fff,0 5px 8px #3c5a3a33;animation:bl-title 1.6s ease-in-out infinite}
+.bl-logo{width:min(330px,74vw);aspect-ratio:768/341;overflow:hidden;transform-origin:50% 65%;filter:drop-shadow(0 5px 9px #1e3d1c4d);animation:bl-logo-pop .8s cubic-bezier(.3,1.5,.5,1) backwards,bl-title 1.8s ease-in-out .9s infinite}
+.bl-logof{display:block;height:100%;width:auto;animation:bl-logof 1.9s steps(1,end) infinite}
+@keyframes bl-logof{0%{transform:translateX(0)}16.6%{transform:translateX(-16.6667%)}33.2%{transform:translateX(-33.3333%)}49.8%{transform:translateX(-50%)}66.4%{transform:translateX(-66.6667%)}83%,100%{transform:translateX(-83.3333%)}}
+@keyframes bl-logo-pop{0%{transform:scale(.25) rotate(-10deg);opacity:0}60%{transform:scale(1.06) rotate(2deg);opacity:1}100%{transform:scale(1) rotate(0)}}
 @keyframes bl-title{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-6px) rotate(1deg)}}
-.bl-svg{width:100%;height:auto;overflow:visible}
 #bootLoader{overflow:hidden}
-.bl-scene{position:relative;width:min(560px,92vw)}
-.bl-woods{opacity:.24}
+.bl-seasons{position:absolute;inset:0;z-index:-1;animation:bl-fadein .9s ease}
+@keyframes bl-fadein{from{opacity:0}}
+.bl-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0}
+.bl-b1{animation:bl-sea1 4.5s linear infinite}
+.bl-b2{animation:bl-sea2 4.5s linear infinite}
+.bl-b3{animation:bl-sea3 4.5s linear infinite}
+@keyframes bl-sea1{0%,30%{opacity:1}36%,92%{opacity:0}98%,100%{opacity:1}}
+@keyframes bl-sea2{0%,30%{opacity:0}36%,63%{opacity:1}69%,100%{opacity:0}}
+@keyframes bl-sea3{0%,63%{opacity:0}69%,92%{opacity:1}98%,100%{opacity:0}}
 .bl-ani{position:absolute;transform:translateX(-75vw)}
-.bl-lead{left:50%;bottom:13%;height:47%;animation:bl-arrive 1.75s cubic-bezier(.2,.85,.3,1) .1s forwards}
+.bl-lead{left:50%;bottom:27%;height:22vh;animation:bl-arrive 1.75s cubic-bezier(.2,.85,.3,1) .1s forwards}
 @keyframes bl-arrive{to{transform:translateX(0)}}
 .bl-strip{position:absolute;left:0;bottom:0;height:100%;transform:translateX(-50%);overflow:hidden}
 .bl-strip img{position:absolute;left:0;top:0;height:100%;width:auto;will-change:transform;animation:bl-stripf .44s steps(1,end) infinite;animation-delay:var(--off,0s)}
@@ -3554,14 +3574,14 @@ html.am-off body[data-scr="home"] .village-task,html.rm body[data-scr="home"] .v
 .bl-drift.d1{top:15%;animation:bl-driftx 8.5s linear 1.2s infinite}
 .bl-drift.d2{top:34%;animation:bl-driftx 11.5s linear 4.6s infinite}
 @keyframes bl-driftx{0%{transform:translate(-8vw,0) rotate(-25deg);opacity:0}7%{opacity:.9}50%{transform:translate(50vw,3vh) rotate(14deg)}93%{opacity:.9}100%{transform:translate(108vw,-3vh) rotate(38deg);opacity:0}}
-.bl-tuft{fill:none;stroke:#5ea23a;stroke-width:3;stroke-linecap:round;transform-box:fill-box;transform-origin:center bottom;animation:vil-sway 2.4s ease-in-out infinite}
 .bl-bar{position:relative;width:min(300px,64vw);height:14px;margin-top:10px;border-radius:99px;background:#fffbe8;border:2.5px solid #8a6440;box-shadow:0 2px 0 #8a644033,inset 0 1px 3px #8a644022}
 .bl-bar i{display:block;height:100%;width:100%;border-radius:99px;background:linear-gradient(90deg,#b3e07f,#7cc24f);transform:scaleX(0);transform-origin:left center;will-change:transform;animation:bl-bar 3.9s ease-out .15s forwards}
 .bl-leaf{position:absolute;left:0;top:50%;width:19px;height:19px;transform:translate(-8px,-56%);will-change:transform;animation:bl-leaf 3.9s ease-out .15s forwards}
 .bl-leaf svg{display:block;width:100%;height:100%}
 @keyframes bl-bar{to{transform:scaleX(1)}}
 @keyframes bl-leaf{to{transform:translate(calc(min(300px,64vw) - 11px),-56%)}}
-.bl-text{font-weight:800;color:#6b4a2a;font-size:16px}
+.bl-bar{margin-top:auto}
+.bl-text{font-weight:800;color:#5a3d1e;font-size:16px;text-shadow:0 1px 0 #fff8,0 0 8px #fffc}
 .bl-text.bl-done{color:#3c7a3a;font-size:19px;animation:bl-pop .4s ease}
 @keyframes bl-pop{0%{transform:scale(.6)}60%{transform:scale(1.15)}100%{transform:scale(1)}}
 .bl-text span{animation:bl-dot 1.2s infinite}.bl-text span:nth-of-type(2){animation-delay:.2s}.bl-text span:nth-of-type(3){animation-delay:.4s}
@@ -3572,14 +3592,15 @@ html.am-off body[data-scr="home"] .village-task,html.rm body[data-scr="home"] .v
 #bootLoader.bl-still .bl-bar i{animation:none;transform:scaleX(.76)}
 #bootLoader.bl-still .bl-leaf{animation:none;transform:translate(calc(min(300px,64vw) * .76 - 10px),-56%)}
 #bootLoader.bl-still .bl-drift{display:none}
-#bootLoader.bl-still .bl-title,#bootLoader.bl-still .bl-tuft,#bootLoader.bl-still .bl-text span{animation:none}
+#bootLoader.bl-still .bl-bg{animation:none;opacity:0}
+#bootLoader.bl-still .bl-b1{opacity:1}
+#bootLoader.bl-still .bl-logo,#bootLoader.bl-still .bl-logof,#bootLoader.bl-still .bl-text span{animation:none}
 #bootLoader.bl-still .bl-text span{opacity:1}
 @media (max-width:620px) and (orientation:portrait){
   #bootLoader{padding-top:9vh;gap:4px}
-  .bl-title{font-size:clamp(24px,8.5vw,34px)}
-  .bl-scene{width:97vw}
-  .bl-lead{height:42%}
-  .bl-bar{width:70vw;margin-top:6px}
+  .bl-logo{width:min(260px,80vw)}
+  .bl-lead{height:17vh;bottom:33%}
+  .bl-bar{width:70vw}
 }
 
 /* ---- 森林釣魚池（森林繪本風：暖木色、奶油色、葉綠色） ---- */

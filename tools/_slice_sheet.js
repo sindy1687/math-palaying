@@ -2,14 +2,14 @@
    與 _slice_village.js 相同的去背／連通元件／歸格流程。 */
 const { spawn } = require('child_process');
 const fs = require('fs'), path = require('path'), { pathToFileURL } = require('url');
-const CH = 'C:/Program Files/Google/Chrome/Application/chrome.exe', PORT = 9344;
+const CH = 'C:/Program Files/Google/Chrome/Application/chrome.exe', PORT = 9344 + (Date.now() % 500 | 0);
 const ROOT = path.resolve(__dirname, '..');
 const [ , , SRCP, COLS_, ROWS_, NAMES_J, MODE = 'black'] = process.argv, COLS = +COLS_, ROWS = +ROWS_, WHITE = MODE === 'white';
 const SRC = pathToFileURL(path.resolve(SRCP)).href;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const NAMES = JSON.parse(NAMES_J);
 (async () => {
-  const p = spawn(CH, ['--headless=new', '--disable-gpu', '--allow-file-access-from-files', `--remote-debugging-port=${PORT}`, SRC], { stdio: 'ignore' });
+  const p = spawn(CH, ['--headless=new', '--disable-gpu', '--allow-file-access-from-files', `--user-data-dir=${require('os').tmpdir()}/slice-chrome-${Date.now()}`, `--remote-debugging-port=${PORT}`, SRC], { stdio: 'ignore' });
   let tabs; for (let i = 0; i < 40; i++) { try { tabs = await (await fetch(`http://127.0.0.1:${PORT}/json`)).json(); if (tabs.length) break; } catch (e) { } await sleep(250); }
   const ws = new WebSocket(tabs.find(t => t.type === 'page').webSocketDebuggerUrl); await new Promise(r => ws.onopen = r);
   let id = 0; const pend = {}; ws.onmessage = m => { const d = JSON.parse(m.data); if (d.id && pend[d.id]) { pend[d.id](d); delete pend[d.id]; } };
@@ -17,6 +17,7 @@ const NAMES = JSON.parse(NAMES_J);
   const ev = async expr => { const r = await send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true }); if (r.result.exceptionDetails) throw new Error(JSON.stringify((r.result.exceptionDetails.exception || {}).description || r.result.exceptionDetails.text)); return r.result.result.value; };
   await send('Page.enable'); await sleep(800);
   const out = await ev(`(async function(){
+    for (let i = 0; i < 40 && !document.images[0]; i++) await new Promise(r => setTimeout(r, 250));
     const img = document.images[0]; await img.decode();
     const W = img.naturalWidth, H = img.naturalHeight, TW = W / ${COLS}, TH = H / ${ROWS};
     const c0 = document.createElement('canvas'); c0.width = W; c0.height = H;

@@ -405,20 +405,36 @@ const TOOLS = {
       if (a === 'zone') { if (!S.pick) { S.msg = '先點下面的一個數字'; return 'nosave'; } const p = S.pick, fa = S.a % p === 0, fb = S.b % p === 0, ok = fa && fb ? 'M' : fa ? 'A' : fb ? 'B' : 'O';
         if (v !== ok) { S.bad++; S.msg = `${p} ${fa ? '能' : '不能'}整除 ${S.a}，${fb ? '能' : '不能'}整除 ${S.b}，再想想要放哪裡`; return 'nosave'; } S.put[p] = v; S.pick = 0; return; } return false; } },
   /* 16. 雙兔數線 */
-  rabbits: { n: '雙兔數線', ic: '🐇', tip: '粉紅小兔每次跳第一個數那麼遠，藍色小兔每次跳第二個數那麼遠。兩隻都踩過的點就是公倍數（★）。',
-    init(q) { const ns = tbInts(q).filter(v => v >= 2 && v <= 20); const a = ns[0] || 4, b = ns[1] || 6; return { a, b, ja: 0, jb: 0 }; },
-    html(S) { const hi = Math.max(S.a * S.ja, S.b * S.jb, S.a * S.b, 24), U = Math.max(6, Math.min(22, 560 / hi)), W = hi * U + 40, X = v => 20 + v * U;
-      const PA = Array.from({ length: S.ja }, (_, i) => (i + 1) * S.a), PB = Array.from({ length: S.jb }, (_, i) => (i + 1) * S.b);
-      let g = `<svg viewBox="0 0 ${W} 130" width="${W}" height="130"><line x1="${X(0)}" y1="70" x2="${X(hi)}" y2="70" stroke="#8a7a6a" stroke-width="2"/>`;
-      for (let v = 0; v <= hi; v++) { const big = v % 5 === 0; g += `<line x1="${X(v)}" y1="${big ? 62 : 66}" x2="${X(v)}" y2="${big ? 78 : 74}" stroke="#8a7a6a"/>${big || PA.includes(v) || PB.includes(v) ? `<text x="${X(v)}" y="94" font-size="11" text-anchor="middle" fill="#6a5a4a">${v}</text>` : ''}`; }
-      PA.forEach((v, i) => { const x0 = X(v - S.a), x1 = X(v); g += `<path d="M${x0} 68 Q${(x0 + x1) / 2} 28 ${x1} 68" fill="none" stroke="#f08ab0" stroke-width="2.5"/>`; });
-      PB.forEach((v, i) => { const x0 = X(v - S.b), x1 = X(v); g += `<path d="M${x0} 72 Q${(x0 + x1) / 2} 118 ${x1} 72" fill="none" stroke="#6ab0e0" stroke-width="2.5"/>`; });
-      PA.filter(v => PB.includes(v)).forEach(v => { g += `<text x="${X(v)}" y="22" font-size="20" text-anchor="middle">⭐</text>`; });
-      g += `<text x="${X(S.a * S.ja)}" y="58" font-size="16" text-anchor="middle">🐰</text><text x="${X(S.b * S.jb)}" y="90" font-size="16" text-anchor="middle" dy="22">🐇</text></svg>`;
-      return `<div class="tbrow">${tbStep('a', S.a, '粉紅每次跳')}${tbStep('b', S.b, '藍色每次跳')}</div><div class="tbscroll">${g}</div><div class="tbrow">${tbBtn('ja', 1, '🐰 粉紅跳一下')}${tbBtn('jb', 1, '🐇 藍色跳一下')}</div>`; },
-    read(S) { const pa = S.a * S.ja, pb = S.b * S.jb, PA = Array.from({ length: S.ja }, (_, i) => (i + 1) * S.a), com = PA.filter(v => v % S.b === 0 && v <= pb);
-      if (!S.ja && !S.jb) return '讓兩隻小兔輪流跳，看看牠們會不會踩到同一個點'; return `粉紅在 <b>${pa}</b>，藍色在 <b>${pb}</b>${com.length ? `　⭐ 一起踩過：<b>${com.join('、')}</b>` : pa === pb ? '' : `　跳得比較近的那隻再跳一下`}`; },
-    act(S, a, v) { if (a === 'a' || a === 'b') { S[a] = tbClamp(S[a] + v, 2, 20); S.ja = S.jb = 0; return; } if (a === 'ja' || a === 'jb') { if (S[a] * S[a === 'ja' ? 'a' : 'b'] >= 240) return false; S[a]++; return; } return false; } },
+  rabbits: { n: '雙兔數線', ic: '🐇', tip: '粉紅小兔每次跳第一個數那麼遠，藍色小兔每次跳第二個數那麼遠。兩隻都踩過的點就是公倍數（⭐）。數字大時數線會折成好幾行跑道，可以用「跳 5 下」或「落後的追一下」加快速度。',
+    _cap(S) { return Math.min(S.a * S.b, 999); },
+    _row(S) { return [24, 30, 40, 50, 60, 80, 100, 125, 150].find(r => r >= Math.max(S.a, S.b) && Math.ceil(TOOLS.rabbits._cap(S) / r) <= 7) || 150; },
+    init(q) { const t = ((q && q.text) || '').replace(/<[^>]+>/g, ' ').replace(/\d+(?:\s*×\s*\d+)+/g, m => m.split('×').reduce((x, y) => x * (+y.trim() || 1), 1)),
+        pm = t.match(/(\d+)\D{0,4}?[、或和]\D{0,4}?(\d+)/), ns = pm ? [+pm[1], +pm[2]] : (q ? tbInts(q) : []).filter(v => v >= 2 && v <= 99);
+      const a = ns[0] >= 2 && ns[0] <= 99 ? ns[0] : 4, b = ns.find((v, i) => i > 0 && v !== a && v >= 2 && v <= 99) || (a === 6 ? 8 : 6); return { a, b, ja: 0, jb: 0 }; },
+    html(S) { const pa = S.a * S.ja, pb = S.b * S.jb, hi = Math.max(pa, pb, 24), R = TOOLS.rabbits._row(S), rows = Math.max(1, Math.ceil(hi / R)), W = 680, RH = 96, U = (W - 70) / R, X = (v, r) => 40 + (v - r * R) * U, Y = r => 40 + r * RH,
+        PA = Array.from({ length: S.ja }, (_, i) => (i + 1) * S.a), PB = Array.from({ length: S.jb }, (_, i) => (i + 1) * S.b), com = PA.filter(v => PB.includes(v)), rr = v => Math.min(rows - 1, Math.floor(v / R));
+      let g = `<svg viewBox="0 0 ${W} ${Y(rows - 1) + 66}" width="${W}" height="${Y(rows - 1) + 66}">`;
+      for (let r = 0; r < rows; r++) { const v0 = r * R, v1 = Math.min((r + 1) * R, hi), y = Y(r), st = R <= 30 ? 1 : 5;
+        g += `<line x1="${X(v0, r)}" y1="${y}" x2="${X(v1, r)}" y2="${y}" stroke="#8a7a6a" stroke-width="2"/>`;
+        for (let v = v0; v <= v1; v += st) { const big = v === v0 || v === v1 || v % (R <= 30 ? 5 : 10) === 0; g += `<line x1="${X(v, r)}" y1="${y - (big ? 8 : 4)}" x2="${X(v, r)}" y2="${y + (big ? 8 : 4)}" stroke="#8a7a6a"/>` + (big ? `<text x="${X(v, r)}" y="${y + 24}" font-size="11" text-anchor="middle" fill="#6a5a4a">${v}</text>` : ''); } }
+      const arc = (v0, v1, col, d) => { let o = ''; for (let r = rr(v0); r <= rr(v1); r++) { const s0 = Math.max(v0, r * R), s1 = Math.min(v1, (r + 1) * R); if (s1 <= s0 && v1 !== v0) continue; const x0 = X(s0, r), x1 = X(s1, r), y = Y(r) + d * 4, h = Math.min(36, 8 + (x1 - x0) * 0.3); o += `<path d="M${x0} ${y} Q${(x0 + x1) / 2} ${y + d * h} ${x1} ${y}" fill="none" stroke="${col}" stroke-width="2.5"${s0 !== v0 || s1 !== v1 ? ' stroke-dasharray="5 3"' : ''}/>`; } return o; };
+      PA.forEach(v => g += arc(v - S.a, v, '#f08ab0', -1)); PB.forEach(v => g += arc(v - S.b, v, '#6ab0e0', 1));
+      PA.forEach(v => g += `<circle cx="${X(v, rr(v))}" cy="${Y(rr(v)) - 8}" r="3.2" fill="#f08ab0"/>`);
+      PB.forEach(v => g += `<circle cx="${X(v, rr(v))}" cy="${Y(rr(v)) + 8}" r="3.2" fill="#6ab0e0"/>`);
+      com.forEach(v => g += `<text x="${X(v, rr(v))}" y="${Y(rr(v)) - 30}" font-size="19" text-anchor="middle">⭐</text>`);
+      g += `<text x="${X(pa, rr(pa))}" y="${Y(rr(pa)) - 12}" font-size="16" text-anchor="middle">🐰</text><text x="${X(pb, rr(pb))}" y="${Y(rr(pb)) + 32}" font-size="16" text-anchor="middle">🐇</text></svg>`;
+      const lst = (lab, P) => `<div class="tbrow sm"><b>${lab}</b> ${P.length ? P.map(v => com.includes(v) ? `⭐<b>${v}</b>` : v).join('、') : '（還沒跳）'}</div>`;
+      return `<div class="tbrow">${tbStep('a', S.a, '粉紅每次跳')}${tbStep('b', S.b, '藍色每次跳')}</div><div class="tbscroll">${g}</div>${lst('🐰 粉紅踩過：', PA)}${lst('🐇 藍色踩過：', PB)}<div class="tbrow">${tbBtn('ja', 1, '🐰 粉紅跳一下')}${tbBtn('jb', 1, '🐇 藍色跳一下')}${tbBtn('chase', 0, '🐢 落後的追一下', 'sm')}</div><div class="tbrow">${tbBtn('ja', 5, '粉紅跳 5 下', 'sm')}${tbBtn('jb', 5, '藍色跳 5 下', 'sm')}</div>`; },
+    read(S) { const pa = S.a * S.ja, pb = S.b * S.jb, cap = TOOLS.rabbits._cap(S), PA = Array.from({ length: S.ja }, (_, i) => (i + 1) * S.a), com = PA.filter(v => v % S.b === 0 && v <= pb);
+      if (!S.ja && !S.jb) return `讓兩隻小兔輪流跳，看看牠們會不會踩到同一個點${S.a * S.b > 300 ? '（數字比較大，可以用「跳 5 下」或「追一下」）' : ''}`;
+      let r = `粉紅跳 ${S.ja} 次在 <b>${pa}</b>，藍色跳 ${S.jb} 次在 <b>${pb}</b>${com.length ? `　⭐ 一起踩過：<b>${com.join('、')}</b>` : pa === pb ? '' : `　落後的那隻再追一下`}`;
+      if (Math.max(pa, pb) >= cap && !com.length) r += '　數線到盡頭了！這兩個數的公倍數太大，換「倍數棋盤」或「短除法台」更快'; else if (S.a * S.b > 400 && !com.length) r += '　（數字偏大時，「倍數棋盤」「短除法台」也很好用）';
+      return r; },
+    act(S, a, v) { const cap = TOOLS.rabbits._cap(S);
+      if (a === 'a' || a === 'b') { const nv = tbClamp(S[a] + v, 2, 99); if (nv === S[a]) return false; S[a] = nv; S.ja = S.jb = 0; return; }
+      if (a === 'ja' || a === 'jb') { const step = S[a === 'ja' ? 'a' : 'b']; let m = 0; while (m < (v === 5 ? 5 : 1) && (S[a] + 1) * step <= cap) { S[a]++; m++; } return m ? undefined : false; }
+      if (a === 'chase') { const pa = S.a * S.ja, pb = S.b * S.jb; if (pa === pb) return false; const k = pa < pb ? 'ja' : 'jb', step = S[k === 'ja' ? 'a' : 'b'], tgt = Math.max(pa, pb), old = S[k]; while (S[k] * step < tgt && (S[k] + 1) * step <= cap) S[k]++; return S[k] !== old ? undefined : false; }
+      return false; } },
   /* 17. 小數位值板 */
   dec: { n: '小數位值板', ic: '🔟', tip: '小數除以小數時，被除數和除數同時 ×10（小數點一起往右移一位），商不會變。一直移到除數變成整數，再用直式算。',
     init(q) { const t = (q.text || '').replace(/<[^>]+>/g, ' '), m = t.match(/(\d+(?:\.\d+)?)\s*[÷/]\s*(\d+(?:\.\d+)?)/), ns = tbNums(q).filter(v => !Number.isInteger(v)); return { a: m ? m[1] : String(ns[0] || '1.2'), b: m ? m[2] : String(ns[1] || tbNums(q).find(v => String(v) !== String(ns[0] || '1.2')) || '0.4'), sh: 0 }; },
@@ -1402,14 +1418,16 @@ Object.assign(TOOLS, {
         if (!S.L.a.n && S.R.a.n) [S.L, S.R] = [S.R, S.L]; S.L = f(S.L); S.R = f(S.R); S.hist.push(`兩邊${{ '+': '＋', '-': '－', '×': '×', '÷': '÷' }[v]}${S.en.k}`); S.en.k = ''; return; } return false; },
     check(S) { if (S.mode === 'try') return S.guess ? '看天平：平衡了才是答案' : '先猜一個數放上天平'; const L = S.L; return Q.eq(L.a, Q.mk(1)) && !L.b.n && !S.R.a.n ? '✔ 天平一邊只剩 x，另一邊就是 x 的值，代回去檢查看看！' : '還沒讓一邊只剩 x，繼續兩邊同時運算'; } },
   /* 同乘同除器（約分、擴分、最簡單整數比） */
-  scale2: { n: '同乘同除器', ic: '➗', tip: '兩個數（比的前項後項，或分數的分子分母）要「同時」乘或除以同一個數，比值才不會變。自己輸入要乘或除的數；不能兩個都整除時會提醒你換一個。',
+  scale2: { n: '同乘同除器', ic: '➗', tip: '兩個數（比的前項後項，或分數的分子分母）要「同時」乘或除以同一個數，比值才不會變。自己輸入要乘或除的數；不能兩個都整除時會提醒你換一個。點數字卡可以用鍵盤直接輸入新的前項後項（分子分母）。',
     init(q) { const t = (q.text || '').replace(/<[^>]+>/g, ' '), m = t.match(/(\d+(?:\.\d+)?)\s*[：:]\s*(\d+(?:\.\d+)?)/), F = tbFracs(q)[0]; if (m && !/class="frac"/.test(q.text || '')) return { mode: 'ratio', a: Q.of(m[1]), b: Q.of(m[2]), en: { k: '' }, ent: 'k', hist: [] };
       return { mode: 'frac', a: Q.mk(F ? F.n : 6, 1), b: Q.mk(F ? F.d : 8, 1), en: { k: '' }, ent: 'k', hist: [] }; },
     html(S) { const isI = x => x.d === 1, a = S.a, b = S.b; let bars = ''; if (S.mode === 'frac' && isI(a) && isI(b) && b.n <= 60) { const W = 260; bars = `<svg viewBox="0 0 ${W + 4} 34" width="${W + 4}" height="34"><rect x="2" y="2" width="${W}" height="30" fill="#fff" stroke="#c0567a"/><rect x="2" y="2" width="${W * Math.min(1, a.n / b.n)}" height="30" fill="#f9c6da"/>${Array.from({ length: b.n - 1 }, (_, i) => `<line x1="${2 + (i + 1) * W / b.n}" y1="2" x2="${2 + (i + 1) * W / b.n}" y2="32" stroke="#c0567a" stroke-width="${b.n > 30 ? .5 : 1}"/>`).join('')}</svg>`; }
-      return `<div class="tbrow">${tbBtn('mode', 'ratio', '比 a：b', S.mode === 'ratio' ? 'on sm' : 'sm')}${tbBtn('mode', 'frac', '分數', S.mode === 'frac' ? 'on sm' : 'sm')}</div><div class="s2pair">${S.mode === 'ratio' ? `<span class="tbcard">${Q.str(a, 1)}</span><b>：</b><span class="tbcard">${Q.str(b, 1)}</span>` : `<span class="tbcard fr">${frc(Q.str(a, 1), Q.str(b, 1))}</span>`}</div>${bars}
+      const ed = k => S.ent === k ? (S.en[k] || '？') : Q.str(S[k], 1), card = k => `<button class="tbcard s2ed ${S.ent === k ? 'on' : ''}" data-ta="ent" data-tv="${k}">${ed(k)}</button>`;
+      const pair = S.mode === 'ratio' ? `${card('a')}<b>：</b>${card('b')}` : `<span class="tbcard fr"><span class="frac"><b><button class="s2ed ${S.ent === 'a' ? 'on' : ''}" data-ta="ent" data-tv="a">${ed('a')}</button></b><i><button class="s2ed ${S.ent === 'b' ? 'on' : ''}" data-ta="ent" data-tv="b">${ed('b')}</button></i></span></span>`;
+      return `<div class="tbrow">${tbBtn('mode', 'ratio', '比 a：b', S.mode === 'ratio' ? 'on sm' : 'sm')}${tbBtn('mode', 'frac', '分數', S.mode === 'frac' ? 'on sm' : 'sm')}</div><div class="s2pair">${pair}</div>${bars}
         ${tbIn(S, [['k', '同時乘／除以']])}<div class="tbrow">${tbBtn('op', '÷', '兩個都 ÷')}${tbBtn('op', '×', '兩個都 ×')}</div>${S.hist.length ? `<div class="tbrow tbchips">${S.hist.map(x => `<span class="tbchip">${x}</span>`).join('')}</div>` : ''}<div class="tbrow">${tbStep('a', Q.str(a, 1).replace(/<[^>]+>/g, ''), S.mode === 'ratio' ? '前項' : '分子')}${tbStep('b', Q.str(b, 1).replace(/<[^>]+>/g, ''), S.mode === 'ratio' ? '後項' : '分母')}</div>`; },
     read(S) { if (S.msg) return '⚠️ ' + S.msg; const a = S.a, b = S.b; if (a.d !== 1 || b.d !== 1) return '有小數的時候，可以兩個都 ×10、×100 先變成整數'; return Q.g(a.n, b.n) === 1 ? `✔ ${a.n} 和 ${b.n} 只有公因數 1，已經是${S.mode === 'ratio' ? '最簡單整數比' : '最簡分數'}了` : `${a.n} 和 ${b.n} 還有共同的因數，可以再同除`; },
-    act(S, a, v) { S.msg = ''; const k = tbKey(S, a, v); if (k) return k; if (a === 'mode') { if (S.mode === v) return false; S.mode = v; return; }
+    act(S, a, v) { S.msg = ''; if (a === 'ent') { S.ent = v; if (v === 'a' || v === 'b') S.en[v] = ''; return 'nosave'; } const k = tbKey(S, a, v); if (k) { if (a === 'key' && (S.ent === 'a' || S.ent === 'b')) { S.en[S.ent] = (S.en[S.ent] || '').replace(/^(-?\d{4})\d/, '$1'); const t = S.en[S.ent], nv = t && Q.of(t), num = nv && nv.d ? nv.n / nv.d : NaN; if (Number.isFinite(num) && num > 0 && num <= 9999) { S[S.ent] = nv; S.hist = []; } } return k; } if (a === 'mode') { if (S.mode === v) return false; S.mode = v; return; }
       if (a === 'a' || a === 'b') { if (S[a].d !== 1) return false; const nv = tbClamp(S[a].n + v, 1, 999); if (nv === S[a].n) return false; S[a] = Q.mk(nv); S.hist = []; return; }
       if (a === 'op') { const n = qIn(S, 'k'); if (!n || n.n <= 0 || n.d !== 1) { S.msg = '請輸入一個大於 0 的整數'; return 'nosave'; } if (v === '÷') { if (n.n === 1) { S.msg = '除以 1 不會變喔'; return 'nosave'; } if (S.a.d !== 1 || S.b.d !== 1 || S.a.n % n.n || S.b.n % n.n) { S.msg = `${Q.str(S.a, 1).replace(/<[^>]+>/g, '')} 和 ${Q.str(S.b, 1).replace(/<[^>]+>/g, '')} 不能同時被 ${n.n} 整除，換一個數`; return 'nosave'; } S.a = Q.div(S.a, n); S.b = Q.div(S.b, n); } else { S.a = Q.mul(S.a, n); S.b = Q.mul(S.b, n); } S.hist.push(`${v}${n.n}`); S.en.k = ''; return; } return false; },
     check(S) { return S.a.d === 1 && S.b.d === 1 && Q.g(S.a.n, S.b.n) === 1 ? `✔ 已經互質了！你用了 ${S.hist.length} 步：${S.hist.join('、') || '（沒有操作）'}` : '兩個數還有公因數，再同除一次'; } },
@@ -3688,15 +3706,15 @@ function ringParse(q) {
 }
 const gxRingTitle = P => P.mode === 'gap' ? '🪴 兔兔花盆花園' : P.mode === 'cnt' ? '🐻 小熊環湖步道' : P.mode === 'len' ? '🐿️ 松鼠環形森林' : '🐱 貓咪圓桌派對';
 TOOLS.ring = { n: '環形間隔花園', ic: '🪴', tip: '圍成一圈時，最後一個和第一個之間也有一個間隔：物件數 ＝ 間隔數。',
-  init(q) { const P = ringParse(q) || { mode: 'gap', C: 40, n: 5, d: 8, U: '公尺', ob: gxObj('花盆'), v: 8 }, S = { P, qt: mxPlain(q), mode: 'normal', t0: Date.now(), msg: '', want: {}, done: {}, lit: {}, pos: 0, placed: P.mode === 'cnt' ? 1 : P.n, flags: 0 };
+  init(q) { const P = ringParse(q) || { mode: 'gap', C: 40, n: 5, d: 8, U: '公尺', ob: gxObj('花盆'), v: 8 }, S = { P, qt: mxPlain(q), mode: 'normal', t0: Date.now(), msg: '', want: {}, done: {}, lit: {}, pos: 0, placed: P.mode === 'cnt' ? 1 : P.n, flags: 0, flagged: {} };
     S.phase = P.mode === 'every' ? 'flag' : P.mode === 'cnt' ? 'place' : 'light';
-    S.want.k = P.n; S.wrongMsg = { k: '圍成一圈：最後一個和第一個之間還有一個間隔喔！', p: '起點已經有一個，繞回來時不用再放。' }; S.want.p = P.n; return S; },
+    S.want.k = P.n; S.want.p = P.n; S.want.f = P.v; S.wrongMsg = { k: '圍成一圈：最後一個和第一個之間還有一個間隔喔！', p: '起點已經有一個，繞回來時不用再放。', f: `數一數圓上的旗子，或算一算 ${P.n} ÷ ${P.k}` }; return S; },
   html(S) { const P = S.P, cx = 170, cy = 150, r = 112, n = P.n, ang = i => -Math.PI / 2 + 2 * Math.PI * i / n, pt = i => [cx + r * Math.cos(ang(i)), cy + r * Math.sin(ang(i))];
-    S.tip = S.phase === 'light' ? '沿著圓走一圈，把每個間隔點亮，別忘了最後一個回到第一個的間隔。' : S.phase === 'ask' ? '間隔數和物件數一樣嗎？' : S.phase === 'place' ? `每隔 ${P.d} ${P.U} 放一個，走一圈 ${P.C} ${P.U} 回到起點。` : S.phase === 'askp' ? '回到起點時，那裡已經有一個了。' : S.phase === 'flag' ? `從第 1 位開始，每隔 ${P.k} 人給一支旗子。` : '';
+    S.tip = S.phase === 'light' ? '沿著圓走一圈，把每個間隔點亮，別忘了最後一個回到第一個的間隔。' : S.phase === 'ask' ? '間隔數和物件數一樣嗎？' : S.phase === 'place' ? `每隔 ${P.d} ${P.U} 放一個，走一圈 ${P.C} ${P.U} 回到起點。` : S.phase === 'askp' ? '回到起點時，那裡已經有一個了。' : S.phase === 'flag' ? `點圓上的人發旗子：從第 1 位開始，每隔 ${P.k} 人給一支。${S.mode === 'guide' ? '圓外的小數字是第幾位，數一數就知道誰拿旗。' : ''}` : S.phase === 'askf' ? `旗子發完了！數一數${S.mode === 'guide' ? `，或算一算 ${P.n} ÷ ${P.k}` : ''}，總共幾支？` : '';
     let svg = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#eaf6dc" stroke="#cfe3b8" stroke-width="18"/>`;
     const show = S.phase === 'place' || S.phase === 'askp' ? S.placed : n;
     for (let i = 0; i < n; i++) { const a0 = ang(i), a1 = ang(i + 1), on = S.lit[i] || (S.phase === 'place' && i < S.placed - 1) || S.phase === 'done'; if (P.mode !== 'every') svg += `<path data-ta="gxring" data-tv="${i}" d="M${cx + r * Math.cos(a0)} ${cy + r * Math.sin(a0)} A${r} ${r} 0 0 1 ${cx + r * Math.cos(a1)} ${cy + r * Math.sin(a1)}" fill="none" stroke="${on ? '#ffc94d' : 'transparent'}" stroke-width="16" stroke-linecap="round" style="cursor:pointer;pointer-events:stroke"/><path data-ta="gxring" data-tv="${i}" d="M${cx + r * Math.cos(a0)} ${cy + r * Math.sin(a0)} A${r} ${r} 0 0 1 ${cx + r * Math.cos(a1)} ${cy + r * Math.sin(a1)}" fill="none" stroke="rgba(0,0,0,0.001)" stroke-width="26" style="cursor:pointer;pointer-events:stroke"/>`; }
-    for (let i = 0; i < show; i++) { const [x, y] = pt(i), flag = P.mode === 'every' && i % P.k === 0 && i / P.k < S.flags; svg += `<text x="${x}" y="${y + 9}" font-size="${n > 30 ? 16 : 24}" text-anchor="middle">${P.ob.em}</text>${flag ? `<text x="${x + 10}" y="${y - 8}" font-size="15" text-anchor="middle">🚩</text>` : ''}${n <= 24 ? `<text x="${cx + (r + 26) * Math.cos(ang(i))}" y="${cy + (r + 26) * Math.sin(ang(i)) + 4}" font-size="11" text-anchor="middle" fill="#8a6a4a">${i + 1}</text>` : ''}`; }
+    for (let i = 0; i < show; i++) { const [x, y] = pt(i), flag = P.mode === 'every' && S.flagged && S.flagged[i], tap = P.mode === 'every' && S.phase === 'flag'; svg += `${tap ? `<g data-ta="gxflag" data-tv="${i}" style="cursor:pointer"><circle cx="${x}" cy="${y}" r="${n > 30 ? 10 : 14}" fill="transparent"/></g>` : ''}<text x="${x}" y="${y + 9}" font-size="${n > 30 ? 16 : 24}" text-anchor="middle" ${tap ? 'pointer-events="none"' : ''}>${P.ob.em}</text>${flag ? `<text x="${x + 10}" y="${y - 8}" font-size="15" text-anchor="middle" ${tap ? 'pointer-events="none"' : ''}>🚩</text>` : ''}${n <= 24 || (P.mode === 'every' && S.mode !== 'chal') ? `<text x="${cx + (r + 26) * Math.cos(ang(i))}" y="${cy + (r + 26) * Math.sin(ang(i)) + 4}" font-size="11" text-anchor="middle" fill="#8a6a4a">${i + 1}</text>` : ''}`; }
     const [ax, ay] = pt(S.pos % n); svg += gxAv(cx + (r - 34) * Math.cos(ang(S.pos % n)), cy + (r - 34) * Math.sin(ang(S.pos % n)) + 18, 0.32, 'gxhop');
     svg += `<text x="${cx}" y="${cy - 6}" font-size="13" text-anchor="middle" fill="#6b8a4a">圓周</text><text x="${cx}" y="${cy + 14}" font-size="18" font-weight="700" text-anchor="middle" fill="#4f7a3a">${P.mode === 'len' && S.phase !== 'done' ? '？' : P.mode === 'every' ? `${P.n} 人` : `${P.C} ${P.U}`}</text>`; void ax; void ay;
     const k = Object.keys(S.lit).length;
@@ -3706,17 +3724,18 @@ TOOLS.ring = { n: '環形間隔花園', ic: '🪴', tip: '圍成一圈時，最�
     if (S.phase === 'ask') ctl = `<div class="gxq">${n} ${P.ob.c}${P.ob.n}圍成一圈，有幾個間隔？</div>` + gxChips(S, 'k', n, [n - 1, n + 1], ' 個');
     if (S.phase === 'place') ctl = `<div class="tbrow">${tbBtn('gxrplace', 1, `${P.ob.em} 每隔 ${P.d} ${P.U} 放一個`)}${gxFast(S) && n > 6 ? tbBtn('gxrplace', 99, '⏩ 放完一圈', 'sm') : ''}</div><small>已走 ${gxR((S.placed - 1) * P.d)} ／ ${P.C} ${P.U}</small>`;
     if (S.phase === 'askp') ctl = `<div class="gxq">走回起點了！一圈總共要放幾${P.ob.c}？</div>` + gxChips(S, 'p', n, [n + 1, n - 1], ` ${P.ob.c}`);
-    if (S.phase === 'flag') ctl = S.flags < P.v ? `<div class="tbrow">${tbBtn('gxflag', 1, '🚩 發下一支旗子')}${gxFast(S) ? tbBtn('gxflag', 99, '⏩ 繞一圈發完', 'sm') : ''}</div>` : '';
+    if (S.phase === 'flag') ctl = `<div class="gxq">👆 點圓上要發旗的人：每隔 ${P.k} 人一支（已發 ${S.flags} 支）</div>`;
+    if (S.phase === 'askf') ctl = `<div class="gxq">${P.n} 人圍成一圈，每隔 ${P.k} 人一支旗，一共發幾支？</div>` + gxChips(S, 'f', P.v, [P.v + 1, P.v - 1, P.v + 2], ' 支');
     if (S.phase === 'done') ctl = `<div class="ckwin">${P.mode === 'gap' ? `${n} ${P.ob.c}圍一圈 ＝ ${n} 個間隔，${P.C} ÷ ${n} ＝ <b>${P.d}</b> ${P.U}` : P.mode === 'cnt' ? `${P.C} ÷ ${P.d} ＝ ${n} 個間隔 ＝ <b>${n}</b> ${P.ob.c}（圍成一圈，物件數 ＝ 間隔數）` : P.mode === 'len' ? `${n} ${P.ob.c}圍一圈 ＝ ${n} 個間隔，${n} × ${P.d} ＝ <b>${P.C}</b> ${P.U}` : `${P.n} ÷ ${P.k} ＝ <b>${P.v}</b> 支`}</div><div class="gxcmp"><span>📏 直線（兩端都有）：5 個 → 4 個間隔</span><span>⭕ 圍成一圈：5 個 → 5 個間隔</span></div>`;
     return `<div class="gxhead"><b>${gxRingTitle(P)}</b>${gxModeBar(S)}</div><div class="gxinfo">${info}</div>${gxTip(S)}<svg class="gxsvg gxring" viewBox="0 0 340 300" width="100%">${svg}</svg>${S.msg ? `<div class="ckmsg">${S.msg}</div>` : ''}${ctl}`; },
-  read(S) { const P = S.P; if (S.phase !== 'done') return P.mode === 'every' ? `發了 ${S.flags} 支旗` : `標記了 ${Object.keys(S.lit).length} 個間隔`; return P.mode === 'gap' ? `每個間隔 <b>${P.d}</b> ${P.U}` : P.mode === 'cnt' ? `共 <b>${P.n}</b> ${P.ob.c}` : P.mode === 'len' ? `圓周長 <b>${P.C}</b> ${P.U}` : `共 <b>${P.v}</b> 支`; },
+  read(S) { const P = S.P; if (S.phase !== 'done') return P.mode === 'every' ? (S.phase === 'askf' ? '旗子發完了，總共幾支？' : `已發 ${S.flags} 支旗`) : `標記了 ${Object.keys(S.lit).length} 個間隔`; return P.mode === 'gap' ? `每個間隔 <b>${P.d}</b> ${P.U}` : P.mode === 'cnt' ? `共 <b>${P.n}</b> ${P.ob.c}` : P.mode === 'len' ? `圓周長 <b>${P.C}</b> ${P.U}` : `共 <b>${P.v}</b> 支`; },
   act(S, a, v) { const P = S.P; S.msg = '';
     if (a === 'gxmode') { S.mode = v; S.t0 = Date.now(); return; }
     if (a === 'gxpick') { const r = gxPickAct(S, v); if (r !== true) return r === 'bad' ? undefined : false; S.phase = 'done'; gxReward(S, gxRingTitle(P)); return; }
     if (a === 'gxring' || a === 'gxrstep') { if (S.phase !== 'light') return false; if (a === 'gxring') { if (S.lit[v]) delete S.lit[v]; else S.lit[v] = 1; S.pos = +v + 1; } else { const k = v === 99 ? P.n : 1; for (let j = 0; j < k; j++) { const i = Object.keys(S.lit).length; if (i >= P.n) break; S.lit[i] = 1; S.pos = i + 1; } }
       if (Object.keys(S.lit).length >= P.n) { S.phase = 'ask'; S.msg = '⭕ 繞完一圈了！'; } else if (Object.keys(S.lit).length === P.n - 1 && !S.lit[P.n - 1]) S.msg = '還差一個：最後一個回到第一個的間隔！'; return; }
     if (a === 'gxrplace') { if (S.phase !== 'place') return false; const k = v === 99 ? P.n : 1; for (let j = 0; j < k && S.placed < P.n; j++) { S.placed++; S.pos = S.placed - 1; } if (S.placed >= P.n) { S.phase = 'askp'; S.pos = 0; S.msg = '🏁 再走一段就回到起點，起點已經有一個了！'; } return; }
-    if (a === 'gxflag') { if (S.flags >= P.v) return false; S.flags = v === 99 ? P.v : S.flags + 1; S.pos = (S.flags - 1) * P.k; if (S.flags >= P.v) { S.phase = 'done'; gxReward(S, gxRingTitle(P)); } return; }
+    if (a === 'gxflag') { if (S.phase !== 'flag' || S.flags >= P.v) return false; const i = +v; if (S.flagged[i]) { S.msg = '這位已經拿到旗子了'; return 'nosave'; } if (i % P.k !== 0) { S.msg = S.mode === 'guide' ? `第 ${i + 1} 位還不到：每數 ${P.k} 位才發一支` : `第 ${i + 1} 位還不到，每隔 ${P.k} 人發一支，再數數看`; return 'nosave'; } S.flagged[i] = 1; S.flags++; S.pos = i; if (S.flags >= P.v) { S.phase = 'askf'; S.pos = 0; } return; }
     return false; },
   check(S) { return '圍成一圈：物件數和間隔數一樣多' }
 };
@@ -4231,7 +4250,7 @@ TB_CAT.ptab = 'num'; TB_REL.ptab = ['scale2', 'ratio', 'speed']; TB_REL.scale2 =
 const LV_MIS = {
   ftree: (q, n) => { const m = (q.text || '').match(/把\s*(\d+)\s*做質因數分解/); return m ? `幫魔法樹長葉子：把 ${m[1]} 一層一層拆開，直到每片葉子都是質數 ✔` : '幫魔法樹長葉子：自己輸入質數去除，直到每片葉子都是質數 ✔'; },
   venn: (q, n) => { const m = (q.text || '').match(/求\s*(\d+)\s*[、,]\s*(\d+)\s*的最大公因數/); return m ? `把 ${m[1]} 和 ${m[2]} 的因數放進雙圈，兩圈中間共有的就是公因數` : '把兩個數的因數分進雙圈，中間共有的就是公因數，找出其中最大的'; },
-  rabbits: (q, n) => { const m = (q.text || '').match(/求\s*(\d+)\s*[、,]\s*(\d+)\s*的最小公倍數/); return m ? `兩隻小兔以 ${m[1]}、${m[2]} 為步伐從 0 出發，看看牠們第一次一起踩到哪裡` : '兩隻小兔各跳各的步伐，找出牠們一起踩到的點（★）'; },
+  rabbits: (q, n) => { const m = (q.text || '').replace(/<[^>]+>/g, ' ').match(/求\s*(\d+(?:\s*×\s*\d+)*)\s*[、,]\s*(\d+(?:\s*×\s*\d+)*)\s*的最小公倍數/), ev = s => s.split('×').reduce((x, y) => x * (+y.trim() || 1), 1); return m ? `兩隻小兔以 ${ev(m[1])}、${ev(m[2])} 為步伐從 0 出發，看看牠們第一次一起踩到哪裡` : '兩隻小兔各跳各的步伐，找出牠們一起踩到的點（⭐）'; },
   hboard: () => '在倍數棋盤上用顏色找一找，哪些數符合題目的條件',
   sdiv: () => '用短除法，照題目的順序一層一層往下除',
   simplify: () => '先找關鍵條件，再拆成一步一步，第 1 步的答案可以留給第 2 步用',
@@ -4536,5 +4555,62 @@ new MutationObserver(records => {
   ))) scheduleMathKeyboard();
 }).observe(document.body, { childList:true, subtree:true });
 scheduleMathKeyboard();
+
+/* ================= 依單元套用工具：每個單元只用該單元概念的工具（主要互動、工具箱推薦、換玩法三處一致） =================
+   fam：該單元的工具（依優先順序）；pick：題目關鍵字 → 工具（挑到單元外的工具時用來改選）；strict：題目內建的積木、錢幣等也改用單元工具 */
+const UNIT_TOOLS = {
+  '1-1': { fam: ['tenframe', 'cmpb', 'jline', 'nline', 'obj', 'pattern'] },
+  '1-2': { fam: ['addfac', 'tenframe', 'nline', 'base10', 'obj', 'jline', 'mdcalc', 'scene'] },
+  '1-3': { fam: ['pvt', 'base10', 'zbox', 'nline', 'tenframe', 'cmpb', 'jline', 'obj'] },
+  '1-4': { fam: ['addfac', 'nline', 'base10', 'tenframe', 'cmpb', 'pay', 'obj', 'jline', 'scene'] },
+  '2-1': { fam: ['pvt', 'base10', 'zbox', 'nline', 'cmpb', 'jline', 'pay'] },
+  '2-2': { fam: ['addfac', 'vboard', 'base10', 'nline', 'mdcalc', 'tape', 'scene'] },
+  '2-3': { fam: ['pvt', 'base10', 'zbox', 'nline', 'cmpb', 'jline', 'pay'] },
+  '2-4': { fam: ['addfac', 'vboard', 'base10', 'nline', 'mdcalc', 'tape', 'simplify'] },
+  '2-5': { fam: ['array', 'times99', 'jline', 'areamul', 'vboard', 'mdcalc', 'fpair'] },
+  '2-6': { fam: ['share', 'fpair', 'array', 'obj', 'scene'] },
+  '3-1': { fam: ['pvt', 'base10', 'zbox', 'cmpb', 'nline', 'jline', 'pay'] },
+  '3-2': { fam: ['vboard', 'addfac', 'base10', 'mdcalc', 'tape', 'nline', 'simplify', 'pay'] },
+  '3-3': { fam: ['vboard', 'array', 'areamul', 'mdcalc', 'times99', 'simplify'] },
+  '3-4': { fam: ['share', 'divfac', 'vboard', 'pack', 'fpair', 'array', 'mdcalc', 'simplify'] },
+  '3-5': { fam: ['fcake', 'fbar', 'fpie', 'fjudge', 'mdadd', 'fnline'] },
+  '3-6': { fam: ['grid100', 'pvt', 'dec', 'base10', 'vboard', 'mdcalc', 'nline', 'fconv'] },
+  '4-1': { fam: ['pvt', 'round', 'base10', 'zbox', 'cmpb', 'nline', 'vboard', 'mdcalc'], pick: [[/概數|四捨五入|無條件|大約|約是/, 'round'], [/比大小|排排看|大到小|小到大|[＞＜>]/, 'cmpb']] },
+  '4-2': { fam: ['vboard', 'areamul', 'array', 'jline', 'base10', 'mdcalc', 'simplify'] },
+  '4-3': { fam: ['divfac', 'vboard', 'share', 'pack', 'fpair', 'mdcalc', 'simplify'] },
+  '4-4': { fam: ['fcalc', 'simplify', 'laws', 'vboard', 'mdcalc', 'divfac', 'pack', 'tape'] },
+  '4-5': { fam: ['fcake', 'fbar', 'fpie', 'mdmix', 'mdadd', 'mdsimp', 'fjudge', 'fnline'] },
+  '4-6': { fam: ['grid100', 'dec', 'vboard', 'mddec', 'mdcalc', 'fconv', 'pvt', 'nline'] },
+  '5-1': { fam: ['fcalc', 'vboard', 'simplify', 'laws', 'areamul', 'mdcalc', 'divfac', 'tape'] },
+  '5-2': { fam: ['hboard', 'fpair', 'facblock', 'divchk', 'venn', 'rabbits', 'mdgl', 'sdiv', 'obj', 'sieve', 'primesort'], strict: 1, pick: 'fm' },
+  '5-3': { fam: ['fcake', 'fbar', 'mdsimp', 'mdlcd', 'mdadd', 'fpie', 'scale2'] },
+  '5-4': { fam: ['fcake', 'fshare', 'mdmul', 'farea', 'fbar', 'mdsimp', 'mdmix'] },
+  '5-5': { fam: ['vboard', 'grid100', 'dec', 'mdcalc', 'round'] },
+  '5-6': { fam: ['ddiv', 'grid100', 'dec', 'vboard', 'fconv', 'mddec', 'basepct', 'shop', 'ratio'], pick: [[/打.{0,2}折|折扣|特價|原價/, 'shop'], [/百分率|%|％|比率/, 'grid100']] },
+  '6-1': { fam: ['ftree', 'venn', 'rabbits', 'hboard', 'sdiv', 'mdgl', 'pexp', 'fpair', 'facblock', 'obj', 'sieve', 'primesort'], strict: 1, pick: 'fm' },
+  '6-2': { fam: ['ddiv', 'fcake', 'fcut', 'fnline', 'recip', 'mdmul', 'fshare', 'fbar', 'dec', 'cmpb'], pick: [[/倒數/, 'recip'], [/\d\.\d/, 'ddiv']] },
+  '6-3': { fam: ['scale2', 'ratio', 'ptab', 'rtab', 'qcomp'], strict: 1, pick: [[/正比/, 'ratio'], [/最簡單整數比|最簡整數比|比值|相等的比|求\s*□|□\s*[：:]|[：:]\s*□/, 'scale2'], [/倍/, 'qcomp']] },
+  '6-4': { fam: ['qcomp', 'tape', 'gap', 'trees', 'simplify', 'pattern', 'agesum', 'chick', 'ring', 'backw', 'basepct', 'ratio'] },
+  '6-5': { fam: ['castle', 'eqbal', 'tape', 'simplify', 'mdcalc', 'vboard'] },
+  '6-6': { fam: ['fcalc', 'fcake', 'ddiv', 'simplify', 'mdcalc', 'mdlcd', 'mdadd', 'mdmul', 'fbar', 'vboard', 'laws'] }
+};
+/* 因數倍數單元：依題意選工具 */
+const UNIT_PICK_FM = [[/短除/, 'sdiv'], [/質因數/, 'ftree'], [/排成.{0,4}長方形|幾種排法/, 'fpair'], [/同時|同一天|再同|一起/, t => /因數/.test(t) ? 'venn' : 'rabbits'], [/因數|袋數|組數/, t => /公因|最多|最大|最長/.test(t) ? 'venn' : 'hboard'], [/整除/, t => /最大/.test(t) ? 'venn' : 'divchk'], [/公因|最多|最大|最長/, 'venn'], [/公倍/, 'rabbits'], [/的倍數/, 'hboard'], [/最少|至少|最短|最小|一數|都剛好|多少元|有幾|多/, t => (t.match(/\d+/g) || []).length >= 2 ? 'rabbits' : 'hboard'], [/質數|合數|互質|倍數/, 'hboard']];
+function unitOf(A) { try { const g = (A && A.grade) || (CUR && CUR.A && CUR.A.grade), grp = ((typeof BANK_BY !== 'undefined' && CUR && BANK_BY[CUR.id]) || {}).group || ''; const m = grp.match(/^(\d+)-(\d+)/); if (!m || (g && +m[1] !== +g)) return null; return UNIT_TOOLS[m[1] + '-' + m[2]] || null; } catch (e) { return null; } }
+function unitPick(U, q, list) { const ok = k => k && TOOLS[k] && (!list || list.includes(k) || MD_TOOLS.includes(k)) && U.fam.includes(k) ? k : null, t = (q.text || '').replace(/<[^>]+>/g, ' ');
+  for (const [re, k] of (U.pick === 'fm' ? UNIT_PICK_FM : U.pick || [])) if (re.test(t)) { const r = ok(typeof k === 'function' ? k(t) : k); if (r) return U.pick === 'fm' ? ok(unitFmFit(r, q, list)) || r : r; }
+  return U.fam.map(ok).find(Boolean) || null; }
+/* 因數倍數：工具裝不下題目的數字時改用短除法板（雙圈板到 100、倍數棋盤到 100、雙兔數線到 999） */
+function unitFmFit(k, q, list) { if (!['venn', 'rabbits', 'hboard'].includes(k)) return k; const t = (q.text || '').replace(/<[^>]+>/g, ' ').replace(/\d+(?:\s*×\s*\d+)+/g, m => m.split('×').reduce((x, y) => x * (+y.trim() || 1), 1)), ns = (t.match(/\d+/g) || []).map(Number).filter(v => v >= 2), mx = Math.max(0, ...ns), g = (x, y) => y ? g(y, x % y) : x, l = ns.length >= 2 ? ns[0] / g(ns[0], ns[1]) * ns[1] : 0, alt = list && !list.includes('sdiv') ? 'mdgl' : 'sdiv';
+  if (k === 'venn' && mx > 100) return alt; if (k === 'hboard' && /公倍|最少|至少/.test(t) && l > 100) return l <= 999 ? 'rabbits' : alt; if (k === 'rabbits' && (l > 999 || mx > 99)) return alt; return k; }
+function unitFix(U, r, q, list) { if (!U || !q) return r; if (r && U.fam.includes(r)) { if (U.pick !== 'fm' || mdSlotsC(q)) return r; const t = (q.text || '').replace(/<[^>]+>/g, ' '); return UNIT_PICK_FM.some(([re]) => re.test(t)) ? unitPick(U, q, list) || r : r; } if (!r && !U.strict) return r; return unitPick(U, q, list) || r; }
+{ const TS = tbSuggest; tbSuggest = function (q, A, list) { const r = TS(q, A, list); try { const U = unitOf(A); if (!U || q.tool && !U.strict || q.pic && !r && !U.strict) return r; const k = unitFix(U, r, q, list); if (k !== r && TB.tiers && TB.tierQ === q) TB.tiers = Object.assign({}, TB.tiers, { S: k }); return k; } catch (e) { return r; } }; }
+{ const MP = mxPick; mxPick = function (q, A) { const r = MP(q, A); try { const U = unitOf(A); if (!U || !q || q.pic && !r && !U.strict || r === 'fconv' && U.fam.includes('fconv')) return r; if (!r && (!U.strict || KINDS[q.kind] || !['num', 'multi', 'choice', 'tap'].includes(q.kind) || mdSlotsC(q))) return r; if (r && MX_SCENE.includes(r) && !U.strict && U.fam.includes('scene')) return r; const k = unitFix(U, r, q, tbAllowed()); return k && TOOLS[k] && 'ABCD'.includes(lvOf(k)) ? k : r; } catch (e) { return r; } }; }
+/* 因數倍數、比與比值等單元：不自動加「分給好朋友」配圖和位值積木，改由單元工具當主要互動 */
+{ const AV = autoVis; autoVis = function (q, A) { try { const U = unitOf(A); if (U && U.strict) { q.av = 1; q.avSkip = 1; return; } } catch (e) { } return AV(q, A); }; }
+/* 換玩法與工具箱推薦：只留單元內的工具，不夠時用單元工具補齊 */
+const unitList = (U, first, L, n) => { const out = []; const add = k => { if (k && TOOLS[k] && U.fam.includes(k) && !out.includes(k) && (!L || L.includes(k) || MD_TOOLS.includes(k))) out.push(k); }; (first || []).forEach(add); U.fam.forEach(k => out.length < n && add(k)); return out.slice(0, Math.max(n, out.length)); };
+{ const QA = qAnalyze; qAnalyze = function (q, A) { const d = QA(q, A); try { const U = unitOf(A || TB.A); if (!U) return d; const cur = TB.q === q && TB.k ? [TB.k] : []; d.preferredGames = unitList(U, cur.concat(d.preferredGames || []), tbAllowed(), 3).filter(k => lvOf(k) !== 'E' && k !== 'scratch').slice(0, 4); } catch (e) { } return d; }; }
+{ const RC = tbRec; tbRec = function () { const out = RC(); try { if (TBSET.mode === 'custom') return out; const U = unitOf(TB.A); if (!U) return out; const L = unitList(U, [TB.sug].concat(out), tbAllowed(), 4); TB.tier = TB.tier || {}; L.forEach(k => { if (!TB.tier[k]) TB.tier[k] = 'A'; }); return L.length ? L : out; } catch (e) { return out; } }; }
 
 window.TOOLS_READY = true;
