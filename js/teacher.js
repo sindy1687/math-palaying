@@ -101,6 +101,21 @@ function tWeak(d) {
   Object.keys(sum).forEach(k => { const x = sum[k]; if (x && x.acc != null && x.acc < 60) out.push(`非數單元 ${String(k).replace(/^nmu_/, '')}：正確率只有 ${x.acc}%`); });
   return out.slice(0, 12);
 }
+/* 名稱解析：bank:xxx → 題庫標題；md 徽章 id → 徽章名稱 */
+const tBankName = k => { const id = String(k).replace(/^bank:/, ''); const B = typeof BANK_BY === 'object' && BANK_BY[id]; return (B && (B.title || B.name)) || id; };
+const tKeyName = k => /^bank:/.test(k) ? tBankName(k) : tLvName(k);
+const tMdName = id => { const M = (typeof MCAT === 'object' && MCAT[id]) || (typeof ZCAT === 'object' && ZCAT[+String(id).slice(1)]); return M ? M.name : id; };
+const tPct = v => v == null ? '—' : Math.round(v) + '%';
+/* 單筆檢測展開：弱觀念＋錯題明細（學生答 vs 正解） */
+function tExDet(h) {
+  const items = h.items || [], bad = items.filter(x => !x.ok);
+  const tot = h.total || h.n || '—', pass = h.pass != null && h.score != null;
+  return `<details class="tex"><summary>${tEsc(h.title || '檢測')}${h.paper ? ' ' + tEsc(h.paper) + ' 卷' : ''}　<b>${h.score != null ? h.score + '／' + tot : '—'}</b>${pass ? (h.score >= h.pass ? ' <span class="tok">達標</span>' : ' <span class="tbad">未達標</span>') : ''}　<small class="dim">${tEsc(h.date || (h.t ? tDay(h.t) : ''))}</small></summary>
+    ${h.weak && h.weak.length ? `<p class="mnote">⚠️ 不熟觀念：${h.weak.map(tEsc).join('、')}</p>` : ''}
+    ${h.good && h.good.length ? `<p class="mnote dim">✅ 已熟觀念：${h.good.map(tEsc).join('、')}</p>` : ''}
+    ${bad.length ? `<table class="ttab"><tr><th>題目</th><th>學生答</th><th>正解</th></tr>${bad.slice(0, 10).map(x => `<tr class="twarn"><td>${tEsc(x.t)}${x.ex ? `<br><small class="dim">${tEsc(x.ex)}</small>` : ''}</td><td>${tEsc(x.g)}</td><td>${tEsc(x.r)}</td></tr>`).join('')}</table>${bad.length > 10 ? `<p class="dim">…共錯 ${bad.length} 題，只列出前 10 題</p>` : ''}` : '<p class="mnote">全對！</p>'}
+  </details>`;
+}
 function tStuHtml(j) {
   const d = j.data || {}, best = d.best || {}, rec = d.rec || {};
   const lvK = Object.keys(best).filter(k => !/^bank:nm/.test(k));
@@ -108,33 +123,67 @@ function tStuHtml(j) {
   const triedK = Object.keys(rec).filter(k => !/^bank:nm/.test(k));
   const lvRows = triedK.concat(lvK.filter(k => triedK.indexOf(k) < 0)).map(k => {
     const r = rec[k] || {}, help = (r.retry || 0) + (r.hint || 0) + (r.shown || 0);
-    return `<tr${!(best[k] > 0) && (r.plays || 0) ? ' class="twarn"' : ''}><td>${tEsc(tLvName(k))}</td><td>${'★'.repeat(Math.min(3, +best[k] || 0)) || '—'}</td><td>${r.plays || 0}</td><td>${r.self || 0}</td><td>${r.retry || 0}</td><td>${r.hint || 0}</td><td>${r.shown || 0}</td></tr>`;
+    return `<tr${!(best[k] > 0) && (r.plays || 0) ? ' class="twarn"' : ''}><td>${tEsc(tKeyName(k))}</td><td>${'★'.repeat(Math.min(3, +best[k] || 0)) || '—'}</td><td>${r.plays || 0}</td><td>${r.self || 0}</td><td>${r.retry || 0}</td><td>${r.hint || 0}</td><td>${r.shown || 0}</td></tr>`;
   }).join('');
+  /* 今日狀態：今日任務＋進行中的題目 */
+  const dl = d.daily || {}, dlIds = dl.ids || [], dlDone = dl.done || [];
+  const resume = Object.entries(d.resume || {}).filter(([k, v]) => v && v.qs && v.i < v.qs.length);
+  /* 每週：本週玩過的關卡明細 */
+  const w = d.weekly || {}, lw = d.lastWeek || {}, wlv = Object.keys(w.lv || {});
+  const wlvRows = wlv.map(k => { const x = w.lv[k] || {}; return { k, m: x.m || 0, t: x.t || 0 }; }).sort((a, b) => b.t - a.t);
+  /* 非數 */
   const s = d.nonMath || {}, B = s.badges || {}, tiers = [0, 0, 0, 0, 0];
   Object.keys(B).forEach(k => { const b = B[k]; if (b) tiers[Math.min(4, +b.tier || 0)]++; });
   const sum = s.sum || {}, nmRows = Object.keys(sum).map(k => ({ k: k, x: sum[k] })).filter(o => o.x && o.x.acc != null).sort((a, b) => a.x.acc - b.x.acc)
-    .map(o => `<tr${o.x.acc < 60 ? ' class="twarn"' : ''}><td>${tEsc(String(o.k).replace(/^nmu_/, ''))}</td><td>${o.x.acc}%</td><td>${o.x.rc == null ? '—' : o.x.rc + '%'}</td><td>${o.x.adv || 0}%</td><td>${'★'.repeat(Math.min(3, +o.x.tier || 0)) || '—'}</td></tr>`).join('');
-  const w = d.weekly || {}, lw = d.lastWeek || {}, wlv = Object.keys(w.lv || {}).length;
-  const sign = d.sign || {}, hist = ((d.exam || {}).hist || []).slice(-10).reverse();
+    .map(o => `<tr${o.x.acc < 60 ? ' class="twarn"' : ''}><td>${tEsc(String(o.k).replace(/^nmu_/, ''))}</td><td>${o.x.acc}%</td><td>${o.x.rc == null ? '—' : o.x.rc + '%'}</td><td>${o.x.adv || 0}%</td><td>${'★'.repeat(Math.min(3, +o.x.tier || 0)) || '—'}</td><td class="dim">${(s.done && (s.done[o.k] || s.done[String(o.k).replace(/^nmu_/, '')])) ? tDay(s.done[o.k] || s.done[String(o.k).replace(/^nmu_/, '')]) : '—'}</td></tr>`).join('');
+  const TIER = ['', '普通', '稀有', '史詩', '傳奇'];
+  const nmBadgeRows = Object.values(B).filter(b => b && b.n).sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 8)
+    .map(b => `<p class="mnote">🏅 ${tEsc(b.unit || b.n)} <small>${TIER[b.tier || 1] || ''}・${tDay(b.at)}</small></p>`).join('');
+  const wqN = Object.keys(s.wq || {}).length;
+  const nmAcc = Object.entries(s.acc || {}).filter(([k, v]) => v > 0).map(([k, v]) => `${tEsc(tBankName(k))} ${Math.round(v)}%`).join('・');
+  const NMLOG = { reward: '領徽章獎勵', unlock: '解鎖', series: '系列收藏獎勵' };
+  const nmLog = (s.log || []).slice(-5).reverse().map(x => `<p class="mnote"><small class="dim">${tDay(x.t)}</small>・${NMLOG[x.a] || tEsc(x.a)}${x.b ? ' ' + tEsc(String((B[x.b] || {}).n || x.b)) : ''}${x.tier ? '（' + (TIER[x.tier] || x.tier) + '）' : ''}${x.k ? ' ' + tEsc(x.k) : ''}</p>`).join('');
+  /* 森林里程碑徽章（含獲得日期） */
+  const mdRows = Object.entries(d.md || {}).sort((a, b) => (b[1] || 0) - (a[1] || 0)).slice(0, 12)
+    .map(([id, t]) => `<p class="mnote">🎖️ ${tEsc(tMdName(id))} <small class="dim">${tDay(t)}</small></p>`).join('');
+  /* 簽到近況 */
+  const sign = d.sign || {}, sDays = (sign.days || []).slice(-8);
+  /* 檢測：展開逐題 */
+  const hist = ((d.exam || {}).hist || []).slice(-8).reverse();
+  /* 農場與道具 */
+  const F = d.farm || {}, barnN = Object.values(F.barn || {}).reduce((a, b) => a + (+b || 0), 0);
+  const crystals = (d.items || {}).crystal || 0, fertN = (d.items || {}).fert || 0;
+  /* 操作 */
   const ops = (j.ops || []).slice(-12).reverse();
   const weak = tWeak(d);
+  const led = j.led || {};
   const opZh = o => (o.k === 'xp' ? '⭐ 經驗' : o.k === 'coin' ? '🍃 葉子' : o.k === 'item' ? '🎒 道具' : o.k) + (o.v ? ' ' + (o.v > 0 ? '+' : '') + o.v : '') + (o.key ? '・' + tEsc(String(o.key).replace(/^bank:/, '').slice(0, 30)) : '');
   return `
-    <div class="excard"><div><b>${tEsc(d.name || j.n)}</b> <small class="dim">${String(j.u).slice(-6)}</small>${j.code ? ' 🔑' : ''}${j.acc ? ' 📧 ' + tEsc(j.acc) : ''}</div>
+    <div class="excard"><div><b>${tEsc(d.name || j.n)}</b> <small class="dim">${String(j.u).slice(-6)}</small>${j.acc ? ' � ' + tEsc(j.acc) : ''}${d.nameLocked > 1 ? ' <small class="dim">改名 ' + (d.nameLocked - 1) + ' 次</small>' : ''}</div>
       <span>${d.grade ? 'G' + d.grade + '・' : ''}Lv.${advLv(d.xp || 0)}・${d.xp || 0} XP｜🍃 ${d.leaves || 0}｜⭐ ${stars}｜過關 ${clears}｜徽章 ${Object.keys(d.md || {}).length + Object.keys(d.badges || {}).length + Object.keys(B).length}</span>
-      <small>存檔版本 ${j.ver}・最後同步 ${j.updatedAt ? tDay(Date.parse(j.updatedAt)) : '—'}${d.nameLocked > 1 ? '・改名 ' + (d.nameLocked - 1) + ' 次' : ''}</small></div>
+      <span>🔑 森林金鑰：<b>${tEsc(j.code || '還沒領取')}</b>${led.xp ? `｜累計獲得 ${led.xp} XP・${led.coin || 0} 葉子` : ''}</span>
+      <small>存檔版本 ${j.ver}・最後同步 ${j.updatedAt ? tDay(Date.parse(j.updatedAt)) : '—'}</small></div>
     ${weak.length ? `<div class="tweak"><b>⚠️ 可能需要加強</b><ul>${weak.map(x => `<li>${tEsc(x)}</li>`).join('')}</ul></div>` : '<p class="mnote">✅ 目前沒有明顯卡關的地方。</p>'}
+    <h3>📌 今日狀態</h3>
+    <p class="mnote">${dlIds.length ? `今日任務 ${dlDone.length}/${dlIds.length}：${dlIds.map(id => `${dlDone.indexOf(id) >= 0 ? '✅' : '⬜'} ${tEsc(AREAS[id] ? tLvName(id) : tBankName(id))}`).join('・')}${dl.allDone ? '（全部完成！' + (dl.streak ? '連續 ' + (dl.streak + 1) + ' 天' : '') + '）' : ''}` : '今日任務還沒產生（學生今天還沒打開遊戲）'}${resume.length ? `<br>▶️ 進行中：${resume.map(([k, v]) => `${tEsc(tBankName(k))} 第 ${v.i + 1}/${v.qs.length} 題`).join('・')}` : ''}</p>
     <h3>🗺️ 關卡與作答（${triedK.length} 關玩過）</h3>
     ${lvRows ? `<table class="ttab"><tr><th>關卡</th><th>星數</th><th>次數</th><th>自己完成</th><th>重試</th><th>提示</th><th>看解答</th></tr>${lvRows}</table>` : '<p class="dim">還沒有關卡紀錄。</p>'}
     <h3>📅 每週闖關</h3>
-    ${w.wk ? `<p class="mnote">本週（${tEsc(w.wk)}）：挑戰 ${wlv} 關${lw.wk ? `｜上週（${tEsc(lw.wk)}）：闖關 ${lw.prog || 0}、星星 ${lw.sum || 0}` : ''}</p>` : '<p class="dim">本週還沒有闖關紀錄。</p>'}
+    ${w.wk ? `<p class="mnote">本週（${tEsc(w.wk)}）：挑戰 ${wlv.length} 關${lw.wk ? `｜上週（${tEsc(lw.wk)}）：闖關 ${lw.prog || 0}、星星 ${lw.sum || 0}` : ''}</p>
+      ${wlvRows.length ? `<p class="mnote small dim">本週玩過：${wlvRows.map(x => `${tEsc(tKeyName(x.k))}（過 ${x.m}／試 ${x.t}）`).join('・')}</p>` : ''}` : '<p class="dim">本週還沒有闖關紀錄。</p>'}
     <h3>🏝️ 非數探索島</h3>
-    ${Object.keys(B).length || Object.keys(sum).length ? `<p class="mnote">徽章 ${Object.keys(B).length} 個（普通 ${tiers[1]}・稀有 ${tiers[2]}・史詩 ${tiers[3]}・傳奇 ${tiers[4]}）・完成單元 ${Object.keys(s.done || {}).length}</p>
-      ${nmRows ? `<table class="ttab"><tr><th>單元</th><th>正確率</th><th>認證</th><th>進階</th><th>徽章</th></tr>${nmRows}</table>` : '<p class="dim">還沒有單元成績。</p>'}` : '<p class="dim">還沒有非數探索紀錄。</p>'}
+    ${Object.keys(B).length || Object.keys(sum).length || wqN ? `<p class="mnote">徽章 ${Object.keys(B).length} 個（普通 ${tiers[1]}・稀有 ${tiers[2]}・史詩 ${tiers[3]}・傳奇 ${tiers[4]}）・完成單元 ${Object.keys(s.done || {}).length}${wqN ? `・<b>錯題待回訪 ${wqN} 題</b>` : ''}${nmAcc ? `・挑戰成績：${nmAcc}` : ''}</p>
+      ${nmRows ? `<table class="ttab"><tr><th>單元</th><th>正確率</th><th>認證</th><th>進階</th><th>徽章</th><th>完成日</th></tr>${nmRows}</table>` : '<p class="dim">還沒有單元成績。</p>'}
+      ${nmBadgeRows ? `<h4>最近獲得徽章</h4>${nmBadgeRows}` : ''}
+      ${nmLog ? `<h4>最近活動</h4>${nmLog}` : ''}` : '<p class="dim">還沒有非數探索紀錄。</p>'}
+    <h3>🎖️ 森林徽章（里程碑）</h3>
+    ${mdRows || '<p class="dim">還沒拿到森林徽章。</p>'}
     <h3>📅 簽到</h3>
-    <p class="mnote">${sign.total ? `累計 ${sign.total} 天・連續 ${sign.streak || 0} 天・最後 ${tEsc(sign.last || '')}` : '還沒簽到過。'}</p>
-    <h3>📝 檢測歷史</h3>
-    ${hist.length ? hist.map(h => `<p class="mnote">・${tEsc(h.title || h.id || '檢測')} ${h.score != null ? `${h.score}／${h.total || '—'} 分` : ''} <small class="dim">${tDay(h.t)}</small></p>`).join('') : '<p class="dim">還沒有檢測紀錄。</p>'}
+    <p class="mnote">${sign.total ? `累計 ${sign.total} 天・連續 ${sign.streak || 0} 天・最後 ${tEsc(sign.last || '')}` : '還沒簽到過。'}${sDays.length ? `<br><small class="dim">最近：${sDays.map(d2 => tEsc(String(d2).slice(5))).join('・')}</small>` : ''}</p>
+    <h3>📝 檢測歷史（點開看錯題）</h3>
+    ${hist.length ? hist.map(tExDet).join('') : '<p class="dim">還沒有檢測紀錄。</p>'}
+    <h3>🌻 農場與道具</h3>
+    <p class="mnote">${F.harvests ? `採收 ${F.harvests} 次・農場經驗 ${F.xp || 0}・倉庫作物 ${barnN} 份` : '還沒種過田'}${crystals || fertN ? `｜道具：💎 水晶 ${crystals}・✨ 肥料 ${fertN}` : ''}${Object.keys(d.owned || {}).length ? `｜家具 ${Object.keys(d.owned).length} 件` : ''}</p>
     <h3>🕘 最近操作</h3>
     ${ops.length ? ops.map(o => `<p class="mnote"><small class="dim">${tDay(o.t)}</small>・${opZh(o)}${o.res && o.res !== 'ok' ? '（' + tEsc(o.res) + '）' : ''}</p>`).join('') : '<p class="dim">還沒有操作紀錄。</p>'}`;
 }

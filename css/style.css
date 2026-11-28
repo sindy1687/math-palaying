@@ -1156,11 +1156,15 @@ body:not(.gedshow) #medBtn,body:not(.gedshow) .medbar{display:none!important}
 .ttab td{padding:4px 8px;border:1.5px solid #eadfc8;background:#fffdf6}
 .ttab tr.twarn td{background:#fdeee8}
 .tweak{background:#fdeee8;border:2.5px solid #e0a08a;border-radius:14px;padding:8px 14px;margin:8px 0}
+.tex{border:1.5px solid #e0d2b4;border-radius:12px;background:#fffdf6;margin:6px 0;padding:2px 12px}
+.tex summary{cursor:pointer;padding:8px 0;font-size:15px;font-weight:600;color:#5d3d23}
+.tex[open] summary{border-bottom:1.5px dashed #e0d2b4}
+.tok{color:#3a8a4a;font-weight:800}.tbad{color:#b0462e;font-weight:800}
+.tadm{color:#b8860b;font-weight:800}
 .tweak b{color:#b0462e}
 .tweak ul{margin:4px 0 2px;padding-left:20px}
 .tweak li{margin:2px 0}
 .toff{color:#b0462e;font-weight:800}
-.tadm{color:#b8860b;font-weight:800}
 .lbav0{display:inline-block;width:40px;text-align:center}
 @media (max-width:480px){.lbv2 .lbs{max-width:50%;font-size:.84em}.lbv2 .lbname{min-width:4em}}
 /* ===== 引導角色與動畫 ===== */
