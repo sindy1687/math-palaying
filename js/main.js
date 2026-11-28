@@ -192,7 +192,7 @@ function goHome() { setTimeout(() => { if (typeof exBadge === 'function') { exBa
   const wide = wideVillage.matches;
   setScreen(`<div class="full-scene village-glade${wide ? ' village-glade-wide' : ''}">${villageGladeSVG(st, wide)}</div><div class="village-task-wrap"><button class="village-task" id="villageTaskBtn" type="button" aria-label="今日任務 ${dailyProgress()}，查看任務"><span>⭐ 今日任務</span><b>${dailyProgress().replace('/', '／')}</b></button></div><div class="village-controls"><div class="floatTip"><span class="village-tip-copy">點選村莊中的建築或角色，查看內容</span><span class="village-tip-short">點建築或角色查看內容</span></div><button class="village-help-btn" id="villageHelpBtn" type="button" aria-label="村莊操作說明" aria-expanded="false" aria-controls="villageHelpPanel">？</button><div class="village-guide-banner hidden" id="villageGuideBanner"><span id="villageGuidePrompt" role="status" aria-live="polite"></span><button class="village-guide-skip" id="villageGuideSkip" type="button">略過引導</button></div><div class="village-help-panel hidden" id="villageHelpPanel"><b>村莊操作說明</b><ul><li>點公告牌：查看公告</li><li>點「我的小屋」：進入自己的小屋</li><li>點角色：查看角色資訊或互動</li></ul></div></div>`, 'home');
   fitScene();
-  bindHot({ 'hs-shop': () => openShop('F'), 'hs-pond': () => fishOpen(), 'hs-race': () => raceOpen(), 'hs-board': () => openBoard({ 1: 'bank1', 2: 'bank2' }[ST.grade || 4] || 'bank'), 'hs-stars': openBook, 'hs-me': openProfile,
+  bindHot({ 'hs-shop': () => openShop('F'), 'hs-pond': () => fishOpen(), 'hs-board': () => openBoard({ 1: 'bank1', 2: 'bank2' }[ST.grade || 4] || 'bank'), 'hs-stars': openBook, 'hs-me': openProfile,
     'hs-farm': goFarm, 'hs-nm': () => openNM('hub'),
     'hs-house': () => { if (ST.villageGuide === 'house') { ST.villageGuide = 'done'; save(); setVillageGuide(''); toast('引導完成！可按「？」查看操作說明'); } sfx('tap'); goHouse(); },
     'hs-go-world': goWorld, 'hs-lb': () => { sfx('ok'); openLB('adv'); }, 'hs-exam': () => { sfx('ok'); openExam('asg'); }, 'hs-map': () => { sfx('tap'); goWorld(); }, 'hs-map2': () => { sfx('tap'); goWorld(); }, 'hs-party': () => { sfx('ok'); toast('🎉 森林動物們在開派對！收集徽章可以讓牠們搬進你的小屋喔'); }, 'hs-go-g4': () => goGrade(ST.grade || 4), 'hs-go-next': () => GMAP[ST.grade || 4] ? gOpen(ST.grade || 4, gNext(ST.grade || 4) || GMAP[ST.grade || 4].map[0]) : startTask(nextStage()) });
@@ -3128,7 +3128,7 @@ function syPush(pid = PL.cur, why = 'auto') {
 /* 檢查目前玩家：有變更才連線 */
 let SY_T = 0;
 /* 重要操作：換角色、換裝／寵物、商城購買、使用道具、改名、過關、檢測、升級、徽章 → 立即同步；其他每 30 分鐘 */
-const SY_IMP = ['name', 'nameLocked', 'avatar', 'grade', 'best', 'badges', 'owned', 'house', 'placed', 'xpDone', 'xpTest', 'exam', 'weekly', 'lastWeek', 'guard', 'nonMath', 'pageLay', 'homePos', 'fish', 'race', 'gacha'];
+const SY_IMP = ['name', 'nameLocked', 'avatar', 'grade', 'best', 'badges', 'owned', 'house', 'placed', 'xpDone', 'xpTest', 'exam', 'weekly', 'lastWeek', 'guard', 'nonMath', 'pageLay', 'homePos', 'fish', 'gacha'];
 const SY_FORCE = ['manual', 'login', 'focus', 'logout', 'hide', 'online', 'lb', 'rename', 'home'];
 const SY_GEN_EVERY = 30 * 60000;
 /* 遊戲設定（音樂、動畫、工具箱設定…）也放進存檔 */
@@ -3163,7 +3163,7 @@ xpForTest = (o => function (unit) { const r = o.apply(this, arguments); try { sy
 save = (o => function () { const r = o.apply(this, arguments); if (!SY_MUTE) syKick(4000); return r; })(save);
 /* ---------- 雲端存檔管理中心 ---------- */
 const syTime = t => t ? new Date(t).toLocaleString('zh-TW', { timeZone: 'Asia/Taipei', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '還沒有';
-const SY_CATS = [['角色與裝扮', ['avatar', 'name', 'nameLocked', 'grade']], ['關卡與學習紀錄', ['best', 'rec', 'xpDone', 'xpTest', 'exam', 'oplog', 'qUse', 'weekly', 'lastWeek', 'daily']], ['背包與商城', ['items', 'owned']], ['小屋與家具', ['house', 'placed', 'homePos']], ['農場與寵物', ['farm', 'house']], ['徽章與排行榜', ['badges', 'guard', 'sign']], ['小樂園', ['fish', 'race', 'gacha']], ['遊戲設定', ['cfg', 'pageLay', 'mapLay', 'guide']]];
+const SY_CATS = [['角色與裝扮', ['avatar', 'name', 'nameLocked', 'grade']], ['關卡與學習紀錄', ['best', 'rec', 'xpDone', 'xpTest', 'exam', 'oplog', 'qUse', 'weekly', 'lastWeek', 'daily']], ['背包與商城', ['items', 'owned']], ['小屋與家具', ['house', 'placed', 'homePos']], ['農場與寵物', ['farm', 'house']], ['徽章與排行榜', ['badges', 'guard', 'sign']], ['小樂園', ['fish', 'gacha']], ['遊戲設定', ['cfg', 'pageLay', 'mapLay', 'guide']]];
 const syMsg = t => { const m = $('#syMsg'); if (m) m.innerHTML = t; };
 function syCatState(sv, fs) { return fs.some(f => sv.dirty[f]) || (fs.indexOf('items') >= 0 && sv.q.some(o => o.k === 'item')) ? '📦' : sv.ver ? '✅' : '⏳'; }
 function syCenter(msg) {

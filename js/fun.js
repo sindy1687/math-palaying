@@ -1,48 +1,5 @@
 'use strict';
-/* ================= 森林小樂園：釣魚・扭蛋機・運動會・小屋按讚 ================= */
-
-/* ---------- 快速算式題（四選一，依年級難度） ---------- */
-const _rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
-function funMath(g) {
-  g = Math.min(6, Math.max(1, g | 0 || 4));
-  let q, a, dec = 0; const t = Math.random();
-  if (g === 1) {
-    if (t < .5) { const x = _rnd(3, 9), y = _rnd(2, 8); q = `${x} + ${y}`; a = x + y; }
-    else { const m = _rnd(6, 18), n = _rnd(2, m - 1); q = `${m} − ${n}`; a = m - n; }
-  } else if (g === 2) {
-    if (t < .4) { const x = _rnd(2, 9), y = _rnd(2, 9); q = `${x} × ${y}`; a = x * y; }
-    else { const x = _rnd(15, 95), y = _rnd(8, 80); if (t < .7) { q = `${x} + ${y}`; a = x + y; } else { const m = Math.max(x, y), n = Math.min(x, y); q = `${m} − ${n}`; a = m - n; } }
-  } else if (g === 3) {
-    if (t < .3) { const x = _rnd(3, 9), y = _rnd(3, 9); q = `${x} × ${y}`; a = x * y; }
-    else if (t < .55) { const y = _rnd(2, 9), r = _rnd(2, 9); q = `${y * r} ÷ ${y}`; a = r; }
-    else { const x = _rnd(120, 900), y = _rnd(60, 700); if (t < .8) { q = `${x} + ${y}`; a = x + y; } else { const m = Math.max(x, y), n = Math.min(x, y); q = `${m} − ${n}`; a = m - n; } }
-  } else if (g === 4) {
-    if (t < .3) { const x = _rnd(12, 96), y = _rnd(3, 9); q = `${x} × ${y}`; a = x * y; }
-    else if (t < .5) { const y = _rnd(11, 39), r = _rnd(4, 15); q = `${y * r} ÷ ${y}`; a = r; }
-    else { const x = _rnd(1200, 9800), y = _rnd(560, 9000); if (t < .75) { q = `${x} + ${y}`; a = x + y; } else { const m = Math.max(x, y), n = Math.min(x, y); q = `${m} − ${n}`; a = m - n; } }
-  } else if (g === 5) {
-    dec = 1;
-    if (t < .35) { const x = _rnd(11, 99) / 10, y = _rnd(2, 9); q = `${x} × ${y}`; a = +(x * y).toFixed(1); }
-    else if (t < .6) { const y = _rnd(2, 9) / 10, r = _rnd(3, 18); q = `${+(y * r).toFixed(1)} ÷ ${y}`; a = r; dec = 0; }
-    else { const x = _rnd(120, 950) / 10, y = _rnd(45, 400) / 10; if (t < .8) { q = `${x} + ${y}`; a = +(x + y).toFixed(1); } else { const m = Math.max(x, y), n = Math.min(x, y); q = `${m} − ${n}`; a = +(m - n).toFixed(1); } }
-  } else {
-    if (t < .3) { const x = _rnd(3, 9), y = _rnd(3, 9), z = _rnd(3, 9); q = `${x} + ${y} × ${z}`; a = x + y * z; }
-    else if (t < .55) { dec = 2; const x = _rnd(12, 48) / 4, y = _rnd(2, 8); q = `${x} × ${y}`; a = +(x * y).toFixed(2); if (a === Math.round(a)) { a = Math.round(a); dec = 0; } }
-    else if (t < .75) { const y = _rnd(15, 45) / 10, r = _rnd(3, 12); q = `${+(y * r).toFixed(1)} ÷ ${y}`; a = r; }
-    else { dec = 1; const x = _rnd(200, 900) / 10, y = _rnd(60, 300) / 10; q = `${x} − ${y}`; a = +(x - y).toFixed(1); }
-  }
-  const step = dec ? Math.pow(10, -dec) : 1, seen = new Set([a]), opts = [a];
-  let guard = 0;
-  while (opts.length < 4 && guard++ < 60) {
-    let v = a + (Math.random() < .5 ? 1 : -1) * _rnd(1, 9) * step;
-    if (Math.random() < .18) v = a * 10;
-    v = dec ? +v.toFixed(dec) : Math.round(v);
-    if (!seen.has(v) && v > -999) { seen.add(v); opts.push(v); }
-  }
-  while (opts.length < 4) { const v = a + opts.length * 11 + 1; if (!seen.has(v)) { seen.add(v); opts.push(v); } else opts.push(v + 7); }
-  opts.sort(() => Math.random() - .5);
-  return { t: `${q} = ？`, a, opts };
-}
+/* ================= 森林小樂園：釣魚・扭蛋機・小屋按讚 ================= */
 
 /* ================= 🎣 森林釣魚池 ================= */
 /* 圖：assets/fp-f01..20.webp（20 種魚）與 fp-pond/otter/rod/basket/bob1-3/rip1-2/splash1-2（tools/_slice_sheet.js 裁自 incoming/fish/） */
@@ -111,6 +68,8 @@ const FISH = [
 ];
 const FRW = [3, 6, 12, 25, 60], FRN = ['常見', '少見', '稀有', '史詩', '傳說'];
 const FISH_NEWGAIN = 10; // 新魚種見面禮（葉子幣主要靠每日任務）
+const FISH_COST = 2; // 每次拋竿花費（收竿、看結果、放生免費；落空不退）
+const FISH_LIMIT = 8; // 每日拋竿上限（兩座池塘共用，凌晨重置）
 const FISH_PRICE = [3, 7, 16, 16, 40]; // 放生觀察獎勵（依稀有度）：常見3・少見7・稀有16・特別40
 const fishPrice = r => FISH_PRICE[r] || 3;
 const FISH_TASKS = [
@@ -184,25 +143,22 @@ const pondTabs = () => `<div class="fp-ponds" role="tablist">
     <button class="fp-pondtab ${fishSt().pool === 'fantasy' ? 'on' : ''} ${fishUnlocked() ? '' : 'lock'}" data-fpond="fantasy" type="button" role="tab">✨ 奇幻祕池${fishUnlocked() ? '' : ` 🔒 <small>${fishKinds()}/10</small>`}</button>
     <button class="fp-pondtab fp-snd" id="fsnd" type="button" aria-pressed="${fishSt().mute ? 'true' : 'false'}" title="釣魚聲音">${fishSt().mute ? '🔇' : '🔊'}</button>
   </div>`;
+function fpStats() {
+  const f = fishToday(), tk = fishTask(), pct = Math.round(tk.prog / tk.def.goal * 100);
+  return `<div class="fp-card fp-task fp-taskm"><h3>每日任務</h3><b>${tk.def.t}</b><div class="fp-bar"><i style="width:${pct}%"></i></div><small>${tk.done ? '已完成！' : `${tk.prog}／${tk.def.goal}・領 ${tk.def.gain} 🍃`}</small></div><div class="fpstat"><b id="fused">${f.used}</b><span>今日拋竿</span></div><div class="fpstat"><b>${f.total}</b><span>累計釣到</span></div><button class="fpstat fp-howm" id="fhow" type="button"><b>📖</b><span>釣魚說明</span></button>`;
+}
 function fpSide() {
-  const f = fishSt(), kinds = fishKinds(), tk = fishTask(), pct = Math.round(tk.prog / tk.def.goal * 100);
-  return `<div class="fp-card fp-task"><h3>每日任務</h3><b>${tk.def.t}</b>
-      <div class="fp-bar"><i style="width:${pct}%"></i></div>
-      <small>${tk.done ? '已完成，明天換新任務！' : `進度 ${tk.prog}／${tk.def.goal}・完成領 ${tk.def.gain} 🍃`}</small></div>
-    <button class="fp-card fp-dexbtn" id="fdex" type="button">${fishImg('basket', 'fp-basket')}<span><h3>池塘圖鑑</h3><b>${kinds}／${FISH.length} 種</b><small>累計釣到 ${f.total} 隻</small></span></button>
+  const f = fishSt(), kinds = fishKinds();
+  return `<button class="fp-card fp-dexbtn" id="fdex" type="button">${fishImg('basket', 'fp-basket')}<span><h3>池塘圖鑑</h3><b>${kinds}／${FISH.length} 種</b><small>累計釣到 ${f.total} 隻</small></span></button>
     <button class="fp-card fp-otcard" id="fotter" type="button"><img class="fp-otimg" src="assets/gacham-a.webp" alt=""><span><h3>水獺扭蛋攤</h3><b>轉蛋券 ×${otterSt().tix}</b><small>本期主題：把池塘帶回家</small></span></button>
-    <button class="fp-card fp-prac ${f.practice ? 'on' : ''}" id="fprac" type="button" aria-pressed="${f.practice ? 'true' : 'false'}"><span><h3>練習模式 ${f.practice ? '開' : '關'}</h3><small>上鉤後不限時，照自己的速度收竿</small></span></button>
-    <button class="fp-card fp-how" id="fhow" type="button"><i>📖</i><span><h3>釣魚說明</h3><small>收竿時機・魚種機率</small></span></button>`;
+    <button class="fp-card fp-obscard" id="fobs" type="button"><i>📓</i><span><h3>水獺觀察簿</h3><b>今日觀察 ${obsSt().prog}／${OBS_GOAL}</b><small>幫水獺做紀錄，集觀察章</small></span></button>`;
 }
 function fpRefreshSide() {
-  $('#fpside').innerHTML = fpSide();
+  $('#fpside').innerHTML = fpSide(); const st = $('#fpstats'); if (st) st.innerHTML = fpStats();
   $('#fdex').onclick = () => { sfx('tap'); fpClear(); fishDex(); };
   const fo = $('#fotter'); if (fo) fo.onclick = () => otterGacha();
   const fh = $('#fhow'); if (fh) fh.onclick = () => { sfx('tap'); fishHow(); };
-  $('#fprac').onclick = () => {
-    sfx('tap'); const f = fishSt(); f.practice = f.practice ? 0 : 1; save();
-    fpSay(f.practice ? '練習模式開啟：上鉤後照自己的速度收竿！' : '練習模式關閉，浮標沉下去要趕快收竿喔！'); fpRefreshSide();
-  };
+  const fb = $('#fobs'); if (fb) fb.onclick = () => { sfx('tap'); obsBook(); };
 }
 let fpVoice = 0; /* 0 = 尚未挑選 */
 function fpPickVoice() {
@@ -243,33 +199,47 @@ function fpAmbSync() { /* 開關切換時同步：靜音 → 水聲與語音停�
 function fpAmbStop() { clearInterval(FP.ambChk); FP.ambChk = 0; if (FP.amb) FP.amb.pause(); try { speechSynthesis.cancel(); } catch (e) { } }
 function fpBtn() {
   const b = $('#fcast'); if (!b) return;
-  const s = FP.state, rod = fishImg('rod', 'fpb-rod');
-  b.innerHTML = s === 'idle' ? `${rod}拋竿` : s === 'result' ? `${fishImg('basket', 'fpb-rod')}放回池塘` : s === 'bite' ? `${rod}收竿！` : `${rod}收竿`;
-  b.disabled = s === 'swim';
-  b.classList.toggle('fp-reel', s === 'wait' || s === 'bite');
+  const s = FP.state, rod = fishImg('rod', 'fpb-rod'), poor = ST.leaves < FISH_COST, out = s === 'idle' && fishToday().used >= FISH_LIMIT;
+  b.innerHTML = out ? '🌙 今天的釣魚時間結束囉，明天再來！' : s === 'idle' ? (poor ? `需要 ${FISH_COST} 枚葉子幣` : `${rod}拋竿 <i class="fpcost">2 🍃</i>`) : s === 'result' ? `${fishImg('basket', 'fpb-rod')}放回池塘` : s === 'wait' ? `${rod}等待咬餌…` : `${rod}收竿！`;
+  b.disabled = s === 'swim' || out;
+  b.classList.toggle('fp-reel', s === 'bite');
+  b.classList.toggle('fp-wait', s === 'wait');
+  b.classList.toggle('fp-poor', out || (s === 'idle' && poor));
+  b.classList.toggle('fp-out', out);
+  fpBal();
   if (s === 'idle') { const sc = $('#fpond'); if (sc) sc.classList.remove('fishing'); }
 }
 function fpStatus(t, cls = '') { const e = $('#fbite'); if (e) { e.textContent = t; e.className = 'fp-bite' + (t ? ' show ' + cls : ''); } }
+const fpBal = () => { const lf = $('#fleaf'); if (lf) lf.textContent = ST.leaves; const rm = $('#frem'); if (rm) rm.textContent = Math.max(0, FISH_LIMIT - fishToday().used); };
+function fpLoc() {
+  const fan = fishSt().pool === 'fantasy' && fishUnlocked(), sc = $('#fpond');
+  if (sc) sc.classList.toggle('fantasy', fan);
+  const e = $('#floc'); if (e) e.textContent = fan ? '水晶洞池' : '森林池塘';
+  const sp = $('#fsparks'); if (sp) sp.innerHTML = fan ? '<i></i><i></i><i></i>' : '';
+}
 function fishOpen() {
   sfx('tap'); fpClear(); FP.state = 'idle';
   const f = fishToday(), fantasy = f.pool === 'fantasy' && fishUnlocked();
   modal(`<h2 class="fp-title">${fishImg('rod', 'fp-rodicon')}森林釣魚池</h2>
     <div class="fp-wrap">
       <div class="fp-main">
-        <div class="fp-otter">${fishImg('otter')}<div class="fp-bubble" id="fp-say">歡迎來到森林釣魚池！等浮標沉下去，再把魚朋友請上來吧。</div></div>
         ${pondTabs()}
         <div class="fp-scene${fantasy ? ' fantasy' : ''}" id="fpond">
           <img class="fp-pondimg" id="fbg0" src="assets/${fpBgList()[0]}.webp" alt="" draggable="false">
           <img class="fp-pondimg" id="fbg1" src="assets/${fpBgList()[0]}.webp" alt="" draggable="false" style="opacity:0">
+          <span class="fp-loc" id="floc">${fantasy ? '水晶洞池' : '森林池塘'}</span>
+          <span id="fsparks">${fantasy ? '<i></i><i></i><i></i>' : ''}</span>
           <img class="fp-rip" src="assets/fp-rip1.webp" alt="" draggable="false">
           <img class="fp-rodcast" id="frod" src="assets/fp-rod.webp" alt="" draggable="false">
           <img class="fp-fx" id="ffx" src="assets/fp-rip1.webp" alt="" draggable="false" hidden>
           <img class="fp-bob" id="fbob" src="assets/fp-bob1.webp" alt="浮標" draggable="false" hidden>
           <img class="fp-splash" id="fsplash" src="assets/fp-splash2.webp" alt="" draggable="false" hidden>
+          <div class="fp-otter2">${fishImg('otter')}<div class="fp-bubble2" id="fp-say">準備好了就拋竿吧！</div></div>
           <div class="fp-bite" id="fbite" role="status" aria-live="assertive"></div>
         </div>
-        <div class="row center fp-act"><button class="btn main" id="fcast" type="button">拋竿</button></div>
-        <p class="fishstat">今天釣了 <b id="fused">${f.used}</b> 次・累計 ${f.total} 隻・拋竿免費　<small class="dim">放生魚可以賺葉子幣・按空白鍵也能拋竿收竿</small></p>
+        <div class="fp-actrow"><button class="btn main" id="fcast" type="button">拋竿</button><span class="fphint2">🍃 餘額 <b id="fleaf">${ST.leaves}</b> 枚</span><span class="fphint2">🎣 今日剩餘 <b id="frem">${Math.max(0, FISH_LIMIT - f.used)}</b>／${FISH_LIMIT}</span></div>
+        <p class="fphint">也可按空白鍵</p>
+        <div class="fp-stats" id="fpstats"></div>
         <div class="fp-result" id="fq"></div>
       </div>
       <aside class="fp-side" id="fpside"></aside>
@@ -281,7 +251,7 @@ function fishOpen() {
     if (f.pool === b.dataset.fpond) return;
     fpClear(); FP.state = 'idle'; f.pool = b.dataset.fpond; save();
     const bob = $('#fbob'); if (bob) bob.hidden = true; $('#fq').innerHTML = ''; fpStatus('');
-    $('#fpond').classList.toggle('fantasy', f.pool === 'fantasy');
+    fpLoc();
     document.querySelectorAll('[data-fpond]').forEach(x => x.classList.toggle('on', x.dataset.fpond === f.pool));
     fpBgStart();
     fpSay(f.pool === 'fantasy' ? '月光下的祕池，聽說住著會發光的魚！' : '回到森林池塘囉！'); fpBtn();
@@ -306,7 +276,11 @@ function fpAct() {
   if (s === 'idle') fishCast(); else if (s === 'wait' || s === 'bite') fishReel(); else if (s === 'result') fishFree();
 }
 function fishCast() {
-  const f = fishToday(), bob = $('#fbob'), fx = $('#ffx'), rod = $('#frod');
+  const f = fishToday();
+  if (f.used >= FISH_LIMIT) { fpSay('今天的釣魚時間結束囉，明天再來！'); sfx('bad'); fpBtn(); return; }
+  if (ST.leaves < FISH_COST) { fpSay('完成今日任務或挑戰關卡，就能再賺葉子幣喔！'); toast(`拋竿需要 ${FISH_COST} 🍃`); sfx('bad'); return; }
+  ST.leaves -= FISH_COST; hud(); fpBal();
+  const bob = $('#fbob'), fx = $('#ffx'), rod = $('#frod');
   f.used++; f.casts = (f.casts || 0) + 1; save(); sfx('tap');
   FP.state = 'wait';
   $('#fq').innerHTML = ''; fpStatus('');
@@ -315,7 +289,7 @@ function fishCast() {
   /* 拋竿水花四格：小漣漪→大漣漪→水花→散開 */
   if (fx) { fx.hidden = false; ['rip1', 'rip2', 'splash1', 'splash2'].forEach((k, i) => setTimeout(() => { if (fx.isConnected) fx.src = `assets/fp-${k}.webp`; }, i * 170)); setTimeout(() => { if (fx.isConnected) fx.hidden = true; }, 810); }
   bob.hidden = false; bob.src = 'assets/fp-bob1.webp'; bob.className = 'fp-bob float drop';
-  $('#fused').textContent = f.used; fpSay('浮標落水囉，眼睛盯緊，等它沉下去！'); fpBtn();
+  $('#fused').textContent = f.used; fpSay('看著浮標，再等一下！'); fpBtn();
   const wait = 2000 + Math.random() * 3000;
   /* 等待中偶爾傾斜（不是上鉤） */
   if (Math.random() < .6 && wait > 2400) {
@@ -334,7 +308,7 @@ function fishBite() {
   fpStatus('浮標沉了！快收竿', 'hit'); fpSay('浮標沉了！快收竿！');
   const box = $('#fpond');
   if (box) for (let i = 0; i < 5; i++) { const b = document.createElement('i'); b.className = 'fp-bub fbite-bub'; b.style.left = `${33 + i * 7}%`; b.style.bottom = '36%'; b.style.animationDelay = `${i * .14}s`; box.appendChild(b); setTimeout(() => b.remove(), 2600); }
-  const win = fishSt().practice ? 0 : (fishSt().total < 3 ? 4000 : 2500); // 前三次放寬到 4 秒
+  const win = (fishSt().total < 3 ? 4000 : 2500); // 前三次放寬到 4 秒
   if (win) FP.t2 = setTimeout(() => {
     if (!bob.isConnected || FP.state !== 'bite') return;
     FP.state = 'idle'; bob.hidden = true; fpStatus('');
@@ -351,25 +325,25 @@ function fishReel() {
   const f = fishSt();
   f.tcasts = (f.tcasts || 0) + 1; fishTaskTick('timely'); fpRefreshSide();
   /* 教學第一次準時收竿必中；連脫兩次後下一次必中；其餘 85% */
-  if (f.total && !f.practice && (f.esc || 0) < 2 && Math.random() < .15) { f.esc = (f.esc || 0) + 1; save(); fishEscape(); return; }
+  if (f.total && (f.esc || 0) < 2 && Math.random() < .15) { f.esc = (f.esc || 0) + 1; save(); fishEscape(); return; }
   f.esc = 0; save(); fishCatch();
 }
 function fishEscape() {
-  FP.state = 'wait'; fpStatus(''); sfx('bad');
-  const bob = $('#fbob'), spl = $('#fsplash');
+  FP.state = 'idle'; fpStatus(''); sfx('bad');
+  const bob = $('#fbob'), spl = $('#fsplash'), sc = $('#fpond');
   if (spl) { spl.hidden = false; spl.className = 'fp-splash go'; setTimeout(() => { if (spl.isConnected) spl.hidden = true; }, 900); }
-  if (bob) { bob.src = 'assets/fp-bob1.webp'; bob.className = 'fp-bob float drop'; }
-  fpSay('你抓對時機了，魚剛好溜走啦！');
-  FP.t1 = setTimeout(fishBite, 2000 + Math.random() * 2500);
+  if (bob) bob.hidden = true;
+  if (sc) sc.classList.remove('fishing');
+  fpSay('你抓對時機了，魚剛好溜走啦！再拋一竿吧！'); fpBtn(); setTimeout(() => toast('📓 魚溜走了？到「水獺觀察簿」做題吧！'), 1300);
 }
 function fishCatch() {
   const f = fishSt(), sp = fishPick(), cm = Math.round(sp.lo + Math.random() * (sp.hi - sp.lo));
-  FP.sp = sp;
+  FP.sp = sp; FP.lastSp = sp;
   const rec = f.dex[sp.id] || (f.dex[sp.id] = { n: 0, best: 0 });
   const isNew = !rec.n, isBest = cm > rec.best;
   rec.n++; rec.best = Math.max(rec.best, cm); f.total++;
   const gain = isNew ? FISH_NEWGAIN : 0;
-  if (gain) { ST.leaves += gain; hud(); }
+  if (gain) { ST.leaves += gain; hud(); fpBal(); }
   save(); sfx('win');
   if (sp.r >= 3) { try { celebrate(true); } catch (e) { } }
   FP.state = 'result';
@@ -380,8 +354,8 @@ function fishCatch() {
     <b>${sp.n}</b>
     <span class="fp-meta">${fpChip(sp.r)}${sp.visitor ? '<i class="rar fp-vis">特別訪客</i>' : ''}<i>📏 ${cm} cm</i><i>📍 ${fishArea(sp)}</i></span>
     ${isNew ? '<i class="fnew">新魚種！已記入圖鑑</i>' : isBest ? '<i class="fnew">🏆 最大紀錄！</i>' : ''}
-    <p class="fp-blurb">${sp.t}</p>${gain ? `<span class="fgain">+${gain} 🍃</span>` : ''}<button class="btn main fp-rel" id="frel" type="button">放回池塘 <i class="fpgain">+${fishPrice(sp.r)} 🍃</i></button></div>`;
-  $('#frel').onclick = fpAct;
+    <p class="fp-blurb">${sp.t}</p>${gain ? `<span class="fgain">+${gain} 🍃</span>` : ''}<button class="btn main fp-rel" id="frel" type="button">放回池塘・領取 <i class="fpgain">${fishPrice(sp.r)} 🍃</i></button><button class="btn fp-rec" id="frec" type="button">📓 幫水獺做紀錄</button></div>`;
+  $('#frel').onclick = fpAct; const rc = $('#frec'); if (rc) rc.onclick = () => { sfx('tap'); fishFree(); setTimeout(() => { const idx = obsSt().qs.findIndex(x => !x.done); idx >= 0 ? obsQ(idx) : obsBook(); }, 900); };
   fpSay(sp.visitor ? '哇！水面冒出銀色泡泡，是月光鯉魚來訪！' : '釣到啦！要不要把牠放回池塘呢？');
   fishTaskTick('catch', sp.id); fpRefreshSide(); fpBtn(); fishMile();
   otterTick(isNew);
@@ -401,7 +375,7 @@ function fishFree() {
   if (FP.state !== 'result') return;
   sfx('tap'); FP.state = 'swim';
   const gain = FP.sp ? fishPrice(FP.sp.r) : 0; FP.sp = null;
-  if (gain) { ST.leaves += gain; save(); hud(); }
+  if (gain) { ST.leaves += gain; save(); hud(); fpBal(); }
   const img = $('#fq .fp-fish'); if (img) { img.classList.remove('leap'); img.classList.add('dive'); }
   $('#fq').classList.add('fade');
   fishTaskTick('free'); fpRefreshSide();
@@ -419,19 +393,116 @@ function fishHow() {
       <tr><td>一般模式準時收竿</td><td class="otw">85%</td><td>15%</td></tr>
       <tr><td>太早收竿或錯過時間</td><td class="otw">0%</td><td>100%</td></tr></table>
     <p class="otnote"><b>避免連續落空</b>：如果連續兩次準時收竿，魚都掙脫了，下一次準時收竿就一定釣到。提前收竿或超時不累計到這個次數。</p>
-    <p class="otnote">一般模式有 <b>2.5 秒</b>可以收竿，前三次成功前延長至 <b>4 秒</b>。練習模式會讓提示一直亮著，等準備好再收竿，而且練習時魚不會掙脫。「準時收竿」任務中，魚掙脫的那次也算進度。</p>
+    <p class="otnote">一般模式有 <b>2.5 秒</b>可以收竿，前三次成功前延長至 <b>4 秒</b>。「準時收竿」任務中，魚掙脫的那次也算進度。</p>
     <p class="otnote">咬餌時會顯示「浮標沉了！快收竿」。準時但魚掙脫時浮標會彈回水面，小水獺會說「你抓對時機了，魚剛好溜走啦！」太早或太晚則有對應的小提示。</p>
     ${tc ? `<p class="othello">📊 你目前準時收竿 ${tc} 次・釣到 ${f.total} 隻・成功率 ${rate}%</p>` : ''}
     <h3 class="fph3">成功後抽魚種</h3>
     <table class="otodds"><tr><th>稀有度</th><th>機率</th><th>魚種範例</th></tr>
       ${tierN.map((n, t) => `<tr><td><b>${n}</b></td><td class="otw">${tierW[t]}%</td><td class="otit">${FISH.filter(s => inTier(s.r, t)).slice(0, 3).map(s => `<div>${s.n}</div>`).join('')}</td></tr>`).join('')}</table>
     <p class="otnote">教學第一次成功固定釣到<b>橘點小魚</b>。之後每次釣到魚，再依所在池塘抽選魚種，表中的機率是每個稀有度的總機率，<b>以成功釣到魚為前提</b>。同一座池塘中，同級的魚平分該級機率。釣到重複的魚也算成功，照樣可以放生並累計任務進度。</p>
+    <p class="othello">💰 每拋一次竿要 <b>2 枚葉子幣</b>，收竿、看結果、放生都免費；魚溜走或錯過收竿不退回，但也算一次。<b>每天最多拋竿 ${FISH_LIMIT} 次</b>，兩座池塘共用，凌晨 0 點重置。把魚放回池塘，小水獺會發「觀察獎勵」：常見 +3・少見 +7・稀有 +16・特別 +40 枚。每日釣魚任務送轉蛋券，平時釣魚賺葉子幣！<br>📓 釣到魚或魚溜走時，可以打開「水獺觀察簿」做觀察任務，一天 3 題、答錯有提示；做完領觀察章集點換獎勵。</p>
     <div class="row center"><button class="btn main" id="fhback">回釣魚池</button></div>`, 'fp-modal');
   $('#fhback').onclick = fishOpen;
 }
+/* ---------- 水獺觀察簿：釣到魚變成數學題 ---------- */
+const OBS_BAND = () => (ST.grade || 4) <= 2 ? 'count' : (ST.grade || 4) <= 4 ? 'measure' : (ST.grade || 6) <= 6 ? 'frac' : 'data';
+const OBS_NAME = { count: '🔢 數一數', measure: '📏 量一量', frac: '🍰 算一算', data: '📊 讀一讀資料' };
+const OBS_GOAL = 3;
+const obsR = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const obsSt = () => { const f = fishSt(), d = today(); if (!f.obs || f.obs.day !== d) f.obs = { day: d, prog: 0, qs: obsGen() }; return f.obs; };
+function obsGen() {
+  const band = OBS_BAND(), mk = [];
+  for (let i = 0; i < OBS_GOAL; i++) {
+    if (band === 'count') { const a = obsR(3, 6), b = obsR(2, 4); mk.push({ t: 'count', a, b, ans: a + b, done: 0 }); }
+    else if (band === 'measure') { mk.push({ t: 'measure', len: obsR(5, 15), done: 0 }); }
+    else if (band === 'frac') { const T = [8, 10, 12][obsR(0, 2)], P = obsR(2, Math.min(4, T - 3)); mk.push({ t: 'frac', T, P, done: 0 }); }
+    else { let ca, ha, cb, hb; do { ca = obsR(8, 12); ha = obsR(4, 8); cb = obsR(8, 12); hb = obsR(4, 8); } while (Math.abs(ha / ca - hb / cb) < .08); mk.push({ t: 'data', ca, ha, cb, hb, done: 0 }); }
+  }
+  return mk;
+}
+const obsFish = () => FP.lastSp || (FISH.find(s => fishSt().dex[s.id] && s.img[0] === 'f') || FISH[0]);
+function obsBook() {
+  const o = obsSt(), f = fishSt(), sn = f.stampN || 0;
+  modal(`<h2>📓 水獺觀察簿</h2><p class="othello">幫小水獺把釣魚紀錄整理好！一天 ${OBS_GOAL} 題觀察任務，答錯可以看提示再試。做完領觀察章，集章換特別獎勵。</p>
+    <div class="obrows">${o.qs.map((q, i) => `<div class="obrow ${q.done ? 'ok' : ''}"><b>第 ${i + 1} 題</b><span>${OBS_NAME[q.t]}</span>${q.done ? '<i class="obok">✓ 完成</i>' : `<button class="btn sm main" data-ob="${i}">開始</button>`}</div>`).join('')}</div>
+    <p class="othello">今日觀察 ${o.prog}／${OBS_GOAL} ・ 觀察章 ${sn} 枚${f.stampDay === today() ? '（今天已領）' : ''}</p>
+    <div class="obgoal"><span>🎁 集章獎勵</span>
+      <div class="obg ${sn >= 3 ? 'ok' : ''}">3 章 → 魚圖鑑封面${sn >= 3 ? ' ✓' : `（還差 ${3 - sn}）`}</div>
+      <div class="obg ${sn >= 5 ? 'ok' : ''}">5 章 → 小屋魚形尺${sn >= 5 ? ' ✓' : `（還差 ${5 - sn}）`}</div></div>
+    <div class="row center"><button class="btn" id="obback">回釣魚池</button></div>`, 'fp-modal');
+  $('#obback').onclick = fishOpen;
+  document.querySelectorAll('[data-ob]').forEach(b => b.onclick = () => { sfx('tap'); obsQ(+b.dataset.ob); });
+}
+function obsQ(i) {
+  const o = obsSt(), q = o.qs[i]; if (!q || q.done) return obsBook();
+  const sp = obsFish(), just = FP.sp === sp ? '<p class="othello">用剛釣到的魚做紀錄！</p>' : '';
+  let body = '', init = () => { };
+  if (q.t === 'count') {
+    body = `<p class="obask">荷葉旁有 <b>${q.a}</b> 條魚，又游來 <b>${q.b}</b> 條，現在有幾條？</p>
+      <div class="obcount">${[...Array(q.a + q.b)].map((_, n) => `<button class="obf ${n >= q.a ? 'new' : ''}" data-f="${n}" type="button">${fishImg(sp.img)}<i>${n + 1}</i></button>`).join('')}</div>
+      <div class="obopts">${[q.ans - 1, q.ans, q.ans + 1, q.ans + 2].sort(() => Math.random() - .5).map(v => `<button class="btn obopt" data-v="${v}">${v}</button>`).join('')}</div>`;
+    init = () => { document.querySelectorAll('.obf').forEach(b => b.onclick = () => b.classList.toggle('cnt')); document.querySelectorAll('.obopt').forEach(b => b.onclick = () => { window._OB.pick = +b.dataset.v; obsChk(); }); };
+  } else if (q.t === 'measure') {
+    const SC = 14, w = q.len * SC;
+    body = `<p class="obask">拖動尺，把 <b>0 刻度</b>對準魚嘴，再讀出魚尾的刻度。這條魚有多長？</p>
+      <div class="obtank" id="obtank"><div class="obfish" id="obfish" style="width:${w}px">${fishImg(sp.img)}</div>
+        <div class="obrule" id="obrule" style="left:${obsR(40, 180)}px">${[...Array(16)].map((_, n) => `<i style="left:${n * SC}px">${n % 5 === 0 ? `<b>${n}</b>` : ''}</i>`).join('')}<em>cm</em></div></div>
+      <div class="row center obans"><input class="num obnum" id="obn" type="number" inputmode="numeric" placeholder="幾公分"> cm <button class="btn main" id="obgo">寫下紀錄</button></div>`;
+    init = () => {
+      const rule = $('#obrule'), fish = $('#obfish'), tank = $('#obtank'); let drag = null;
+      rule.addEventListener('pointerdown', e => { drag = e.clientX - rule.offsetLeft; rule.setPointerCapture(e.pointerId); });
+      rule.addEventListener('pointermove', e => { if (drag === null) return; const fl = fish.offsetLeft + 4; rule.style.left = Math.max(0, Math.min(tank.clientWidth - rule.offsetWidth, e.clientX - drag)) + 'px'; rule.classList.toggle('ob-ok', Math.abs(rule.offsetLeft - fl) <= 6); });
+      rule.addEventListener('pointerup', () => { const fl = fish.offsetLeft + 4; if (Math.abs(rule.offsetLeft - fl) <= 6) { rule.style.left = fl + 'px'; rule.classList.add('ob-ok'); } drag = null; });
+      $('#obgo').onclick = obsChk;
+    };
+  } else if (q.t === 'frac') {
+    const other = FISH.find(s => s.img !== sp.img && s.img[0] === 'f') || FISH[1];
+    const cells = [...Array(q.P)].fill(sp.img).concat([...Array(q.T - q.P)].fill(other.img)).sort(() => Math.random() - .5);
+    body = `<p class="obask">觀察卡上有 <b>${q.T}</b> 條魚，其中 ${q.P} 條是<b>${sp.n}</b>。${sp.n}占全部的幾分之幾？</p>
+      <p class="obhint2">先點一點，把 ${sp.n} 圈起來，再填分數。</p>
+      <div class="obgrid">${cells.map((im, n) => `<button class="obf ${im === sp.img ? 'tgt' : ''}" type="button">${fishImg(im)}</button>`).join('')}</div>
+      <div class="row center obans"><input class="num obnum" id="obn" type="number" inputmode="numeric" placeholder="分子"><b class="obfrac">／</b><input class="num obnum" id="obd" type="number" inputmode="numeric" placeholder="分母"><button class="btn main" id="obgo">寫下紀錄</button></div>`;
+    init = () => { document.querySelectorAll('.obf').forEach(b => b.onclick = () => b.classList.toggle('cnt')); $('#obgo').onclick = obsChk; };
+  } else {
+    const rA = Math.round(q.ha / q.ca * 100), rB = Math.round(q.hb / q.cb * 100), win = q.ha / q.ca > q.hb / q.cb ? 'a' : 'b';
+    q.win = win; q.rate = win === 'a' ? rA : rB;
+    body = `<p class="obask">哪座池塘在這份紀錄中的<b>成功率</b>較高？（成功率＝釣到÷拋竿×100%）</p>
+      <div class="obdata"><div class="obcard" data-p="a"><h4>🏞 森林池塘</h4><b>${q.ca}</b><span>次拋竿</span><b class="obgood">${q.ha}</b><span>條釣到</span><i>成功率：? %</i></div>
+        <div class="obcard" data-p="b"><h4>✨ 奇幻祕池</h4><b>${q.cb}</b><span>次拋竿</span><b class="obgood">${q.hb}</b><span>條釣到</span><i>成功率：? %</i></div></div>
+      <div class="row center obans"><button class="btn obpick" data-pick="a">🏞 森林池塘</button><button class="btn obpick" data-pick="b">✨ 奇幻祕池</button><input class="num obnum" id="obn" type="number" inputmode="numeric" placeholder="成功率"> % <button class="btn main" id="obgo">寫下紀錄</button></div>`;
+    init = () => { document.querySelectorAll('.obpick,.obcard').forEach(b => b.onclick = () => { document.querySelectorAll('.obpick,.obcard').forEach(x => x.classList.toggle('on', (x.dataset.pick || x.dataset.p) === (b.dataset.pick || b.dataset.p))); }); $('#obgo').onclick = obsChk; };
+  }
+  const hints = { count: '可以一條一條點著數：把每條魚都點一次，最後一個號碼就是答案。', measure: '先把尺的 0 刻度對準魚嘴（尺會變綠色），再看看魚尾停在幾公分。', frac: `先圈出 ${sp.n}，圈到的數量是分母的全部中的「分子」，全部魚的數量是「分母」。`, data: '成功率＝釣到÷拋竿×100%。分別算算兩座池塘，再比比看。' };
+  window._OB = { i, q };
+  modal(`<h2>${OBS_NAME[q.t]}<small class="dim">今日觀察 ${o.prog}／${OBS_GOAL}</small></h2>${just}
+    <div class="obcardbox">${body}</div>
+    <p class="obhint" id="obhint"></p>
+    <div class="row center"><button class="btn" id="obquit">回觀察簿</button></div>`, 'fp-modal');
+  init();
+  window._OB.hint = hints[q.t];
+  $('#obquit').onclick = obsBook;
+}
+function obsChk() {
+  const { i, q, hint } = window._OB, he = $('#obhint');
+  let ok = false;
+  if (q.t === 'count') ok = window._OB.pick === q.ans;
+  else if (q.t === 'measure') ok = Math.round(+$('#obn').value) === q.len && $('#obrule').classList.contains('ob-ok');
+  else if (q.t === 'frac') { const n = +$('#obn').value, d = +$('#obd').value, selT = document.querySelectorAll('.obf.tgt.cnt').length, selO = document.querySelectorAll('.obf:not(.tgt).cnt').length; ok = selT === q.P && selO === 0 && d > 0 && n * q.T === d * q.P; }
+  else { const p = (document.querySelector('.obpick.on') || {}).dataset ? document.querySelector('.obpick.on').dataset.pick : ''; ok = p === q.win && +$('#obn').value === q.rate; }
+  if (!ok) { sfx('bad'); if (he) { he.textContent = '💡 ' + hint; he.classList.add('show'); } return; }
+  const o = obsSt(), f = fishSt(); q.done = 1; o.prog++; save(); sfx('win');
+  let extra = '';
+  if (o.prog >= OBS_GOAL && f.stampDay !== today()) { f.stampDay = today(); f.stampN = (f.stampN || 0) + 1; save(); extra = `<p class="othello">🏅 今天的觀察任務都完成了！獲得<b>觀察章 ×1</b>（現在共 ${f.stampN} 枚）</p>`; setTimeout(() => toast('🏅 獲得觀察章！'), 500);
+    if (f.stampN >= 3 && !f.obscover) { f.obscover = 1; save(); setTimeout(() => toast('✨ 解鎖「魚圖鑑封面」！'), 1400); }
+    if (f.stampN >= 5 && !ST.owned.fishruler) { ST.owned.fishruler = 1; save(); setTimeout(() => toast('📏 解鎖「魚形尺」！已放進小屋背包'), 2200); } }
+  modal(`<h2>✅ 紀錄完成！</h2><p class="othello">小水獺把這筆資料收進觀察簿了。今日觀察 ${o.prog}／${OBS_GOAL}</p>${extra}
+    <div class="row center">${o.qs.some(x => !x.done) ? '<button class="btn main" id="obnext">下一題</button>' : ''}<button class="btn" id="obquit">回觀察簿</button></div>`, 'fp-modal');
+  if ($('#obnext')) $('#obnext').onclick = () => obsQ(o.qs.findIndex(x => !x.done));
+  $('#obquit').onclick = obsBook;
+}
 function fishDex() {
   const f = fishSt();
-  modal(`<h2>${fishImg('basket', 'fp-rodicon')}池塘圖鑑 <small class="dim">${fishKinds()}/${FISH.length}</small></h2>
+  modal(`<h2>${fishImg('basket', 'fp-rodicon')}${f.obscover ? '✨' : ''}池塘圖鑑 <small class="dim">${fishKinds()}/${FISH.length}${f.obscover ? '・觀察家的圖鑑' : ''}</small></h2>
     <div class="fdexgrid fp-dexgrid">${[...FISH].sort((a, b) => (a.img[0] === 'h') - (b.img[0] === 'h') || a.r - b.r).map(sp => { const d = f.dex[sp.id];
       return `<div class="fdex ${d ? 'got r' + sp.r : ''}"><div class="fp-dimg">${fishImg(sp.img, d ? '' : 'fp-lock')}</div><b>${d ? sp.n : '？？？'}</b><small class="farea">${fishArea(sp)}</small>${d ? `<small>×${d.n}・最大 ${d.best}cm</small>${fpChip(sp.r)}${sp.visitor ? '<i class="rar fp-vis">特別訪客</i>' : ''}<small class="fblurb">${sp.t}</small>` : `<small class="fclue">${fishHint(sp)}</small>`}</div>`; }).join('')}</div>
     <div class="row center"><button class="btn main" id="fdback">回釣魚池</button></div>`, 'fp-modal');
@@ -669,6 +740,7 @@ const FURN_DRAW = {
   stage: () => `<rect x="18" y="92" width="84" height="18" rx="4" fill="#8a5a3b" stroke="#6b4226" stroke-width="3"/><rect x="18" y="92" width="84" height="6" fill="#a9714a"/><path d="M14 20 Q60 12 106 20 L106 34 Q60 26 14 34 Z" fill="#b84a5f" stroke="#8a3040" stroke-width="2.5"/><path d="M14 34 Q22 60 16 92 L30 92 Q24 58 30 32 Z" fill="#c85a6e" stroke="#8a3040" stroke-width="2.5"/><path d="M106 34 Q98 60 104 92 L90 92 Q96 58 90 32 Z" fill="#c85a6e" stroke="#8a3040" stroke-width="2.5"/><rect x="34" y="40" width="52" height="52" rx="4" fill="#fdf0d0"/><g fill="#ffd97a"><circle cx="40" cy="30" r="2.6"/><circle cx="52" cy="27" r="2.6"/><circle cx="64" cy="27" r="2.6"/><circle cx="76" cy="27" r="2.6"/><circle cx="86" cy="30" r="2.6"/></g><ellipse cx="60" cy="92" rx="24" ry="5" fill="#fff3c4" opacity=".6"/>`,
   partywall: () => `<path d="M14 22 Q60 42 106 22" stroke="#8a6a4f" stroke-width="2.5" fill="none"/><g><path d="M22 26 L30 44 L36 29 Z" fill="#e86a5a"/><path d="M40 32 L47 50 L54 34 Z" fill="#ffd97a"/><path d="M58 35 L64 52 L72 34 Z" fill="#7ec8e8"/><path d="M76 32 L82 49 L90 28 Z" fill="#8fd77f"/><path d="M94 26 L100 41 L106 24 Z" fill="#ffb7c9"/></g><g fill="#fff" opacity=".9"><circle cx="30" cy="60" r="1.8"/><circle cx="55" cy="68" r="1.5"/><circle cx="80" cy="58" r="1.8"/><circle cx="44" cy="74" r="1.4"/><circle cx="70" cy="76" r="1.6"/></g>`,
   woodfloor: () => `<ellipse cx="60" cy="98" rx="54" ry="18" fill="#a9714a"/><ellipse cx="60" cy="95" rx="54" ry="18" fill="#c89568"/><g stroke="#a9714a" stroke-width="2"><path d="M14 88 Q60 80 106 88"/><path d="M10 95 Q60 87 110 95"/><path d="M14 102 Q60 94 106 102"/></g><g fill="#8a5a3b" opacity=".5"><ellipse cx="38" cy="92" rx="3" ry="1.6"/><ellipse cx="72" cy="98" rx="3" ry="1.6"/><ellipse cx="54" cy="88" rx="2.4" ry="1.3"/></g>`,
+  fishruler: () => `<ellipse cx="60" cy="102" rx="36" ry="6" fill="#000" opacity=".1"/><g transform="rotate(-8 60 70)"><rect x="18" y="58" width="84" height="22" rx="10" fill="#f6d284" stroke="#b98a3a" stroke-width="2.5"/><circle cx="30" cy="69" r="3.5" fill="#5b4126"/><path d="M92 62 L106 52 L106 86 L92 76 Z" fill="#f6d284" stroke="#b98a3a" stroke-width="2.5"/>${[10,22,34,46,58,70,80].map(x=>`<line x1="${x}" y1="58" x2="${x}" y2="${x%20===10?72:64}" stroke="#8a6224" stroke-width="1.5"/>`).join('')}</g>`,
   shelldeco: () => `<ellipse cx="60" cy="104" rx="30" ry="7" fill="#000" opacity=".1"/><path d="M60 44 Q86 52 92 82 Q88 100 60 102 Q32 100 28 82 Q34 52 60 44" fill="#ffd9d0" stroke="#e8a08a" stroke-width="2.5"/><path d="M60 44 L60 100 M47 49 L44 97 M73 49 L76 97 M38 60 L34 88 M82 60 L86 88" stroke="#e8a08a" stroke-width="2" fill="none"/><path d="M28 82 Q60 96 92 82 L90 92 Q60 106 30 92 Z" fill="#f7d9a8"/><circle cx="60" cy="88" r="5" fill="#fff"/><circle cx="60" cy="88" r="5" fill="none" stroke="#e0c98a" stroke-width="1.5"/>`,
 };
 /* 使用者提供的家具圖（切片 webp）：底部對齊 y=118 基準線 */
@@ -703,6 +775,7 @@ Object.assign(FURN, {
   stage: { name: '小舞台', cat: 'S', r: 2, w: 1.6, price: 340, act: 'photo', use: '選站位和背景，拍一張小屋合照', draw: () => FURN_IMG('stage') },
   partywall: { name: '派對布幕', cat: 'B', r: 0, w: 1.2, wall: true, price: 160, act: 'photo', use: '選站位和背景，拍一張小屋合照', draw: () => FURN_IMG('partywall') },
   shelldeco: { name: '小貝殼擺件', cat: 'S', r: 0, w: 0.6, price: 90, use: '擺在桌面或地板，紀念今天的池塘', draw: FURN_DRAW.shelldeco },
+  fishruler: { name: '魚形尺', cat: 'S', r: 1, w: 1.0, price: 0, use: '幫水獺做觀察紀錄換來的魚形木尺，集滿 5 枚觀察章的獎勵', draw: FURN_DRAW.fishruler },
 });
 /* 舊家具依分類自動配上互動與用途 */
 Object.entries(FURN).forEach(([k, f]) => {
@@ -896,51 +969,6 @@ setInterval(() => {
   petsHere().forEach(k => { const P = PETPOS[k]; if (!P) return;
     rugs.forEach(p => { const [fw, fd] = foot(FURN[p.id], g); if (P.u * g.c >= p.c - 0.3 && P.u * g.c <= p.c + fw + 0.3 && P.v * g.r >= p.r - 0.2 && P.v * g.r <= p.r + fd + 0.6) { const now = Date.now(); if (!p.__bub || now - p.__bub > 3500) { p.__bub = now; const [ax, ay] = itemAnchor(p, g); fxBurst(ax, ay - 8, ['🫧'], 'fxbub', 4); } } }); });
 }, 1600);
-
-/* ================= 🏃 森林運動會 ================= */
-const RACE_STEPS = 10, RACE_LANES = ['bunny', 'cat', 'corgi', 'chick', 'hedgehog', 'deer', 'sheep'];
-const raceSt = () => ST.race || (ST.race = { plays: 0, wins: 0, best: 0 });
-function raceOpen() {
-  sfx('tap'); const R = raceSt();
-  modal(`<h2>🏃 森林運動會・算式接力賽</h2>
-    <p class="center mnote">答對算式你的動物就前進一格，最先跑完 ${RACE_STEPS} 格獲勝！前三名有葉子幣獎勵。</p>
-    <div class="racestat center">出賽 ${R.plays} 場・冠軍 ${R.wins} 場${R.best ? `・最佳 ${(R.best / 1000).toFixed(1)} 秒` : ''}</div>
-    <div class="racetrack" id="rtrack"></div>
-    <div class="raceq" id="rq"><button class="btn main" id="rstart">🏁 開始比賽</button></div>`, 'wide');
-  const others = RACE_LANES.filter(k => k !== ST.avatar).sort(() => Math.random() - .5).slice(0, 3);
-  const lanes = [{ k: ST.avatar || 'bear', n: ST.name || '我', me: 1 }, ...others.map(k => ({ k, n: PETS[k] || k, me: 0 }))];
-  $('#rtrack').innerHTML = lanes.map((l, i) => `<div class="rlane"><span class="rname">${l.me ? '⭐ ' : ''}${lbEsc(l.n)}</span><div class="rpath"><div class="rflag">🏁</div><div class="rani" id="rani${i}"><svg viewBox="-70 -140 140 145">${animal(l.k, 0, 0, .9)}</svg></div></div></div>`).join('');
-  $('#rstart').onclick = () => raceRun(lanes);
-}
-function raceRun(lanes) {
-  const steps = lanes.map(() => 0), speeds = lanes.map((l, i) => l.me ? 0 : _rnd(1550, 2600));
-  let done = false, t0 = 0, q = null;
-  lanes.forEach((l, i) => { $('#rani' + i).style.left = '2%'; });
-  const rq = $('#rq');
-  const countdown = n => { rq.innerHTML = `<div class="rcount">${n > 0 ? n : 'GO!'}</div>`; sfx('tap'); if (n > 0) setTimeout(() => countdown(n - 1), 700); else setTimeout(start, 500); };
-  const next = () => { q = funMath(ST.grade || 4); rq.innerHTML = `<div class="rquiz"><b>${q.t}</b><div class="rqopts">${q.opts.map(v => `<button class="btn" data-v="${v}">${v}</button>`).join('')}</div></div>`;
-    rq.querySelectorAll('[data-v]').forEach(b => b.onclick = () => {
-      if (done) return;
-      if (String(b.dataset.v) === String(q.a)) { sfx('coin'); step(0); if (!done) next(); }
-      else { sfx('bad'); b.classList.add('shake'); b.disabled = true; }
-    }); };
-  const step = i => { if (steps[i] >= RACE_STEPS) return; steps[i]++; const el = $('#rani' + i); if (el) el.style.left = (2 + steps[i] / RACE_STEPS * 88) + '%'; if (steps[i] >= RACE_STEPS) finishCheck(); };
-  const cpuT = setInterval(() => { if (done) return; lanes.forEach((l, i) => { if (!l.me && Math.random() < 1000 / speeds[i] * 500) step(i); }); }, 500);
-  const finishCheck = () => {
-    if (steps[0] < RACE_STEPS && steps.filter((s, i) => i && s >= RACE_STEPS).length < 3) return;
-    done = true; clearInterval(cpuT);
-    const rank = 1 + steps.filter((s, i) => i && s >= RACE_STEPS).length;
-    const R = raceSt(); R.plays++; const ms = Date.now() - t0, first = rank === 1;
-    if (first) { R.wins++; if (!R.best || ms < R.best) R.best = ms; }
-    const gain = [40, 20, 10, 5][Math.min(3, rank - 1)]; ST.leaves += gain; save(); hud();
-    const medals = ['🥇', '🥈', '🥉', '4️⃣'];
-    rq.innerHTML = `<div class="rresult"><div class="rmedal">${medals[rank - 1]}</div><b>${first ? '冠軍！' : `第 ${rank} 名`}</b><span>${(ms / 1000).toFixed(1)} 秒・+${gain} 🍃</span><div class="row center"><button class="btn main" id="ragain">再跑一次</button><button class="btn" id="rdone">好了</button></div></div>`;
-    sfx(first ? 'win' : 'ok'); if (first) { try { celebrate(true); } catch (e) {} }
-    $('#ragain').onclick = raceOpen; $('#rdone').onclick = closeModal;
-  };
-  const start = () => { t0 = Date.now(); next(); };
-  countdown(3);
-}
 
 /* ================= 💌 小屋按讚・留言 ================= */
 const HSTAMPS = ['👍', '🌟', '🌸', '🐾', '🎀', '🍀', '⚽', '🎈', '🌈', '💎'];
