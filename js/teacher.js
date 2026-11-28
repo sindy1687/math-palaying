@@ -121,6 +121,7 @@ async function tStu(u) {
   const p = $('#tPanel'); if (!p || !p.isConnected) return;
   if (!j.ok) { p.innerHTML = `<p class="mnote">${tErr(j)}</p>`; return; }
   p.innerHTML = tStuHtml(j);
+  tSubLoad(u);
   const db = $('#tDelBox');
   if ($('#tDel') && db) $('#tDel').onclick = () => {
     db.innerHTML = `⚠️ 確定刪除「${tEsc(j.n || u)}」？雲端存檔、排行榜、金鑰、帳號綁定都會一併刪除，<b>無法復原</b>。（學生若繼續玩，下次同步會重建一筆全新資料。） <button class="btn sm tdel" id="tDelYes">確定刪除</button> <button class="btn sm" id="tDelNo">取消</button>`;
@@ -160,6 +161,38 @@ function tExDet(h) {
     ${h.good && h.good.length ? `<p class="mnote dim">✅ 已熟觀念：${h.good.map(tEsc).join('、')}</p>` : ''}
     ${bad.length ? `<table class="ttab"><tr><th>題目</th><th>學生答</th><th>正解</th></tr>${bad.slice(0, 10).map(x => `<tr class="twarn"><td>${tEsc(x.t)}${x.ex ? `<br><small class="dim">${tEsc(x.ex)}</small>` : ''}</td><td>${tEsc(x.g)}</td><td>${tEsc(x.r)}</td></tr>`).join('')}</table>${bad.length > 10 ? `<p class="dim">…共錯 ${bad.length} 題，只列出前 10 題</p>` : ''}` : '<p class="mnote">全對！</p>'}
   </details>`;
+}
+/* ---------- 雲端考卷：老師專區直接看，不用翻雲端資料夾 ---------- */
+const T_SUBZH = { submitted: '📮 已交卷，待批改', returned: '🔁 退回訂正', resubmitted: '📮 已訂正，待檢查', done: '✅ 批改完成' };
+const tAns = a => a == null || a === '' ? '（沒作答）' : Array.isArray(a) ? a.join(', ') : typeof a === 'object' ? JSON.stringify(a).slice(0, 60) : String(a);
+async function tSubLoad(u) {
+  const box = $('#tSubs'); if (!box) return;
+  const j = await TCH.call('tsubs', { u });
+  if (!box.isConnected) return;
+  if (!j.ok) { box.innerHTML = ''; return; }
+  box.innerHTML = (j.subs || []).map(s => `<article class="excard trow" data-tsub="${tEsc(s.sid)}" data-f="${tEsc(s.folder || '')}">
+    <div><b>${tEsc(s.title)}</b></div>
+    <span>${T_SUBZH[s.status] || tEsc(s.status)}｜${s.score != null ? `<b>${s.score}／${s.total} 分</b>` : '待批改'}${s.rounds > 1 ? `｜訂正 ${s.rounds - 1} 次` : ''}</span>
+    <small>${tDay(s.upd)}</small></article>`).join('') || '<p class="dim">還沒有雲端考卷作答。</p>';
+  box.querySelectorAll('[data-tsub]').forEach(el => el.onclick = () => { sfx('tap'); tSubView(el.dataset.tsub, el.dataset.f); });
+}
+async function tSubView(sid, folder) {
+  const box = $('#tSubBox'); if (!box) return;
+  box.innerHTML = '<p class="dim">⏳ 讀取考卷中…</p>';
+  const j = await TCH.call('tsub', { sid });
+  if (!box.isConnected) return;
+  if (!j.ok) { box.innerHTML = `<p class="mnote">${tErr(j)}</p>`; return; }
+  const sub = j.sub || {}, ex = j.exam || {}, rv = (sub.reviews || []).slice(-1)[0] || {}, round = (sub.rounds || []).slice(-1)[0] || {};
+  const head = `<p class="mnote"><b>${tEsc(ex.title || sub.title)}</b>｜${T_SUBZH[sub.status] || tEsc(sub.status)}｜${sub.score != null ? `得分 <b>${sub.score}／${sub.total}</b>` : '待批改'}｜作答 ${(sub.rounds || []).length} 次｜批改 ${(sub.reviews || []).length} 次${(round.ink) ? '｜有手寫筆跡' : ''}${(j.folder || folder) ? ` <a class="btn sm" href="${tEsc(j.folder || folder)}" target="_blank" rel="noopener">📁 雲端資料夾</a>` : ''}</p>
+    ${rv.tcomment ? `<p class="mnote">🦉 老師評語：${tEsc(rv.tcomment)}</p>` : ''}`;
+  if ((sub.kind || ex.kind) === 'pages' || !(ex.items || []).length) {
+    box.innerHTML = head + `<p class="mnote">📄 卷面書寫（${ex.pages || '—'} 頁）——手寫內容存在雲端資料夾，點上方「雲端資料夾」查看。</p>`;
+    return;
+  }
+  const ans = round.answers || [], pts = rv.pts || [], cm = rv.comments || [];
+  box.innerHTML = head + `<table class="ttab"><tr><th>題目</th><th>學生答</th><th>正解</th><th>得分</th></tr>${ex.items.map((it, i) => {
+    const p = pts[i], full = p != null && p >= (+it.points || 0);
+    return `<tr class="${p == null || full ? '' : 'twarn'}"><td>第 ${tEsc(it.no)} 題　${tEsc(String(it.text || '').replace(/<[^>]+>/g, '').slice(0, 60))}${it.concept ? `<br><small class="dim">${tEsc(it.concept)}</small>` : ''}</td><td>${tEsc(tAns(ans[i]))}</td><td>${tEsc(String(it.answer == null ? '' : it.answer))}</td><td>${p == null ? '待批' : p + '／' + it.points}${cm && cm[i] ? `<br><small>🦉 ${tEsc(cm[i])}</small>` : ''}</td></tr>`; }).join('')}</table>`;
 }
 function tStuHtml(j) {
   const d = j.data || {}, best = d.best || {}, rec = d.rec || {};
@@ -227,6 +260,9 @@ function tStuHtml(j) {
     <p class="mnote">${sign.total ? `累計 ${sign.total} 天・連續 ${sign.streak || 0} 天・最後 ${tEsc(sign.last || '')}` : '還沒簽到過。'}${sDays.length ? `<br><small class="dim">最近：${sDays.map(d2 => tEsc(String(d2).slice(5))).join('・')}</small>` : ''}</p>
     <h3>📝 檢測歷史（點開看錯題）</h3>
     ${hist.length ? hist.map(tExDet).join('') : '<p class="dim">還沒有檢測紀錄。</p>'}
+    <h3>☁️ 雲端考卷</h3>
+    <div id="tSubs"><p class="dim">讀取中…</p></div>
+    <div id="tSubBox"></div>
     <h3>🌻 農場與道具</h3>
     <p class="mnote">${F.harvests ? `採收 ${F.harvests} 次・農場經驗 ${F.xp || 0}・倉庫作物 ${barnN} 份` : '還沒種過田'}${crystals || fertN ? `｜道具：💎 水晶 ${crystals}・✨ 肥料 ${fertN}` : ''}${Object.keys(d.owned || {}).length ? `｜家具 ${Object.keys(d.owned).length} 件` : ''}</p>
     <h3>🕘 最近操作</h3>
