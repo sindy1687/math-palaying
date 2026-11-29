@@ -4121,7 +4121,7 @@ PAGE_FIXED.homeGlade_L = {
   "__add": [
     {"k":"pet_sheep","id":"mx1xfmt2","x":608,"y":273,"w":140},
   ],
-  "add:mx1xfmt2": {"s":0.5,"dx":562,"dy":45},
+  "add:mx1xfmt2": {"s":0.5,"dx":562,"dy":45,"del":1},
   "0.1.0.1.0.0": {"dx":17,"dy":-11,"del":1},
   "0.1.0.2.0.0": {"del":1},
   "0.1.0.0.0.0": {"del":1},
@@ -4246,6 +4246,10 @@ function gLay(make) {
   if (!ST.pageLay.__fixPageLayout20261129e) { // 森林廣場版面微調（小綿羊位置＋元件刪除）
     ST.pageLay.homeGlade_L = JSON.parse(JSON.stringify(PAGE_FIXED.homeGlade_L || {}));
     ST.pageLay.__fixPageLayout20261129e = 1;
+  }
+  if (!ST.pageLay.__fixPageLayout20261130) { // 森林廣場版面：移除小綿羊
+    ST.pageLay.homeGlade_L = JSON.parse(JSON.stringify(PAGE_FIXED.homeGlade_L || {}));
+    ST.pageLay.__fixPageLayout20261130 = 1;
   }
   if (!ST.pageLay.__fixSharedPagePositions20261127) {
     const home = ST.pageLay.home_L;
