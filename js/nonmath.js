@@ -547,7 +547,7 @@ async function nmTeacher(msg, tab) {
   NM.ttab = tab || NM.ttab || 'mat';
   modal('<p class="center">讀取中…</p>');
   const j = await gasSend({ action: 'tnmlist', k });
-  if (!j || !j.ok) { modal(`<h2>👩‍🏫 非數教材管理</h2><p>${!j ? '連不上雲端。' : j.err === 'key' ? '老師密碼不正確。' : '雲端程式需要更新到最新版。'}</p><div class="row center"><button class="btn" id="ntRe">重新輸入密碼</button></div>`); $('#ntRe').onclick = () => { try { sessionStorage.removeItem('mfv-tkey'); } catch (e) {} nmTeacher(); }; return; }
+  if (!j || !j.ok) { modal(`<h2>👩‍🏫 非數教材管理</h2><p>${!j ? '連不上雲端。' : j.err === 'key' ? '老師密碼不正確。' : j.err === 'nokey' ? '雲端還沒設定老師密碼：請到 Apps Script 把 TEACHER_PASSWORD 改成你的密碼，再重新部署。' : '雲端程式需要更新到最新版。'}</p><div class="row center"><button class="btn" id="ntRe">重新輸入密碼</button></div>`); $('#ntRe').onclick = () => { try { sessionStorage.removeItem('mfv-tkey'); } catch (e) {} nmTeacher(); }; return; }
   NM.tlist = j.list || []; NM.tcfg = j.cfg || { units: {}, assign: {}, hw: [], badge: { rare: 80, epic: 95, adv: 80, leg: 85 } }; ['units', 'assign'].forEach(x => { if (!NM.tcfg[x] || Array.isArray(NM.tcfg[x])) NM.tcfg[x] = {}; }); if (!Array.isArray(NM.tcfg.hw)) NM.tcfg.hw = [];
   if (!NM_UNITS.length) { nmBuildMaps(); }
   nmTRender(msg);

@@ -1593,18 +1593,18 @@ function awardFurniture(stars, perfect, prevBest) {
 
 /* ================= 開心農場 ================= */
 const CROPS = {
-  carrot: { n: '胡蘿蔔', e: '🥕', lv: 1, seed: 30, h: 2, sell: 50 },
-  cabbage: { n: '高麗菜', e: '🥬', lv: 1, seed: 40, h: 3, sell: 70 },
-  tomato: { n: '番茄', e: '🍅', lv: 1, seed: 60, h: 4, sell: 95 },
-  potato: { n: '馬鈴薯', e: '🥔', lv: 2, seed: 80, h: 6, sell: 125 },
-  corn: { n: '玉米', e: '🌽', lv: 2, seed: 100, h: 8, sell: 155 },
-  radish: { n: '白蘿蔔', e: '🫜', lv: 2, seed: 110, h: 10, sell: 170 },
-  berry: { n: '草莓', e: '🍓', lv: 3, seed: 180, h: 12, sell: 270 },
-  eggplant: { n: '茄子', e: '🍆', lv: 3, seed: 220, h: 16, sell: 330 },
-  pumpkin: { n: '南瓜', e: '🎃', lv: 4, seed: 300, h: 24, sell: 440 },
-  pepper: { n: '甜椒', e: '🫑', lv: 4, seed: 380, h: 28, sell: 560 },
-  star: { n: '星光莓', e: '🌟', lv: 5, seed: 600, h: 48, sell: 800 },
-  blueberry: { n: '藍莓', e: '🫐', lv: 5, seed: 720, h: 56, sell: 1050 }
+  carrot: { n: '胡蘿蔔', e: '🥕', lv: 1, seed: 30, h: 2, sell: 50, y: 1, u: '根' },
+  cabbage: { n: '高麗菜', e: '🥬', lv: 1, seed: 40, h: 3, sell: 70, y: 1, u: '顆' },
+  tomato: { n: '番茄', e: '🍅', lv: 1, seed: 60, h: 4, sell: 32, y: 3, u: '顆' },
+  potato: { n: '馬鈴薯', e: '🥔', lv: 2, seed: 80, h: 6, sell: 42, y: 3, u: '顆' },
+  corn: { n: '玉米', e: '🌽', lv: 2, seed: 100, h: 8, sell: 155, y: 1, u: '根' },
+  radish: { n: '白蘿蔔', e: '🫜', lv: 2, seed: 110, h: 10, sell: 170, y: 1, u: '根' },
+  berry: { n: '草莓', e: '🍓', lv: 3, seed: 180, h: 12, sell: 90, y: 3, u: '顆' },
+  eggplant: { n: '茄子', e: '🍆', lv: 3, seed: 220, h: 16, sell: 165, y: 2, u: '根' },
+  pumpkin: { n: '南瓜', e: '🎃', lv: 4, seed: 300, h: 24, sell: 440, y: 1, u: '顆' },
+  pepper: { n: '甜椒', e: '🫑', lv: 4, seed: 380, h: 28, sell: 280, y: 2, u: '顆' },
+  star: { n: '星光莓', e: '🌟', lv: 5, seed: 600, h: 48, sell: 267, y: 3, u: '顆' },
+  blueberry: { n: '藍莓', e: '🫐', lv: 5, seed: 720, h: 56, sell: 263, y: 4, u: '串' }
 };
 const FLV = [null, { n: '小小菜園', plots: 8, xp: 0, cost: 0, cols: 2 }, { n: '陽光農園', plots: 24, xp: 100, cost: 2000, cols: 3 }, { n: '豐收農場', plots: 40, xp: 400, cost: 6000, cols: 3 },
   { n: '森林莊園', plots: 56, xp: 1000, cost: 15000, cols: 4 }, { n: '星光農莊', plots: 72, xp: 2500, cost: 35000, cols: 4 }];
@@ -1645,15 +1645,16 @@ function farmPlotPhase(p, now, picked) {
 const farmCanArt = k => `<img class="farm-can-art" src="assets/farm-watering-can.webp" data-can-style="${CANS[k] ? k : 'basic'}" alt="" draggable="false">`;
 const canMax = F => ({ basic: 5, drop: 7, flower: 8, star: 10 })[F.can] || 5;
 const simg = (k, w) => { const d = SC_DIM[k]; return d ? `<svg class="pimg" viewBox="0 0 ${d.join(' ')}" style="width:${w}%"><use href="#sc-${k}"/></svg>` : ''; };
-const cstage = (crop, stage, h) => `<img class="pimg cstage" src="assets/crop-${crop}-${stage}.webp" style="max-height:${h}%;max-width:96%" alt="" draggable="false">`;
+const cstage = (crop, stage, h, cls = '') => `<img class="pimg cstage ${cls}" src="assets/crop-${crop}-${stage}.webp" style="max-height:${h}%;max-width:96%" alt="" draggable="false">`;
 function farmStageArt(phase, crop = 'carrot', can = 'basic', pouring = false) {
   if (!CROPS[crop]) crop = 'carrot';
   if (phase === 'planted') return cstage(crop, 'seed', 88);
   if (phase === 'watering') {
     return cstage(crop, 'water', 100) + (pouring ? `<span class="farm-water-fx pouring">${farmCanArt(can)}<i></i><i></i><i></i></span>` : '');
   }
-  if (phase === 'sprout' || phase === 'half') return cstage(crop, 'sprout', phase === 'half' ? 100 : 78);
-  if (phase === 'ripe') return cstage(crop, 'ripe', 96);
+  if (phase === 'sprout') return cstage(crop, 'sprout', 78);
+  if (phase === 'half') return cstage(crop, 'ripe', 62, 'chalf');
+  if (phase === 'ripe') return cstage(crop, 'ripe', 96) + '<span class="farm-ripe-fx" aria-hidden="true"><i>✦</i><i>✦</i></span>';
   if (phase === 'picked') {
     return simg('crate2', 80) + `<span class="farm-pick-fx">${cropIcon(crop, 38)}</span>`;
   }
@@ -1709,8 +1710,8 @@ function drawLand() {
   if (land.dataset.beds !== String(beds)) {
     land.dataset.beds = String(beds);
     land.innerHTML = unlockLevels.map((level, bed) => bed < beds
-      ? `<div class="bed"><div class="bedh">第 ${bed + 1} 區</div><div class="bedg">${bedIdx(bed).map(i => `<button class="plot" data-pl="${i}"></button>`).join('')}</div></div>`
-      : `<div class="bed lock"><span aria-hidden="true">🔒</span><b>第 ${bed + 1} 區</b><small>LV${level} 開放</small></div>`).join('');
+      ? `<div class="bed"><div class="bedg">${bedIdx(bed).map(i => `<button class="plot" data-pl="${i}"></button>`).join('')}</div></div>`
+      : `<div class="bed lock"><span aria-hidden="true">🔒</span><b>LV${level} 開放</b></div>`).join('');
     land.querySelectorAll('[data-pl]').forEach(button => button.onclick = () => plotTap(Number(button.dataset.pl)));
   }
   const now = Date.now();
@@ -1725,7 +1726,7 @@ function drawLand() {
       button.dataset.phase = signature;
       button.className = `plot ${phase === 'ripe' ? 'ripe ' : ''}farm-phase-${phase}${plot.water ? ' wet' : ''}`;
       const art = farmStageArt(phase, crop, F.can, pouring);
-      button.innerHTML = `<span class="farm-plot-art" aria-hidden="true">${art}</span><span class="farm-plot-label">${label}</span>`;
+      button.innerHTML = `<span class="farm-plot-art" aria-hidden="true">${art}</span>`;
     }
     const timer = phase === 'watering' || phase === 'sprout' || phase === 'half'
       ? ` · 還要 ${fmtLeft(plot.t0 + plot.dur - now)}成熟` : phase === 'planted' ? ' · 等待澆水' : '';
@@ -1763,7 +1764,7 @@ function plotTap(i) {
 }
 function seedPicker(i) {
   const F = farmData(), have = Object.keys(CROPS).filter(k => F.seeds[k] > 0);
-  modal(`<h2>🌱 選擇種子</h2>${have.length ? `<div class="seedl">${have.map(k => `<button class="seedi" data-sd="${k}">${cropIcon(k, 44)}<b>${CROPS[k].n}</b><small>種子 ${F.seeds[k]} 包・${CROPS[k].h} 小時成熟</small></button>`).join('')}</div>` : '<p class="mnote">背包裡沒有種子了，到種子小攤或商城「農場用品」買吧！</p>'}<div class="row center"><button class="btn" id="sdShop">🛍️ 買種子</button></div>`);
+  modal(`<h2>🌱 選擇種子</h2>${have.length ? `<div class="seedl">${have.map(k => `<button class="seedi" data-sd="${k}">${cropIcon(k, 44)}<b>${CROPS[k].n}</b><small>種子 ${F.seeds[k]} 包・${CROPS[k].h} 小時成熟・收 ${CROPS[k].y || 1} ${CROPS[k].u || '份'}</small></button>`).join('')}</div>` : '<p class="mnote">背包裡沒有種子了，到種子小攤或商城「農場用品」買吧！</p>'}<div class="row center"><button class="btn" id="sdShop">🛍️ 買種子</button></div>`);
   $('#sdShop').onclick = () => openShop('FARM');
   document.querySelectorAll('[data-sd]').forEach(b => b.onclick = () => { const k = b.dataset.sd;
     const F0 = farmData(), empt = bedIdx(bedOf(i)).filter(j => !F0.plots[j].c), nAll = Math.min(empt.length, F0.seeds[k]);
@@ -1772,16 +1773,16 @@ function seedPicker(i) {
     if ($('#sdAll')) $('#sdAll').onclick = () => { const F = farmData(); let n = 0; bedIdx(bedOf(i)).forEach(j => { if (!F.plots[j].c && F.seeds[k] > 0) { F.seeds[k]--; F.plots[j] = { c: k, t0: null, dur: 0, water: false, fert: false }; n++; } }); if (F.tut === 0) F.tut = 1; save(); sfx('tap'); closeModal(); toast(`種下 ${n} 株${CROPS[k].n}！記得澆水 💧`); FMODE = null; drawLand(); farmTools(); };
     $('#sdOk').onclick = () => { const F = farmData(), p = F.plots[i]; if (p.c || !(F.seeds[k] > 0)) return closeModal(); F.seeds[k]--; Object.assign(p, { c: k, t0: null, dur: 0, water: false, fert: false }); if (F.tut === 0) F.tut = 1; save(); sfx('tap'); closeModal(); toast(`種下${CROPS[k].n}了！記得澆水 💧`); FMODE = null; drawLand(); farmTools(); }; });
 }
-function harvestDone(i) { save(); sfx('coin'); drawLand(); farmTools(); const msgs = HV.m; toast(`🧺 第 ${bedOf(i) + 1} 區採收 ${HV.n} 份！農場經驗 +${HV.n * 10}${msgs.length ? '　' + msgs.join('　') : ''}`); HV = { n: 0, m: [] }; }
-let HV = { n: 0, m: [] };
+function harvestDone(i) { save(); sfx('coin'); drawLand(); farmTools(); const msgs = HV.m; toast(`🧺 第 ${bedOf(i) + 1} 區採收 ${HV.u} 份收成！農場經驗 +${HV.n * 10}${msgs.length ? '　' + msgs.join('　') : ''}`); HV = { n: 0, u: 0, m: [] }; }
+let HV = { n: 0, u: 0, m: [] };
 function harvest(i, batch) {
   const F = farmData(), p = F.plots[i], k = p.c; if (plotState(p) !== 'ripe') return;
-  F.barn[k] = (F.barn[k] || 0) + 1; F.xp += 10; F.harvests = (F.harvests || 0) + 1; F.plots[i] = { c: null }; if (F.tut === 2) F.tut = 3;
+  F.barn[k] = (F.barn[k] || 0) + (CROPS[k].y || 1); F.xp += 10; F.harvests = (F.harvests || 0) + 1; F.plots[i] = { c: null }; if (F.tut === 2) F.tut = 3;
   farmPicked.set(i, { crop:k, until:Date.now() + 1000 });
-  const msgs = [`🧺 採收 1 份${CROPS[k].n}！農場經驗 +10`];
+  const y = CROPS[k].y || 1, msgs = [`🧺 採收 ${y} ${CROPS[k].u || '份'}${CROPS[k].n}！農場經驗 +10`];
   if (F.harvests >= 20 && typeof ZCAT !== 'undefined' && !mHas('z11')) { ST.md = ST.md || {}; ST.md.z11 = Date.now(); msgs.push('🏅 獲得「小小農夫」徽章！'); }
   if (F.harvests >= 100 && !F.deco.harvest) { F.deco.harvest = 1; msgs.push('🎃 獲得「豐收南瓜擺設」！'); }
-  if (batch) { HV.n++; HV.m.push(...msgs.slice(1)); return; }
+  if (batch) { HV.n++; HV.u += y; HV.m.push(...msgs.slice(1)); return; }
   save(); sfx('coin'); toast(msgs.join('　')); drawLand(); farmTools();
 }
 function fertPlot(i) {
@@ -1798,14 +1799,14 @@ function fertPlot(i) {
 function openBarn() {
   const F = farmData(), ks = Object.keys(CROPS).filter(k => F.barn[k] > 0), sks = Object.keys(CROPS).filter(k => F.seeds[k] > 0), q = {};
   const seedl = `<h3>🌱 種子包</h3>${sks.length ? `<div class="barnl">${sks.map(k => `<div class="barni">${cropIcon(k, 42)}<div><b>${CROPS[k].n}種子 × ${F.seeds[k]}</b><small>回農場點「播種」使用</small></div></div>`).join('')}</div>` : '<p class="mnote">沒有種子，到種子商店買吧！</p>'}`;
-  const render = () => modal(`<h2>🏠 倉庫</h2>${ks.length ? `<h3>🧺 收成</h3><div class="barnl">${ks.map(k => { q[k] = Math.min(q[k] || F.barn[k], F.barn[k]); return `<div class="barni">${cropIcon(k, 48)}<div><b>${CROPS[k].n} × ${F.barn[k]}</b><small>每份 ${CROPS[k].sell} 金幣</small></div><div class="wst"><button class="btn sm" data-bq="${k}" data-d="-1">－</button><span class="wsv">${q[k]}</span><button class="btn sm main" data-bq="${k}" data-d="1">＋</button></div><button class="btn main" data-sell="${k}">販售</button></div>`; }).join('')}</div>` : '<p class="mnote">倉庫空空的，去採收作物吧！</p>'}<div id="sellCf"></div>${seedl}`);
+  const render = () => modal(`<h2>🏠 倉庫</h2>${ks.length ? `<h3>🧺 收成</h3><div class="barnl">${ks.map(k => { const U = CROPS[k].u || '份'; q[k] = Math.min(q[k] || F.barn[k], F.barn[k]); return `<div class="barni">${cropIcon(k, 48)}<div><b>${CROPS[k].n} × ${F.barn[k]}</b><small>每${U} ${CROPS[k].sell} 金幣</small></div><div class="wst"><button class="btn sm" data-bq="${k}" data-d="-1">－</button><span class="wsv">${q[k]}</span><button class="btn sm main" data-bq="${k}" data-d="1">＋</button></div><button class="btn main" data-sell="${k}">販售</button></div>`; }).join('')}</div>` : '<p class="mnote">倉庫空空的，去採收作物吧！</p>'}<div id="sellCf"></div>${seedl}`);
   render();
   const bind = () => {
     document.querySelectorAll('[data-bq]').forEach(b => b.onclick = () => { const k = b.dataset.bq; q[k] = Math.max(1, Math.min(F.barn[k], q[k] + +b.dataset.d)); sfx('tap'); render(); bind(); });
-    document.querySelectorAll('[data-sell]').forEach(b => b.onclick = () => { const k = b.dataset.sell, n = q[k], g = n * CROPS[k].sell;
-      $('#sellCf').innerHTML = `<div class="ncf">販售 <b>${n}</b> 份${CROPS[k].n}，獲得 <b>${g}</b> 金幣<div class="row center"><button class="btn" id="slNo">取消</button><button class="btn main" id="slOk">✔ 確認販售</button></div></div>`;
+    document.querySelectorAll('[data-sell]').forEach(b => b.onclick = () => { const k = b.dataset.sell, n = q[k], g = n * CROPS[k].sell, U = CROPS[k].u || '份';
+      $('#sellCf').innerHTML = `<div class="ncf">販售 <b>${n}</b> ${U}${CROPS[k].n}，獲得 <b>${g}</b> 金幣<div class="row center"><button class="btn" id="slNo">取消</button><button class="btn main" id="slOk">✔ 確認販售</button></div></div>`;
       $('#slNo').onclick = () => { $('#sellCf').innerHTML = ''; };
-      $('#slOk').onclick = () => { if (!(F.barn[k] >= n)) return render(); F.barn[k] -= n; ST.leaves += g; if (F.tut === 3) F.tut = 4; save(); hud(); sfx('buy'); toast(`💰 賣出 ${n} 份${CROPS[k].n}，獲得 ${g} 金幣！`); if (SCREEN === 'farm') goFarm(); openBarn(); }; });
+      $('#slOk').onclick = () => { if (!(F.barn[k] >= n)) return render(); F.barn[k] -= n; ST.leaves += g; if (F.tut === 3) F.tut = 4; save(); hud(); sfx('buy'); toast(`💰 賣出 ${n} ${U}${CROPS[k].n}，獲得 ${g} 金幣！`); if (SCREEN === 'farm') goFarm(); openBarn(); }; });
   }; bind();
 }
 function farmUpgrade() {
@@ -1825,12 +1826,12 @@ const SQTY = {};
 function farmShopHTML() {
   const F = farmData();
   const seed = Object.entries(CROPS).map(([k, C]) => { const lock = F.lv < C.lv, q = SQTY[k] || 1, can = ST.leaves >= C.seed;
-    return `<div class="si ${lock ? 'own' : ''}">${cropIcon(k, 64)}<b>${C.n}種子</b><small class="dim">${C.h} 小時・售價 ${C.sell}・背包 ${F.seeds[k] || 0}・每包 ${C.seed} 🍃</small>${lock ? `<span class="tagown">🔒 農場 LV${C.lv} 開放</span>` : `<div class="sqty"><button class="btn sm" data-sq="${k}" data-d="-1" aria-label="減少數量">－</button><input class="sqn" type="number" inputmode="numeric" min="1" max="99" value="${q}" data-sqn="${k}" aria-label="購買包數"><button class="btn sm" data-sq="${k}" data-d="1" aria-label="增加數量">＋</button></div><button class="btn sm main" data-fbuy="seed:${k}" ${can ? '' : 'disabled'}>買 <b data-sqc="${k}">${q}</b> 包・<b data-sqp="${k}">${C.seed * q}</b> 🍃</button>${can ? '' : '<span class="lack">金幣不夠</span>'}`}</div>`; }).join('');
+    return `<div class="si ${lock ? 'own' : ''}">${cropIcon(k, 64)}<b>${C.n}種子</b><div class="smeta"><span>🌱 每包 ${C.seed} 🍃</span><span>🧺 成熟收 ${C.y || 1} ${C.u || '份'}</span><span>💰 每${C.u || '份'}賣 ${C.sell} 🍃</span><span>⏱ ${C.h} 小時・背包 ${F.seeds[k] || 0}</span></div><div class="sfoot">${lock ? `<span class="tagown">🔒 農場 LV${C.lv} 開放</span>` : `<div class="sqty"><button class="btn sm" data-sq="${k}" data-d="-1" aria-label="減少數量">－</button><input class="sqn" type="number" inputmode="numeric" min="1" max="99" value="${q}" data-sqn="${k}" aria-label="購買包數"><button class="btn sm" data-sq="${k}" data-d="1" aria-label="增加數量">＋</button></div><button class="btn sm main" data-fbuy="seed:${k}" ${can ? '' : 'disabled'}>買 <b data-sqc="${k}">${q}</b> 包・<b data-sqp="${k}">${C.seed * q}</b> 🍃</button>${can ? '' : '<span class="lack">金幣不夠</span>'}`}</div></div>`; }).join('');
   const deco = Object.entries(FDECO).filter(([k, d]) => d.price).map(([k, d]) => { const own = F.deco[k], lock = d.lv && F.lv < d.lv, can = ST.leaves >= d.price;
     return `<div class="si ${own ? 'own' : ''}"><svg viewBox="0 0 120 125">${scImg(d.img, 60, 118, d.tile ? 110 : 100)}</svg><b>${d.n}</b>${own ? '<span class="tagown">已擁有</span>' : lock ? `<span class="tagown">🔒 農場 LV${d.lv} 開放</span>` : can ? `<button class="btn sm main" data-fbuy="deco:${k}">${d.price.toLocaleString()} 🍃</button>` : `<button class="btn sm" disabled>${d.price.toLocaleString()} 🍃</button><span class="lack">還差 ${(d.price - ST.leaves).toLocaleString()} 幣</span>`}</div>`; }).join('');
   const cans = Object.entries(CANS).filter(([k, c]) => c[2]).map(([k, c]) => { const own = F.cans[k], can = ST.leaves >= c[2];
     return `<div class="si ${own ? 'own' : ''}">${farmCanArt(k)}<b>${c[1]}</b>${own ? '<span class="tagown">已擁有</span>' : can ? `<button class="btn sm main" data-fbuy="can:${k}">${c[2].toLocaleString()} 🍃</button>` : `<button class="btn sm" disabled>${c[2].toLocaleString()} 🍃</button><span class="lack">還差 ${(c[2] - ST.leaves).toLocaleString()} 幣</span>`}</div>`; }).join('');
-  return `<h3>🌱 作物種子</h3><div class="shopgrid">${seed}</div><h3>🪴 柵欄、步道與擺設</h3><div class="shopgrid">${deco}</div><h3>💧 澆水壺造型</h3><div class="shopgrid">${cans}</div>`;
+  return `<h3>🌱 作物種子</h3><div class="shopgrid shop-seed">${seed}</div><h3>🪴 柵欄、步道與擺設</h3><div class="shopgrid">${deco}</div><h3>💧 澆水壺造型</h3><div class="shopgrid">${cans}</div>`;
 }
 function updSeedQty(k, q) {
   q = Math.max(1, Math.min(99, q | 0 || 1)); SQTY[k] = q;
@@ -4190,7 +4191,7 @@ function gExport() {
 
 /* ================= ⚙️ 數值設定編輯器：改完即時生效，匯出代碼貼給我烘進程式 ================= */
 const CFG_DEF = [
-  ['crops', '🌾 農作物', () => CROPS, [['n', '名稱'], ['e', '圖示'], ['img', '圖片代號', 'img'], ['lv', '解鎖等級', 'num'], ['seed', '種子價格', 'num'], ['h', '生長小時', 'num'], ['sell', '採收售價', 'num'], ['sd', '需澆水次數', 'num']], 'n'],
+  ['crops', '🌾 農作物', () => CROPS, [['n', '名稱'], ['e', '圖示'], ['lv', '解鎖等級', 'num'], ['seed', '種子價格', 'num'], ['h', '生長小時', 'num'], ['y', '收成數量', 'num'], ['u', '單位'], ['sell', '單個售價', 'num']], 'n'],
   ['cans', '🚿 澆水壺', () => CANS, [[0, '圖示'], [1, '名稱'], [2, '價格', 'num']], 1],
   ['flv', '🚜 農場等級', () => FLV, [['n', '名稱'], ['plots', '田地格數', 'num'], ['xp', '升級需經驗', 'num'], ['cost', '升級金幣', 'num'], ['cols', '每行格數', 'num']], 'n'],
   ['fdeco', '🏡 農場裝飾', () => FDECO, [['n', '名稱'], ['img', '圖片代號', 'img'], ['price', '價格', 'num'], ['slot', '排列順序', 'num'], ['lv', '解鎖等級', 'num'], ['tile', '可鋪設', 'bool']], 'n'],

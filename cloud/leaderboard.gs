@@ -899,6 +899,7 @@ function nm_(action, d) {
       if (hit.type === 'match' && hit.pairs) show = alts[0].split(',').map((r, i) => hit.pairs.left[i] + ' ↔ ' + (hit.pairs.right[+r] || '')).join('；');
       if (hit.type === 'tf') show = alts[0] === 'O' ? '對' : '不對';
       return { ok: true, answer: show }; }
+    if (!TEACHER_PASSWORD || TEACHER_PASSWORD === '請改成你的密碼') return { ok: false, err: 'nokey' };
     if (!nmTeacherOk_(d)) { Utilities.sleep(500); return { ok: false, err: 'key' }; }
     return lockOr_(() => {
       if (action === 'tnmlist') return { ok: true, list: nmIdxRead_().idx.list };
