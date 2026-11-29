@@ -1743,19 +1743,16 @@ function plotTap(i) {
   const F = farmData(), p = F.plots[i], st = plotState(p), m = FMODE || { empty: 'seed', planted: 'water', ripe: 'harv', grow: 'info' }[st];
   if (m === 'seed') { if (st !== 'empty') return toast('這格已經有作物了！'); return seedPicker(i); }
   if (m === 'water') {
-    const todo = bedIdx(bedOf(i)).filter(j => plotState(F.plots[j]) === 'planted');
-    if (!todo.length) return toast(st === 'empty' ? '先播種再澆水喔！' : '這一區已經澆過水了');
+    if (st === 'empty') return toast('先播種再澆水喔！');
+    if (st !== 'planted') return toast('這株已經澆過水了');
     if (!(F.water > 0)) { sfx('bad'); const w = $('#fWell'); if (w) { w.classList.remove('nudge'); void w.offsetWidth; w.classList.add('nudge'); } return toast('澆水壺沒水了！點水井取水 💧'); }
     const first = F.tut === 1, now = Date.now();
-    farmWaterFocus = todo.includes(i) ? i : todo[0];
+    farmWaterFocus = i;
     F.water--;
-    todo.forEach(j => {
-      const q = F.plots[j];
-      q.t0 = now; q.water = true; q.dur = first ? FARM_FIRST_GROW : CROPS[q.c].h * 3600000;
-    });
+    p.t0 = now; p.water = true; p.dur = first ? FARM_FIRST_GROW : CROPS[p.c].h * 3600000;
     if (first) F.tut = 2;
     save(); sfx('ok'); drawLand(); farmTools();
-    toast(`💧 第 ${bedOf(i) + 1} 區澆好水了（${todo.length} 株，用掉 1 次水）。${first ? '第一批 12 秒後成熟！' : ''}`);
+    toast(`💧 ${CROPS[p.c].n}澆好水了（用掉 1 次水）。${first ? '第一批 12 秒後成熟！' : ''}`);
     return;
   }
   if (m === 'harv') { if (st !== 'ripe') return toast(st === 'grow' ? `還沒成熟，再等 ${fmtLeft(p.t0 + p.dur - Date.now())}` : '這格沒有成熟的作物'); return bedIdx(bedOf(i)).filter(j => plotState(F.plots[j]) === 'ripe').forEach(j => harvest(j, true)) || harvestDone(i); }
