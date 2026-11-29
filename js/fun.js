@@ -280,6 +280,9 @@ function fishOpen() {
       <aside class="fp-side" id="fpside"></aside>
     </div>`, 'fp-modal');
   fpRefreshSide(); fpAmbStart(); fpBgStart(); $('#fcast').onclick = fpAct; fpBtn();
+  const lop = f.lastOp; // 上次已結算但還沒處理的結果：釣到未放生→補播領取卡；落空→提示一次
+  if (lop && lop.hit && !lop.rel) fishReveal(lop);
+  else if (lop && !lop.hit && !lop.shown) { lop.shown = 1; save(); const q = $('#fq'); if (q) q.innerHTML = `<p class="fphint">上次拋竿沒有釣到魚（次數已結算）。🎣 今日剩餘 <b>${Math.max(0, FISH_LIMIT - f.used)}</b>／${FISH_LIMIT}</p>`; }
   document.querySelectorAll('[data-fpond]').forEach(b => b.onclick = () => {
     sfx('tap'); const f = fishSt();
     if (b.dataset.fpond === 'fantasy' && !fishUnlocked()) { toast(`圖鑑收集滿 10 種就能解鎖奇幻祕池！現在 ${fishKinds()}/10`); return; }
@@ -411,8 +414,8 @@ function fishMile() {
 function fishFree() {
   if (FP.state !== 'result') return;
   sfx('tap'); FP.state = 'swim';
-  const gain = FP.sp ? fishPrice(FP.sp.r) : 0; FP.sp = null;
-  const lop = fishSt().lastOp; if (lop && FP.op === lop) lop.rel = 1;
+  const sp = FP.sp, gain = sp ? fishPrice(sp.r) : 0; FP.sp = null;
+  const lop = fishSt().lastOp; if (lop && sp && lop.sp === sp.id) lop.rel = 1;
   if (gain) ST.leaves += gain;
   save(); if (gain) { hud(); fpBal(); }
   const img = $('#fq .fp-fish'); if (img) { img.classList.remove('leap'); img.classList.add('dive'); }
@@ -427,19 +430,19 @@ function fishHow() {
   modal(`<h2>${fishImg('rod', 'fp-rodicon')}玩法說明</h2>
     <h3 class="fph3">釣到魚的機率</h3>
     <p class="otnote">浮標沉下去代表有魚咬餌。準時收竿大多能釣到魚，偶爾也會看到魚掙脫、游回水裡。</p>
-    <table class="otodds"><tr><th>收竿情況</th><th>釣到魚</th><th>沒釣到魚</th></tr>
-      <tr><td>教學第一次準時收竿</td><td class="otw">100%</td><td>0%</td></tr>
-      <tr><td>一般模式準時收竿</td><td class="otw">85%</td><td>15%</td></tr>
-      <tr><td>太早收竿或錯過時間</td><td class="otw">0%</td><td>100%</td></tr></table>
-    <p class="otnote"><b>避免連續落空</b>：如果連續兩次準時收竿，魚都掙脫了，下一次準時收竿就一定釣到。提前收竿或超時不累計到這個次數。</p>
-    <p class="otnote">一般模式有 <b>2.5 秒</b>可以收竿，前三次成功前延長至 <b>4 秒</b>。「準時收竿」任務中，魚掙脫的那次也算進度。</p>
-    <p class="otnote">咬餌時會顯示「浮標沉了！快收竿」。準時但魚掙脫時浮標會彈回水面，小水獺會說「你抓對時機了，魚剛好溜走啦！」太早或太晚則有對應的小提示。</p>
-    ${tc ? `<p class="othello">📊 你目前準時收竿 ${tc} 次・釣到 ${f.total} 隻・成功率 ${rate}%</p>` : ''}
+    <table class="otodds"><tr><th>拋竿結果</th><th>釣到魚</th><th>沒釣到魚</th></tr>
+      <tr><td>第一次拋竿</td><td class="otw">100%</td><td>0%</td></tr>
+      <tr><td>一般拋竿</td><td class="otw">85%</td><td>15%</td></tr>
+      <tr><td>連續落空兩次後</td><td class="otw">100%</td><td>0%</td></tr></table>
+    <p class="otnote"><b>避免連續落空</b>：連續兩次沒釣到，下一次拋竿就一定釣到。</p>
+    <p class="otnote">按下拋竿的瞬間，扣費、扣次數、抽魚一次完成，魚馬上記進圖鑑；之後的浮標與收竿動畫只是重播結果，提早收竿、錯過時機或中途關掉視窗都不影響已到手的魚。想拿「準時收竿」任務進度，還是要在浮標沉下去時收竿喔（有 <b>2.5 秒</b>，前三次放寬到 <b>4 秒</b>）。</p>
+    <p class="otnote">咬餌時會顯示「浮標沉了！快收竿」。釣到的魚可以「放回池塘」領觀察獎勵，或繼續收在圖鑑裡。</p>
+    ${tc ? `<p class="othello">📊 你目前準時收竿 ${tc} 次・釣到 ${f.total} 隻・準時率 ${rate}%</p>` : ''}
     <h3 class="fph3">成功後抽魚種</h3>
     <table class="otodds"><tr><th>稀有度</th><th>機率</th><th>魚種範例</th></tr>
       ${tierN.map((n, t) => `<tr><td><b>${n}</b></td><td class="otw">${tierW[t]}%</td><td class="otit">${FISH.filter(s => inTier(s.r, t)).slice(0, 3).map(s => `<div>${s.n}</div>`).join('')}</td></tr>`).join('')}</table>
     <p class="otnote">教學第一次成功固定釣到<b>橘點小魚</b>。之後每次釣到魚，再依所在池塘抽選魚種，表中的機率是每個稀有度的總機率，<b>以成功釣到魚為前提</b>。同一座池塘中，同級的魚平分該級機率。釣到重複的魚也算成功，照樣可以放生並累計任務進度。</p>
-    <p class="othello">💰 每拋一次竿要 <b>2 枚葉子幣</b>，收竿、看結果、放生都免費；魚溜走或錯過收竿不退回，但也算一次。<b>每天最多拋竿 ${FISH_LIMIT} 次</b>，兩座池塘共用，凌晨 0 點重置。把魚放回池塘，小水獺會發「觀察獎勵」：常見 +3・少見 +7・稀有 +16・特別 +40 枚。每日釣魚任務送轉蛋券，平時釣魚賺葉子幣！<br>📓 釣到魚或魚溜走時，可以打開「水獺觀察簿」做觀察任務，一天 3 題、答錯有提示；做完領觀察章集點換獎勵。</p>
+    <p class="othello">💰 每拋一次竿要 <b>2 枚葉子幣</b>，收竿、看結果、放生都免費；落空的拋竿不退回。<b>每天最多拋竿 ${FISH_LIMIT} 次</b>，兩座池塘共用，台灣時間凌晨 0 點重置。把魚放回池塘，小水獺會發「觀察獎勵」：常見 +3・少見 +7・稀有 +16・特別 +40 枚。每日釣魚任務送轉蛋券，平時釣魚賺葉子幣！<br>📓 釣到魚或魚溜走時，可以打開「水獺觀察簿」做觀察任務，一天 3 題、答錯有提示；做完領觀察章集點換獎勵。</p>
     <div class="row center"><button class="btn main" id="fhback">回釣魚池</button></div>`, 'fp-modal');
   $('#fhback').onclick = fishOpen;
 }

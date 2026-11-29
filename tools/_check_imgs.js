@@ -1,70 +1,40 @@
-/* 圖片引用健檢：掃 js/css/html/data 裡所有 assets/ 引用（含動態名稱池），
-   核對檔案是否真實存在；也列出沒人引用的孤兒檔、以及殘留的非 webp 引用。
-   用法：node tools/_check_imgs.js */
-const fs = require('fs'), path = require('path');
-const ROOT = path.resolve(__dirname, '..');
-const SKIP = new Set(['tools', '版本備份', 'incoming', 'site-checkout', 'node_modules', '.git', 'cloud']);
-
-const SRC_DIRS = ['js', 'css', 'data'];
-const SRC_FILES = ['index.html', 'teacher.html'];
-const files = [];
-for (const d of SRC_DIRS) for (const f of fs.readdirSync(path.join(ROOT, d), { recursive: true })) {
-  const p = path.join(ROOT, d, String(f)); if (fs.statSync(p).isFile()) files.push(p);
-}
-for (const f of SRC_FILES) { const p = path.join(ROOT, f); if (fs.existsSync(p)) files.push(p); }
-
-const allText = files.map(f => fs.readFileSync(f, 'utf8')).join('\n');
-const refd = new Map();   /* file -> 來源 */
-const dyn = [];           /* 帶 ${} 的樣板 */
-const re = /assets\/[A-Za-z0-9_.${}\/-]+\.(?:webp|png|jpe?g|gif|svg|mp3|mp4|webm)/g;
-let m;
-for (const f of files) {
-  const t = fs.readFileSync(f, 'utf8'), rel = path.relative(ROOT, f);
-  while ((m = re.exec(t))) {
-    const u = m[0];
-    if (u.includes('${')) dyn.push([u, rel]); else {
-      if (!refd.has(u)) refd.set(u, []);
-      refd.get(u).push(rel);
-    }
-  }
-}
-
-/* ---- 動態名稱池（從程式碼裡把候選名稱挖出來）---- */
-const grab = (file, rex) => [...allText.matchAll(rex)].map(x => x[1]);
-const pools = new Set();
-/* 飲料圖：main.js 的 'beverage-…' 檔名 */
-grab('main.js', /'(beverage-[a-z-]+)'/g).forEach(n => pools.add(`assets/${n}.webp`));
-/* 年級全景：grade-wide-${g}（g = 1..9） */
-for (let g = 1; g <= 9; g++) pools.add(`assets/grade-wide-${g}.webp`);
-/* 非數島：NM_NODE_ART / NM_DECO_ART / NM_REG.art 名稱池 + railSprite 類型 */
-const nmSrc = fs.readFileSync(path.join(ROOT, 'js', 'nonmath.js'), 'utf8');
-for (const arr of ['NM_NODE_ART', 'NM_DECO_ART']) {
-  const mm = new RegExp(arr + "\\s*=\\s*\\[([^\\]]+)\\]").exec(nmSrc);
-  if (mm) [...mm[1].matchAll(/'([^']+)'/g)].forEach(x => pools.add(`assets/${x[1]}.webp`));
-}
-[...nmSrc.matchAll(/art:\s*'([^']+)'/g)].forEach(x => pools.add(`assets/${x[1]}.webp`));
-['portal', 'cave', 'portal2'].forEach(n => pools.add(`assets/${n}.webp`));
-grab('questions.js', /railSprite\('([^']+)'/g).forEach(n => pools.add(`assets/${n}.webp`));
-
-/* ---- 核對 ---- */
-const missing = [], oldFmt = [];
-for (const [u, srcs] of refd) {
-  if (!fs.existsSync(path.join(ROOT, u))) missing.push(`${u}   <- ${[...new Set(srcs)].join(', ')}`);
-  if (/\.(png|jpe?g|gif|svg)$/i.test(u)) oldFmt.push(`${u}   <- ${[...new Set(srcs)].join(', ')}`);
-}
-for (const u of pools) if (!fs.existsSync(path.join(ROOT, u))) missing.push(`${u}   <- 動態名稱池`);
-
-/* assets/ 裡沒人用的檔案（不含子目錄副本） */
-const used = new Set([...refd.keys(), ...pools]);
-const orphans = [];
-for (const f of fs.readdirSync(path.join(ROOT, 'assets'))) {
-  const p = 'assets/' + f;
-  if (fs.statSync(path.join(ROOT, p)).isFile() && !used.has(p)) orphans.push(p);
-}
-
-console.log(`靜態引用 ${refd.size} 個、動態樣板 ${dyn.length} 個、名稱池 ${pools.size} 個`);
-console.log('\n== 找不到的檔案 =='); console.log(missing.length ? missing.join('\n') : '（無）');
-console.log('\n== 殘留非 webp 引用 =='); console.log(oldFmt.length ? oldFmt.join('\n') : '（無）');
-console.log('\n== 動態樣板（人工確認）=='); console.log(dyn.length ? dyn.map(([u, s]) => `${u}   <- ${s}`).join('\n') : '（無）');
-console.log('\n== assets 裡沒人引用的檔案 =='); console.log(orphans.length ? orphans.join('\n') : '（無）');
-process.exit(missing.length ? 1 : 0);
+// 全站圖片健檢：CDP Network 收集所有 assets/ 4xx + 跑過主要畫面
+const { spawn } = require('child_process'); const path = require('path');
+const CH = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+(async () => {
+  const p = spawn(CH, ['--headless=new', '--disable-gpu', '--remote-debugging-port=9397', '--window-size=430,930', '--user-data-dir=' + path.join(__dirname, 'results', '_ci' + Date.now()), 'about:blank'], { stdio: 'ignore' });
+  let tabs; for (let i = 0; i < 40; i++) { try { tabs = await (await fetch('http://127.0.0.1:9397/json')).json(); if (tabs.length) break; } catch (e) {} await sleep(250); }
+  const ws = new WebSocket(tabs.find(t => t.type === 'page').webSocketDebuggerUrl); await new Promise(r => ws.onopen = r);
+  let id = 0; const pend = {}; const bad = {};
+  ws.onmessage = m => { const d = JSON.parse(m.data);
+    if (d.id && pend[d.id]) { pend[d.id](d); delete pend[d.id]; }
+    else if (d.method === 'Network.responseReceived' && d.params.response.status >= 400 && d.params.response.url.includes('assets/')) bad[d.params.response.url.split('assets/')[1]] = d.params.response.status;
+    else if (d.method === 'Network.loadingFailed' && d.params.errorText !== 'net::ERR_ABORTED') bad['?'] = (bad['?'] || '') + ' fail';
+  };
+  const send = (method, params = {}) => new Promise(r => { const i = ++id; pend[i] = r; ws.send(JSON.stringify({ id: i, method, params })); });
+  const ev = async expr => { const r = await send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true }); if (r.result.exceptionDetails) return 'EXC ' + ((r.result.exceptionDetails.exception || {}).description || '').slice(0, 200); return r.result.result.value; };
+  await send('Network.enable'); await send('Page.enable');
+  await send('Page.navigate', { url: 'http://localhost:8765/index.html' }); await sleep(5000);
+  // 掃 sprite 裡所有 <image href>（sc-* 圖庫）＋逐一測試
+  console.log('sprite check:', await ev(`(async()=>{const hs=[...document.querySelectorAll('svg image, image')].map(i=>i.getAttribute('href')||i.getAttribute('xlink:href')).filter(u=>u&&!u.startsWith('#')&&!u.startsWith('data:'));const bad=[];for(const u of new Set(hs)){try{const im=new Image();im.src=u;await im.decode();}catch(e){bad.push(u)}}return hs.length+' refs / bad:'+JSON.stringify(bad)})()`));
+  const seq = [
+    ['world', `goWorld()`], ['farm', `goFarm()`],
+    ['farm seeds', `(()=>{$('#fSeeds').click();return 1})()`],
+    ['farm shop', `openShop('FARM')`],
+    ['close+deco', `(()=>{closeModal&&closeModal();const F=farmData();F.deco={fence:1,lamp:1};openFarmDeco();return 1})()`],
+    ['bag all', `(()=>{closeModal&&closeModal();openBag('all');return 1})()`],
+    ['bag use', `openBag('use')`], ['bag teach', `openBag('teach')`], ['bag pet', `openBag('pet')`], ['bag furn', `openBag('furn')`],
+    ['pond', `(()=>{closeModal&&closeModal();fishOpen();return 1})()`],
+    ['pond dex', `(()=>{const b=$('#fdex');b&&b.click();return 1})()`],
+    ['house', `(()=>{closeModal&&closeModal();goHouse&&goHouse();return 1})()`],
+    ['gacha', `(()=>{closeModal&&closeModal();typeof gachaOpen==='function'&&gachaOpen();return 1})()`],
+    ['mb preview', `(()=>{closeModal&&closeModal();if(typeof mbSetPrev==='function'){mbSetPrev(1218);}if(typeof mbSceneGo==='function')mbSceneGo('market');return 1})()`],
+    ['mb ball', `(()=>{if(typeof mbSceneGo==='function')mbSceneGo('ball');return 1})()`],
+    ['mb exit', `(()=>{if(typeof mbSetPrev==='function')mbSetPrev(0);closeModal&&closeModal();goHome&&goHome();return 1})()`],
+  ];
+  for (const [name, code] of seq) { const r = await ev(code); await sleep(1400); if (String(r).startsWith('EXC')) console.log(name, 'EXC', r); }
+  await sleep(1200);
+  console.log('=== 載入失敗的 assets ==='); const ks = Object.keys(bad); console.log(ks.length ? ks.map(k => `${k} → ${bad[k]}`).join('\n') : '（無）');
+  ws.close(); p.kill(); process.exit(0);
+})();
