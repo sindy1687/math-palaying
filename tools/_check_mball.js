@@ -41,7 +41,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     // 14 背包「首頁裝飾」分類有舞會物品＋前往布置
     `(function(){const e=bagEntries().filter(x=>x.cat==='mb');return 'mbItems='+e.length+' | names='+e.slice(0,4).map(x=>x.n).join(',')+' | act='+e[0].act})()`,
     // 15 點「前往布置」→ 進編輯模式
-    `(function(){openBag('mb');const b=document.querySelector('[data-bag^="mb:"]');b.click();return 'editMode='+(MB_EDIT_WORK!==null)})()`,
+    `(function(){openBag('furn');const c=document.querySelector('[data-bg^="mb:"]');c.click();document.querySelector('#bagDet [data-bag]').click();return 'editMode='+(MB_EDIT_WORK!==null)})()`,
     // 16 動畫開關存檔
     `(function(){closeModal();mballPage();const c=document.getElementById('mbAnim');c.checked=false;c.dispatchEvent(new Event('change'));return 'anim='+mbData().anim+' | paused='+(!!document.querySelector('.mb-anim[style]'))})()`,
   ]) console.log('  ', await ev(s));

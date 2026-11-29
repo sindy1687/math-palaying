@@ -14,11 +14,11 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   for (const s of [
     // 準備角色 + 進農場
     `(function(){ST.avatar='bear';ST.name='小測';ST.grade=4;ST.lbCode='K7QM-3XPA';ST.nameLocked=1;ST.leaves=99999;save();goFarm();document.getElementById('mbox').classList.add('hidden');return 'farm='+SCREEN})()`,
-    // 教學流程列：6 張卡、預設收合、提示文字
-    `(function(){const cards=[...document.querySelectorAll('[data-fstep]')];return 'cards='+cards.length+' | names='+cards.map(c=>c.querySelector('b').textContent).join('/')+' | descOn='+document.getElementById('fTutDesc').classList.contains('on')+' | hint='+document.querySelector('.ftut-hint').textContent.trim()})()`,
-    // 點第 4 步（半熟）→ 展開說明＋綠框；再點同卡收合；點別卡切換
-    `(function(){document.querySelector('[data-fstep="3"]').click();const d=document.getElementById('fTutDesc');const on=document.querySelector('.fcard.on');return 'open='+d.classList.contains('on')+' | sel='+(on?on.dataset.fstep:'-')+' | txt='+d.textContent.slice(0,30)})()`,
-    `(function(){document.querySelector('[data-fstep="3"]').click();const a=document.getElementById('fTutDesc').classList.contains('on');document.querySelector('[data-fstep="0"]').click();const d=document.getElementById('fTutDesc');return 'collapsed='+!a+' | switched='+(d.classList.contains('on')&&document.querySelector('.fcard.on').dataset.fstep==='0')})()`,
+    // 頂部種子列：三個按鈕、說明與種子列表預設收合
+    `(function(){return 'btns='+(!!document.getElementById('fSeedShop'))+'/'+(!!document.getElementById('fSeeds'))+'/'+(!!document.getElementById('fHelp'))+' | helpHidden='+document.getElementById('fHelpBox').hidden+' | seedlHidden='+document.getElementById('fSeedList').hidden+' | cards='+document.querySelectorAll('[data-fstep]').length})()`,
+    // 點？種植說明展開→再點收合；點作物種子展開列表→選種子→空田高亮→點空地直接播種扣 1 包
+    `(function(){document.getElementById('fHelp').click();const h=document.getElementById('fHelpBox');const open=!h.hidden&&h.textContent.includes('播種');document.getElementById('fHelp').click();return 'open='+open+' | closed='+h.hidden})()`,
+    `(function(){const F=farmData();F.seeds.carrot=3;save();document.getElementById('fSeeds').click();const n=document.getElementById('fSeedN').textContent;const it=document.querySelector('[data-fsd="carrot"]');it.click();const lit=document.querySelectorAll('#fLand .plot.can-plant').length;const before=F.seeds.carrot;plotTap(0);const after=farmData().seeds.carrot;const selAgain=(FSEL_SEED===null?0:1);return 'n='+n+' | lit='+lit+' | before='+before+' | after='+after+' | phase='+farmPlotPhase(farmData().plots[0],Date.now())+' | selOff='+!selAgain})()`,
     // 種一塊地並澆水（直接造狀態），驗證加速入口
     `(function(){const F=farmData();F.seeds.carrot=5;F.plots[0]={c:'carrot',t0:Date.now()-60000,dur:3600000,water:true,fert:false};F.plots[1]={c:'tomato',t0:null,dur:0,water:false,fert:false};F.tut=4;save();drawLand();FMODE='boost';plotTap(0);return 'modal h2='+document.querySelector('#mbox h2').textContent+' | rows='+document.querySelectorAll('[data-bst]').length})()`,
     // 給日光精華 → 預覽顯示 → 確認 → sun 生效＋田格有☀徽記

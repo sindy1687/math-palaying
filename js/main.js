@@ -886,12 +886,13 @@ function bagInit() { // 每位玩家 1 個，舊存檔首次進入也發給
 const BAGIC = { dew: 'mat_potion_blue', compost: 'mat_herb', sun: 'mat_stardust', cloud: 'tool_watering', hourglass: 'mat_crystal', capsule: 'item_seedling', planks: 'mat_logs', moon: 'mat_potion_star', flower: 'mat_petal', fert: 'mat_spice', rename: 'mat_ticket' };
 const SEEDIC = { carrot: 1, potato: 1, corn: 1, tomato: 1, eggplant: 1, cabbage: 1, pumpkin: 1, berry: 1, star: 1 };
 const bIc = (k, emoji) => BAGIC[k] ? `<img class="bagic" src="assets/items/${BAGIC[k]}.png" alt="" draggable="false">` : `<span class="itic">${emoji || '📦'}</span>`;
-const BAGCATS = [['all', '全部'], ['use', '🧪 道具'], ['seed', '🌱 種子'], ['crop', '🧺 收成'], ['furn', '🛋️ 家具'], ['deco', '🎍 農場'], ['pet', '🐾 寵物'], ['teach', '🧮 教具'], ['mb', '🌙 首頁裝飾'], ['keep', '🏅 收藏']];
+const BAGCATS = [['all', '全部'], ['seed', '🌱 種子'], ['crop', '🧺 收成'], ['use', '🧪 道具'], ['teach', '🧮 教具'], ['furn', '🛋️ 家具'], ['pet', '🐾 角色與寵物'], ['misc', '📦 其他']];
+const BAGGRP = { use: 'use', seed: 'seed', crop: 'crop', teach: 'teach', furn: 'furn', deco: 'furn', mb: 'furn', pet: 'pet', keep: 'misc', misc: 'misc' }; // 細分類 → 頂部分類鈕
 const MATH_IC = ['math_numline', 'math_placehouse', 'math_bars1', 'math_pie', 'math_bars2', 'math_grid16', 'math_factree', 'math_coord', 'math_path', 'math_bars3', 'math_grid100', 'math_pricetag', 'math_clockpath', 'math_clocks', 'math_gridboard', 'math_scale'];
 const MATH_N = ['青蛙數線', '定位小屋', '分數條組', '分數圓盤', '分數條板', '數點格板', '因數樹板', '座標格板', '跳數小徑', '雙色分數條', '百格板', '價格標籤', '時間路線', '時鐘配對', '方格白板', '等量天平'];
 function bagEntries() {
   const F = farmData(), E = [];
-  E.push({ cat: 'use', id: 'forest_backpack', n: '森林背包', ic: `<img class="bagic" src="assets/backpack_front.png" alt="" draggable="false">`, q: 1, d: '每位玩家 1 個・所有物品都收在這裡', st: packOn() ? '穿戴中' : '已卸下', act: packOn() ? '卸下' : '穿戴' });
+  E.push({ cat: 'misc', id: 'forest_backpack', n: '森林背包', ic: `<img class="bagic" src="assets/backpack_front.png" alt="" draggable="false">`, q: 1, d: '每位玩家 1 個・所有物品都收在這裡', st: packOn() ? '穿戴中' : '已卸下', act: packOn() ? '卸下' : '穿戴' });
   if (ST.items.fert > 0) E.push({ cat: 'use', id: 'fert', n: '森林肥料', ic: bIc('fert'), q: ST.items.fert, d: '點成長中的作物・縮短 20% 時間', act: '去施肥' });
   if (typeof BOOSTS !== 'undefined') BOOSTS.forEach(b => { const q = ST.items[b.id] || 0; if (q) E.push({ cat: 'use', id: b.id, n: b.n, ic: bIc(b.id, b.e), q, d: boostDesc(b), act: '去加速' }); });
   Object.entries(ITEMS2).forEach(([k, it]) => { const q = ST.items[k] || 0; if (q) E.push({ cat: 'use', id: k, n: it.name, ic: bIc(k, it.icon), q, d: it.desc, act: '使用' }); });
@@ -912,19 +913,29 @@ function bagEntries() {
   if (medN) E.push({ cat: 'keep', id: 'badges', n: '徽章冊', ic: `<img class="bagic" src="assets/items/bd_gold.png" alt="" draggable="false">`, q: medN, d: `收集到 ${medN} 枚徽章`, act: '翻開' });
   return E;
 }
-let BAGCAT = 'all', BAGQ = '';
+let BAGCAT = 'all', BAGSEL = '';
 function openBag(cat) {
   if (cat) BAGCAT = cat;
-  modal(`<h2>🎒 森林背包</h2><div class="bagtop"><input id="bagQ" type="search" placeholder="搜尋物品名稱…" value="${BAGQ.replace(/"/g, '&quot;')}" aria-label="搜尋物品"></div>
-    <div class="bagcats">${BAGCATS.map(([k, n]) => `<button class="bagcat ${BAGCAT === k ? 'on' : ''}" data-bc="${k}">${n}</button>`).join('')}</div><div id="bagGrid"></div>`);
+  BAGSEL = '';
+  modal(`<h2>🎒 森林背包</h2>
+    <div class="bagcats">${BAGCATS.map(([k, n]) => `<button class="bagcat ${BAGCAT === k ? 'on' : ''}" data-bc="${k}">${n}</button>`).join('')}</div>
+    <div class="bagbody"><div class="baggrid" id="bagGrid"></div><div class="bagdet" id="bagDet" hidden></div></div>`);
   const draw = () => {
-    const q = BAGQ.trim(), list = bagEntries().filter(e => (BAGCAT === 'all' || e.cat === BAGCAT) && (!q || e.n.includes(q) || (e.d || '').includes(q)));
-    $('#bagGrid').innerHTML = list.length ? `<div class="bagl">${list.map(e => `<div class="bagi">${e.ic}<div class="binfo"><b>${e.n}${e.q > 1 ? ` × ${e.q}` : ''}</b><small>${e.d || ''}</small></div>${e.st ? `<span class="bagst">${e.st}</span>` : ''}${e.act ? `<button class="btn sm main" data-bag="${e.id}">${e.act}</button>` : ''}</div>`).join('')}</div>`
-      : '<p class="mnote">這裡是空的。到商城、農田或數學關卡收集物品吧！</p>';
-    document.querySelectorAll('[data-bag]').forEach(b => b.onclick = () => { sfx('tap'); bagUse(b.dataset.bag); });
+    const L = bagEntries().filter(e => BAGCAT === 'all' || BAGGRP[e.cat] === BAGCAT), sel = L.find(e => e.id === BAGSEL);
+    const g = $('#bagGrid'), det = $('#bagDet');
+    g.innerHTML = L.map(e => `<button class="bgc ${BAGSEL === e.id ? 'on' : ''}" data-bg="${e.id}" aria-label="${e.n}">${e.st ? `<span class="bgst">${e.st}</span>` : ''}<span class="bgic">${e.ic}</span>${e.q > 0 ? `<span class="bgq">×${e.q}</span>` : ''}</button>`).join('')
+      || '<p class="mnote">這裡是空的。到商城、農田或數學關卡收集物品吧！</p>';
+    g.scrollTop = 0; // 開啟／切換分類從第一排開始
+    if (L.length) { // 補空格湊滿最後一排（只作版面留白）
+      const cols = (getComputedStyle(g).gridTemplateColumns || '').split(' ').length || 6, n = g.children.length % cols;
+      for (let i = 0; n && i < cols - n; i++) { const d = document.createElement('div'); d.className = 'bgc bge'; g.appendChild(d); }
+    }
+    det.hidden = !sel; // 點選物品才顯示詳情，平常把寬度留給物品格
+    if (sel) det.innerHTML = `<div class="bdic">${sel.ic}</div><div class="bdm"><b>${sel.n}${sel.q > 1 ? ` ×${sel.q}` : ''}${sel.st ? ` <span class="bagst">${sel.st}</span>` : ''}</b><small class="bdd">${sel.d || ''}</small></div>${sel.act ? `<button class="btn sm main" data-bag="${sel.id}">${sel.act}</button>` : ''}`;
+    document.querySelectorAll('[data-bg]').forEach(b => b.onclick = () => { BAGSEL = BAGSEL === b.dataset.bg ? '' : b.dataset.bg; sfx('tap'); draw(); });
+    const act = $('#bagDet [data-bag]'); if (act) act.onclick = () => { sfx('tap'); bagUse(act.dataset.bag); };
   };
-  $('#bagQ').oninput = e => { BAGQ = e.target.value; draw(); };
-  document.querySelectorAll('[data-bc]').forEach(b => b.onclick = () => { BAGCAT = b.dataset.bc; sfx('tap'); document.querySelectorAll('.bagcat').forEach(x => x.classList.toggle('on', x.dataset.bc === BAGCAT)); draw(); });
+  document.querySelectorAll('[data-bc]').forEach(b => b.onclick = () => { BAGCAT = b.dataset.bc; BAGSEL = ''; sfx('tap'); document.querySelectorAll('.bagcat').forEach(x => x.classList.toggle('on', x.dataset.bc === BAGCAT)); draw(); });
   draw();
 }
 function bagUse(id) {
@@ -1811,18 +1822,22 @@ function farmStageArt(phase, crop = 'carrot', can = 'basic', pouring = false) {
 }
 const TUT = ['點「🌱 播種」，再點一格空地，種下胡蘿蔔！', '很好！點「澆水」，再點剛播種的田格。水用完可以到水井補充。', '第一批會在 12 秒內成長。看它發芽、半熟，顯示成熟後再摘取。', '打開「倉庫」，把胡蘿蔔賣掉換金幣吧！', ''];
 function goFarm() {
-  const F = farmData(); save(); FMODE = null; FTUTSEL = -1;
+  const F = farmData(); save(); FMODE = null; FTUTSEL = -1; FSEL_SEED = null;
   farmPicked.clear(); farmWaterFocus = null;
   const L = FLV[F.lv], N = FLV[F.lv + 1];
   setScreen(`<div class="farm farm-refresh">
     <header class="farm-header"><div class="farm-title"><button class="btn sm" id="fBack">← 森林大地圖</button><div><h1>開心農場</h1><p>LV${F.lv}・${L.n}</p></div></div>
-      <div class="farm-resources" aria-label="農場資源"><span class="fstat">🍃 <b id="fCoins">${ST.leaves}</b> 金幣</span><span class="fstat">⭐ 經驗 <b>${F.xp}</b></span><span class="fstat">🌿 肥料 <b>${(ST.items && ST.items.fert) || 0}</b></span><span class="fstat" id="fWater">💧 水 <b>${F.water}</b>／${canMax(F)}</span></div>
       <div class="ftop"><button class="btn sm" id="fBarn">倉庫</button><button class="btn sm" id="fQuiz">農場小任務</button><button class="btn sm" id="fShop">農場用品</button>${N ? `<button class="btn sm main" id="fUp">擴建 <small>經驗 ${Math.min(F.xp, N.xp)}／${N.xp} · 金幣 ${Math.min(ST.leaves, N.cost).toLocaleString()}／${N.cost.toLocaleString()}</small></button>` : '<span class="fstat">已是最高等級</span>'}</div>
     </header>
+    <div class="farm-seedbar" role="group" aria-label="種子操作">
+      <button class="btn main sm" id="fSeedShop">🛍️ 種子商店</button>
+      <button class="btn sm" id="fSeeds" aria-expanded="false">🌱 作物種子 <b id="fSeedN">0</b></button>
+      <button class="btn sm fhelpbtn" id="fHelp" aria-expanded="false">？種植說明</button>
+    </div>
+    <div class="farm-help" id="fHelpBox" hidden>🌱 選種子 → 點空地播種 → 💧 澆水 → 🌿 等成熟 → 🧺 摘取</div>
+    <div class="farm-seedl" id="fSeedList" hidden></div>
     <div class="farm-workbench"><div class="ftools" role="group" aria-label="耕作工具">${[['seed', '🌱', '播種'], ['water', '💧', '澆水'], ['harv', '🧺', '摘取'], ['fert', '✨', '施肥'], ['boost', '⏩', '加速'], ['deco', '🪴', '布置']].map(([k, i, n]) => `<button class="ftool" data-ft="${k}"><span aria-hidden="true">${k === 'fert' ? `<svg viewBox="0 0 ${SC_DIM.fert.join(' ')}"><use href="#sc-fert"/></svg>` : k === 'water' ? farmCanArt(F.can) : i}</span>${n}</button>`).join('')}</div><div class="fguide" id="fGuide" aria-live="polite"></div></div>
-    <div class="farm-tut"><p class="ftut-hint">👆 點一下圖示，看看怎麼種植</p>
-    <div class="farm-cycle" role="group" aria-label="種植教學">${Object.keys(FARM_STAGES).map((phase, si) => `<button type="button" class="fcard" data-fstep="${si}"><span class="farm-stage-picture" aria-hidden="true">${farmStageArt(phase, 'carrot', F.can)}</span><b>${FARM_STAGES[phase].replace(/^已/, '')}</b></button>`).join('')}</div>
-    <div class="ftut-desc" id="fTutDesc" aria-live="polite"></div></div>
+    <div class="farm-resources" aria-label="農場資源"><span class="fstat">🍃 <b id="fCoins">${ST.leaves}</b> 金幣</span><span class="fstat">⭐ 經驗 <b>${F.xp}</b></span><span class="fstat">🌿 肥料 <b>${(ST.items && ST.items.fert) || 0}</b></span><span class="fstat" id="fWater">💧 水 <b>${F.water}</b>／${canMax(F)}</span></div>
     <div class="fyard"><div class="fyhead"><button class="fwell" id="fWell"><svg viewBox="0 0 ${SC_DIM.well.join(' ')}" aria-hidden="true"><use href="#sc-well"/></svg><small>水井取水</small></button><button class="fstall" id="fStall"><svg viewBox="0 0 ${SC_DIM.seedstall.join(' ')}" aria-hidden="true"><use href="#sc-seedstall"/></svg><small>種子商店</small></button></div>
       <div class="fland" id="fLand" aria-label="耕作區"></div>
       <div class="fdecos">${farmDecoHTML(F, 'l')}${farmDecoHTML(F, 'r')}<span class="mepack">${packImg('front', 'pk-fme')}${animal(ST.avatar || 'bunny', 0, 0, 0.5, { cls: '' }).replace('<g transform="translate(0 0) scale(0.5)">', '<svg class="fme" viewBox="-70 -140 140 150"><g>') + '</svg>'}</span></div>
@@ -1831,8 +1846,10 @@ function goFarm() {
   $('#fBarn').onclick = openBarn; $('#fShop').onclick = () => openShop('FARM'); $('#fQuiz').onclick = () => startTask('farmq');
   if ($('#fUp')) $('#fUp').onclick = farmUpgrade;
   document.querySelectorAll('[data-ft]').forEach(b => b.onclick = () => { sfx('tap'); const k = b.dataset.ft; if (k === 'deco') return openFarmDeco(); FMODE = FMODE === k ? null : k; farmTools(); });
-  document.querySelectorAll('[data-fstep]').forEach(b => b.onclick = () => { sfx('tap'); farmTutStep(+b.dataset.fstep); });
-  drawLand(); farmTools();
+  $('#fSeedShop').onclick = () => { sfx('tap'); openShop('FARM'); };
+  $('#fSeeds').onclick = () => { sfx('tap'); const l = $('#fSeedList'); l.hidden = !l.hidden; $('#fSeeds').setAttribute('aria-expanded', String(!l.hidden)); farmSeedBar(); };
+  $('#fHelp').onclick = () => { sfx('tap'); const h = $('#fHelpBox'); h.hidden = !h.hidden; $('#fHelp').setAttribute('aria-expanded', String(!h.hidden)); };
+  drawLand(); farmTools(); farmSeedBar();
   clearInterval(FTIMER); FTIMER = setInterval(() => { if (SCREEN !== 'farm') return clearInterval(FTIMER); drawLand(); }, 500);
 }
 /* ---------- 種植教學（流程列卡片＋說明區） ---------- */
@@ -1859,6 +1876,17 @@ function farmDecoHTML(F, side) {
   return s;
 }
 const scFlowerHTML = i => `<svg viewBox="0 0 120 70">${scFlower(i, 30, 66, 50)}${scFlower(i + 2, 70, 68, 56)}${scFlower(i + 4, 100, 66, 44)}</svg>`;
+let FSEL_SEED = null; // 「作物種子」選中的種子：點空地直接播種，播種成功才扣 1 包
+function farmSeedBar() { // 頂部種子列：更新總數＋展開列表＋空田高亮
+  const F = farmData(), n = $('#fSeedN'), list = $('#fSeedList');
+  if (n) n.textContent = `×${Object.values(F.seeds).reduce((a, b) => a + b, 0)}`;
+  if (list && !list.hidden) {
+    const have = Object.keys(CROPS).filter(k => (F.seeds[k] || 0) > 0);
+    list.innerHTML = have.length ? have.map(k => `<button class="fseedi ${FSEL_SEED === k ? 'on' : ''}" data-fsd="${k}">${seedIcon(k, 38)}<b>${CROPS[k].n}</b><span>×${F.seeds[k]}</span></button>`).join('') : '<span class="mnote">沒有種子，點「種子商店」購買</span>';
+    list.querySelectorAll('[data-fsd]').forEach(b => b.onclick = () => { sfx('tap'); FSEL_SEED = FSEL_SEED === b.dataset.fsd ? null : b.dataset.fsd; farmSeedBar(); drawLand(); farmTools(); });
+  }
+  if (SCREEN === 'farm') document.querySelectorAll('#fLand .plot').forEach(b => { const i = +b.dataset.pl, p = F.plots[i]; b.classList.toggle('can-plant', !!FSEL_SEED && plotState(p) === 'empty'); });
+}
 function farmTools() {
   const F = farmData();
   document.querySelectorAll('[data-ft]').forEach(b => {
@@ -1867,7 +1895,7 @@ function farmTools() {
     if (b.dataset.ft !== 'deco') b.setAttribute('aria-pressed', String(active));
   });
   const g = $('#fGuide'); if (!g) return;
-  g.innerHTML = F.tut < 4 ? `<span class="fbun">${scI('pet_bunny')}</span><b>兔兔管理員：</b>${TUT[F.tut]}` : FMODE ? { seed: '🌱 點一格空地播種', water: '💧 點剛播種的土地澆水', harv: '🧺 點成熟的作物採收', fert: '✨ 點成長中的作物施肥（縮短 20% 時間）', boost: '⏩ 點成長中或剛種下的作物，選加速道具' }[FMODE] : '👆 點土地：空地會播種、剛種下會澆水、成熟會採收。也可以先選耕作工具。';
+  g.innerHTML = F.tut < 4 ? `<span class="fbun">${scI('pet_bunny')}</span><b>兔兔管理員：</b>${TUT[F.tut]}` : FSEL_SEED ? `🌱 已選「${CROPS[FSEL_SEED].n}」：點空地播種（再點一次種子取消選取）` : FMODE ? { seed: '🌱 點一格空地播種', water: '💧 點剛播種的土地澆水', harv: '🧺 點成熟的作物採收', fert: '✨ 點成長中的作物施肥（縮短 20% 時間）', boost: '⏩ 點成長中或剛種下的作物，選加速道具' }[FMODE] : '👆 點土地：空地會播種、剛種下會澆水、成熟會採收。也可以先選耕作工具。';
   if ($('#fStall')) $('#fStall').onclick = () => openShop('FARM');
   if ($('#fWell')) $('#fWell').onclick = fetchWater;
 }
@@ -1892,7 +1920,7 @@ function drawLand() {
     const signature = [phase, crop, phase === 'watering' ? F.can : '', pouring, sunny ? '☀' : ''].join(':');
     if (button.dataset.phase !== signature) {
       button.dataset.phase = signature;
-      button.className = `plot ${phase === 'ripe' ? 'ripe ' : ''}farm-phase-${phase}${plot.water ? ' wet' : ''}`;
+      button.className = `plot ${phase === 'ripe' ? 'ripe ' : ''}farm-phase-${phase}${plot.water ? ' wet' : ''}${FSEL_SEED && phase === 'empty' ? ' can-plant' : ''}`;
       const art = farmStageArt(phase, crop, F.can, pouring);
       button.innerHTML = `<span class="farm-plot-art" aria-hidden="true">${art}</span>${sunny ? '<i class="fsun" aria-hidden="true">☀️</i>' : ''}`;
     }
@@ -1908,7 +1936,19 @@ function drawLand() {
   const water = $('#fWater b'); if (water && water.textContent !== String(F.water)) water.textContent = F.water;
 }
 function plotTap(i) {
-  const F = farmData(), p = F.plots[i], st = plotState(p), m = FMODE || { empty: 'seed', planted: 'water', ripe: 'harv', grow: 'info' }[st];
+  const F = farmData(), p = F.plots[i], st = plotState(p);
+  if (FSEL_SEED && st === 'empty') { // 頂部選好種子：點空地直接播種，成功才扣 1 包（非空地照原本操作）
+    const k = FSEL_SEED;
+    if (!(F.seeds[k] > 0)) { FSEL_SEED = null; farmSeedBar(); drawLand(); return sfx('bad'), toast(`「${CROPS[k].n}」種子用完了`); }
+    F.seeds[k]--; Object.assign(F.plots[i], { c: k, t0: null, dur: 0, water: false, fert: false });
+    if (F.tut === 0) F.tut = 1;
+    const got = farmSeedGrant(1); save(); sfx('tap');
+    toast(`種下${CROPS[k].n}了！記得澆水 💧${got}`);
+    if (!(F.seeds[k] > 0)) FSEL_SEED = null;
+    drawLand(); farmTools(); farmSeedBar();
+    return;
+  }
+  const m = FMODE || { empty: 'seed', planted: 'water', ripe: 'harv', grow: 'info' }[st];
   if (m === 'seed') { if (st !== 'empty') return toast('這格已經有作物了！'); return seedPicker(i); }
   if (m === 'water') {
     if (st === 'empty') return toast('先播種再澆水喔！');
@@ -2106,7 +2146,7 @@ function farmShopBind(rerender) {
   document.querySelectorAll('[data-fbuy]').forEach(b => b.onclick = () => { const [t, k] = b.dataset.fbuy.split(':'), F = farmData();
     if (t === 'seed') { const aff = Math.floor(ST.leaves / CROPS[k].seed); if (aff < 1) { sfx('bad'); return toast('金幣不夠！'); }
       const q = Math.min(aff, SQTY[k] || 1), cost = CROPS[k].seed * q;
-      ST.leaves -= cost; F.seeds[k] = (F.seeds[k] || 0) + q; save(); hud(); sfx('buy');
+      ST.leaves -= cost; F.seeds[k] = (F.seeds[k] || 0) + q; save(); hud(); sfx('buy'); if (typeof farmSeedBar === 'function') farmSeedBar();
       toast(`買到 ${q} 包${CROPS[k].n}種子（${cost.toLocaleString()} 🍃）！`); return rerender(); }
     if (t === 'boost') { const price = BST[k].price; if (ST.leaves < price) { sfx('bad'); return toast('金幣不夠！'); }
       ST.leaves -= price; boostGive(k, 1); save(); hud(); sfx('buy'); toast(`買到「${BST[k].e}${BST[k].n}」了！`); return rerender(); }
