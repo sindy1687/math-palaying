@@ -54,3 +54,8 @@ node tools/_check_exams.js   # 用無頭 Chrome 測 http:// 與 file:// 三種�
 - `strict: 1`（5-2、6-1、6-3）：連題目自帶的積木配圖也不加，一律用單元工具當主要互動。因數倍數單元依題意挑工具（`UNIT_PICK_FM`），數字太大會改用短除法板（`unitFmFit`）。
 - 多空格題每一格的計算小幫手（`mdSlotGo`）不受影響。
 - 檢查：`node tools/_probe_unit_tools.js [年級,...]` 開無頭 Chrome 跑每一題，結果寫到 `tools/results/_unit_tools.json`（每題的主要工具 `mx`／`tb` 與換玩法 `games`）。
+
+## 圖片裁切工具（LINE 貼圖裁切器，使用者指定）
+
+- `node tools/_linecut.js <圖> [--cols=N --rows=M --out=WxH --margin=N --tol=N --nobg --notrim --auto --prefix=x --outdir=d --fmt=webp]` — 驅動 `tools/linecut/sticker.html`（xxsunxxsun.github.io/line-Cut_Picture 同款演算法）：格線/自動偵測貼圖、智慧置中、邊緣去背+容許度、輸出 webp/png。
+- 使用者的整張貼圖大圖預設用這個切；需先開 `node _srv.js`。

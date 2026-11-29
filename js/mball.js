@@ -69,7 +69,7 @@ const MB_VILL_TASK = { lights: 'hedge', candy: 'bun', time: 'owl' };
 const mbVillX = (k, m) => { m = m || mbData(); const v = m.vlook && m.vlook[k]; return v === 1 || (mbOpen() && v !== 0); };
 function mbResBtn(k, cls) { // 居民按鈕：大地圖與活動地圖共用（活動期間穿聖誕裝）
   const r = MB_VILL[k], x = mbVillX(k);
-  return `<button class="mbres ${cls || 'mr-' + k}" data-mbres="${k}" aria-label="${r.n}">${x ? `<img src="assets/mb/${r.img}.png" alt="">` : `<svg viewBox="-60 -140 120 145" aria-hidden="true">${typeof animal === 'function' ? animal(r.kind, 0, 0, 1, {}) : ''}</svg>`}</button>`;
+  return `<button class="mbres ${cls || 'mr-' + k}" data-mbres="${k}" aria-label="${r.n}">${x ? `<img src="assets/mb/${r.img}.webp" alt="">` : `<svg viewBox="-60 -140 120 145" aria-hidden="true">${typeof animal === 'function' ? animal(r.kind, 0, 0, 1, {}) : ''}</svg>`}</button>`;
 }
 function mbVillGrant(k) { // 首次達成條件自動發放（每帳號限一次）
   const m = mbData(); m.vill = m.vill || {};
@@ -78,7 +78,7 @@ function mbVillGrant(k) { // 首次達成條件自動發放（每帳號限一次
 }
 function mbResidentInfo(k) {
   const r = MB_VILL[k], m = mbData(), got = m.vill && m.vill[k], x = mbVillX(k, m), before = !MB_PREV && Date.now() < MB_OPEN_TS;
-  const art = x ? `<img class="mbres-big" src="assets/mb/${r.img}.png" alt="">`
+  const art = x ? `<img class="mbres-big" src="assets/mb/${r.img}.webp" alt="">`
     : `<svg class="mbres-big" viewBox="-60 -140 120 145" aria-hidden="true">${typeof animal === 'function' ? animal(r.kind, 0, 0, 1, {}) : ''}</svg>`;
   modal(`<h2>${x ? '🎄' : '🌿'} ${r.n}</h2><div class="center">${art}</div>
     ${got ? '<p class="mnote center">聖誕造型已解鎖！到「森林圖鑑 → 森林朋友 → 聖誕系列」可以更換大地圖造型。</p>'
@@ -92,19 +92,19 @@ function mbVillBookHTML() { // 森林圖鑑 → 森林朋友 → 聖誕系列
   if (!MB_PREV && Date.now() < MB_OPEN_TS && !Object.keys(m.vill || {}).length) return ''; // 12/18 前不顯示聖誕系列
   return `<h3 class="mbvill-t">🎄 聖誕系列</h3><div class="fgrid">${Object.entries(MB_VILL).map(([k, r]) => {
     const got = m.vill && m.vill[k], on = m.vlook && m.vlook[k] === 1;
-    return `<div class="fc mbvc ${got ? '' : 'lock'}"><img src="assets/mb/${r.img}.png" alt=""><b>${r.n}</b>
+    return `<div class="fc mbvc ${got ? '' : 'lock'}"><img src="assets/mb/${r.img}.webp" alt=""><b>${r.n}</b>
       <span>${got ? (on ? '聖誕造型展示中' : '已解鎖') : ended ? '活動已結束' : '🔒 ' + r.how}</span>
       ${got ? `<button class="btn sm" data-vlook="${k}">${on ? '用一般造型' : '設為大地圖造型'}</button>` : ''}</div>`;
   }).join('')}</div>`;
 }
-const mbImg = (id, cls) => `<img class="${cls || 'mbit'} ${MBI[id].cls || ''}" src="assets/mb/${MBI[id].img}.png" alt="" draggable="false">`;
+const mbImg = (id, cls) => `<img class="${cls || 'mbit'} ${MBI[id].cls || ''}" src="assets/mb/${MBI[id].img}.webp" alt="" draggable="false">`;
 /* ---------- 活動入口 ---------- */
-const mbStar = () => '<img class="mbstaric" src="assets/mb/mb_starico.png" alt="⭐">';
-function mbGateArt() { return (Date.now() < MB_END_TS || MB_PREV) ? '<span class="mb-poster" aria-hidden="true"><img src="assets/mb/mb_poster.jpg" alt=""></span>' : '<span class="mb-portal" aria-hidden="true"><img src="assets/mb/mb_portal.png" alt=""></span>'; }
+const mbStar = () => '<img class="mbstaric" src="assets/mb/mb_starico.webp" alt="⭐">';
+function mbGateArt() { return (Date.now() < MB_END_TS || MB_PREV) ? '<span class="mb-poster" aria-hidden="true"><img src="assets/mb/mb_poster.webp" alt=""></span>' : '<span class="mb-portal" aria-hidden="true"><img src="assets/mb/mb_portal.webp" alt=""></span>'; }
 function mbEntryLabel() { return mbOpen() ? '進入月光森林舞會' : (Date.now() < MB_OPEN_TS ? '12/18 開放' : '已結束・裝飾保留中'); }
 function mbIntro() {
   const before = !MB_PREV && Date.now() < MB_OPEN_TS;
-  modal(`<h2>🌙 月光森林舞會</h2><div class="mbintro">${before ? '<img class="mb-portalbig" src="assets/mb/mb_portal.png" alt="">' : '<span class="mb-anim mbi-anim"></span>'}</div>
+  modal(`<h2>🌙 月光森林舞會</h2><div class="mbintro">${before ? '<img class="mb-portalbig" src="assets/mb/mb_portal.webp" alt="">' : '<span class="mb-anim mbi-anim"></span>'}</div>
     ${before ? `<p class="mnote">狐狸和兔子要在雪地裡開舞會了！<b>12 月 18 日</b>舞會之門開啟後，可以領迎賓禮、玩舞會數學任務、賺月光星星換裝飾，再把聖誕裝飾掛到你的舞會首頁。</p>
     <p class="center"><span class="mbnote">傳送門還在沉睡中，時間到再來玩！</span></p>`
     : `<p class="mnote">舞會已經結束了。領到的裝飾都還在背包裡，儲存好的布置會繼續顯示，隨時可以更換或收回。</p>
@@ -119,7 +119,7 @@ function mbCardHTML(slots, edit) {
       const it = slots[s];
       return `<button class="mbslot ms-${s} ${edit ? 'editable' : ''}" data-ms="${s}" aria-label="${MB_SLOTS[s]}">${it ? mbImg(it, 'mbplace') : (edit ? '<span class="msplus">＋</span>' : '')}</button>`;
     }).join('')}
-    ${m.outfit ? '<img class="mbchar fox" src="assets/mb/mb_fox.png" alt=""><img class="mbchar bun" src="assets/mb/mb_bun.png" alt="">' : ''}
+    ${m.outfit ? '<img class="mbchar fox" src="assets/mb/mb_fox.webp" alt=""><img class="mbchar bun" src="assets/mb/mb_bun.webp" alt="">' : ''}
   </div>`;
 }
 /* ---------- 活動主頁 ---------- */
@@ -129,7 +129,7 @@ function mballPage(edit) {
   const doneN = MB_TASKS.filter(t => m.tasks[t.id]).length;
   modal(`<h2>🌙 月光森林舞會</h2>
     <div class="mbwrap">
-      <img class="mbtitle" src="assets/mb/mb_banner.png" alt="">
+      <img class="mbtitle" src="assets/mb/mb_banner.webp" alt="">
       ${mbCardHTML(m.slots, edit)}
       <div class="mbbar"><span class="mbstar">${mbStar()}月光星星 × ${m.stars}</span>${m.outfit ? '<span class="tagown">狐兔聖誕雙人套裝 展示中</span>' : ''}</div>
       ${edit ? `<div class="mbslots">${Object.entries(MB_SLOTS).map(([s, n]) => `<button class="bagcat" data-msp="${s}">${n}</button>`).join('')}</div>
@@ -147,7 +147,7 @@ function mballPage(edit) {
     $('#mbTasks').onclick = () => { sfx('tap'); mbTasksPage(); };
     $('#mbShop').onclick = () => { sfx('tap'); mbShopPage(); };
     if ($('#mbGift')) $('#mbGift').onclick = () => { const mm = mbData(); mm.gift = 1; mbAdd('light'); mbAdd('gift'); save(); hud(); sfx('win'); mbVillGrant('fox');
-      modal(`<h2>🎁 迎賓禮領到了！</h2><div class="center"><img class="mbpop" src="assets/mb/mb_popper.png" alt=""></div>
+      modal(`<h2>🎁 迎賓禮領到了！</h2><div class="center"><img class="mbpop" src="assets/mb/mb_popper.webp" alt=""></div>
         <p class="mnote center">獲得「暖金燈串 ×1」和「紅蝴蝶結禮盒 ×1」，已放進背包。點「裝扮首頁」把它們掛上去吧！</p>
         <div class="row center"><button class="btn main" id="mbGGo">🎀 去裝扮首頁</button><button class="btn" id="mbGOk">先逛逛</button></div>`);
       $('#mbGGo').onclick = () => mbEditHome(); $('#mbGOk').onclick = () => mballPage(); };
@@ -201,7 +201,7 @@ function mbTasksPage() {
     const done = m.tasks[t.id], day = m.daily[t.id] === dayKey();
     return `<button class="mbtask ${done ? 'done' : ''}" data-mt="${t.id}"><span class="mbe">${t.e}</span><div class="binfo"><b>${t.n}${done ? ' ✅' : ''}</b><small>${t.d}</small><small class="mbrew">${done ? `已領首次獎勵・${day ? '今日挑戰已完成' : '今日重玩 +2 ⭐'}` : `首次獎勵：${MBI[t.reward].n} + ${t.stars} ⭐`}</small></div></button>`;
   }).join('')}</div></div>
-  ${doneN === 3 ? `<div class="badge new mbmedalbox"><img class="mbmedal" src="assets/mb/mb_medal.png" alt=""><span>🦊🐰 三項任務都完成了！「狐兔聖誕雙人套裝」已穿在舞會主角身上囉！</span></div>` : ''}
+  ${doneN === 3 ? `<div class="badge new mbmedalbox"><img class="mbmedal" src="assets/mb/mb_medal.webp" alt=""><span>🦊🐰 三項任務都完成了！「狐兔聖誕雙人套裝」已穿在舞會主角身上囉！</span></div>` : ''}
   <div class="row center"><button class="btn" id="mtBack">← 回舞會</button></div>`);
   if (!m.outfit && doneN === 3) { m.outfit = 1; save(); }
   $('#mtBack').onclick = () => mballPage();
@@ -216,8 +216,8 @@ function mbTaskDone(tid) {
   if (MB_VILL_TASK[tid]) mbVillGrant(MB_VILL_TASK[tid]);
   if (/^mb(market|plaza)$/.test(SCREEN)) mbSceneGo(SCREEN.slice(2)); // 人在活動地圖：即時更新（廣場亮燈／小橋開放）
   const doneN = MB_TASKS.filter(x => m.tasks[x.id]).length;
-  modal(`<h2>🎉 過關！</h2><div class="center"><img class="mbpop" src="assets/mb/mb_popper.png" alt=""></div><p class="mnote center">${msg.length ? '獲得：' + msg.join('、') : '再練習一次，明天還有每日挑戰獎勵！'}</p>
-    ${!m.outfit && doneN === 3 ? '<div class="badge new mbmedalbox"><img class="mbmedal" src="assets/mb/mb_medal.png" alt=""><span>🦊🐰 三項任務都完成了！「狐兔聖誕雙人套裝」解鎖！</span></div>' : ''}
+  modal(`<h2>🎉 過關！</h2><div class="center"><img class="mbpop" src="assets/mb/mb_popper.webp" alt=""></div><p class="mnote center">${msg.length ? '獲得：' + msg.join('、') : '再練習一次，明天還有每日挑戰獎勵！'}</p>
+    ${!m.outfit && doneN === 3 ? '<div class="badge new mbmedalbox"><img class="mbmedal" src="assets/mb/mb_medal.webp" alt=""><span>🦊🐰 三項任務都完成了！「狐兔聖誕雙人套裝」解鎖！</span></div>' : ''}
     <div class="row center"><button class="btn" id="mtNext">回任務列表</button><button class="btn main" id="mtHome">回舞會首頁</button></div>`);
   if (!m.outfit && doneN === 3) { m.outfit = 1; save(); }
   $('#mtNext').onclick = mbTasksPage; $('#mtHome').onclick = () => mballPage();
@@ -282,9 +282,9 @@ function mbShopPage() {
 }
 /* ---------- 首頁聖誕換裝 ---------- */
 const MB_VIL = { // 村莊八個地標 → 聖誕版素材（活動期間替換）
-  'vil-pond': 'mb/mb_pond.png', 'vil-board': 'mb/mb_board.png', 'vil-shop': 'mb/mb_cottage2.png', 'vil-house': 'mb/mb_cottage.png',
-  'vil-farm': 'mb/mb_farm.png', 'vil-portal': 'mb/mb_portal.png', 'vil-map': 'mb/mb_scroll.png', 'vil-arch': 'mb/mb_bunarch.png',
-  'vil-plaque': 'mb/mb_gbanner.png', 'vil-btn-green': 'mb/mb_plaque.png'
+  'vil-pond': 'mb/mb_pond.webp', 'vil-board': 'mb/mb_board.webp', 'vil-shop': 'mb/mb_cottage2.webp', 'vil-house': 'mb/mb_cottage.webp',
+  'vil-farm': 'mb/mb_farm.webp', 'vil-portal': 'mb/mb_portal.webp', 'vil-map': 'mb/mb_scroll.webp', 'vil-arch': 'mb/mb_bunarch.webp',
+  'vil-plaque': 'mb/mb_gbanner.webp', 'vil-btn-green': 'mb/mb_plaque.webp'
 };
 const mbVilArt = n => mbOpen() && MB_VIL[n] ? MB_VIL[n] : n + '.webp';
 const mbAnimOff = () => !mbData().anim || document.documentElement.classList.contains('am-off');
@@ -347,7 +347,7 @@ function mbSceneGo(name) { // 進活動地圖；plaza 需先完成市集任一�
     if (!open && !MB_PREV) return mbBridgeLock();
   }
   setScreen(`<div class="full-scene mbscene mbsc-${name}">
-    <img class="mbsc-bg" src="assets/mb/mb_${name === 'market' ? 'market' : 'ball'}.jpg" alt="${MB_SCENES[name]}">
+    <img class="mbsc-bg" src="assets/mb/mb_${name === 'market' ? 'market' : 'ball'}.webp" alt="${MB_SCENES[name]}">
     <div class="mbsc-box">${mbSceneInner(name)}</div>
     <div class="mbsc-name">🌙 ${MB_SCENES[name]}</div>
     <button class="btn sm mbback" id="mbBack">🏡 返回村莊</button>
@@ -362,7 +362,7 @@ function mbSceneInner(name) {
   const lit = !!t.time; // 開舞時間答對 → 廣場亮燈、狐狸兔子跳舞
   return `
     ${mbResBtn('owl', 'm3-owl')}
-    ${lit ? `<img class="mbsc-dancer mxd-fox" src="assets/mb/mb_fox.png" alt=""><img class="mbsc-dancer mxd-bun" src="assets/mb/mb_bun.png" alt=""><div class="mbsc-tw">${[[20, 12], [38, 22], [55, 10], [70, 24], [84, 14], [30, 40], [62, 38]].map(p => `<i style="left:${p[0]}%;top:${p[1]}%;animation-delay:${(p[0] % 10) * .18}s">✦</i>`).join('')}</div>` : ''}`;
+    ${lit ? `<img class="mbsc-dancer mxd-fox" src="assets/mb/mb_fox.webp" alt=""><img class="mbsc-dancer mxd-bun" src="assets/mb/mb_bun.webp" alt=""><div class="mbsc-tw">${[[20, 12], [38, 22], [55, 10], [70, 24], [84, 14], [30, 40], [62, 38]].map(p => `<i style="left:${p[0]}%;top:${p[1]}%;animation-delay:${(p[0] % 10) * .18}s">✦</i>`).join('')}</div>` : ''}`;
 }
 function mbSceneBind(name) {
   const img = document.querySelector('.mbsc-bg'), box = document.querySelector('.mbsc-box');
@@ -395,7 +395,7 @@ function mbEditHome() { // 在村莊大地圖上直接裝扮
 }
 let _mbFwRAF = 0, _mbFwImgs = null;
 function mbFireworks(dur = 4000) { // 素材爆點煙花：fw_0~3 爆點＋fw_4 散星，上半部綻放、靜音、不擋按鈕
-  if (!_mbFwImgs) { _mbFwImgs = []; for (let i = 0; i < 5; i++) { const im = new Image(); im.src = 'assets/mb/fw_' + i + '.png'; _mbFwImgs.push(im); } }
+  if (!_mbFwImgs) { _mbFwImgs = []; for (let i = 0; i < 5; i++) { const im = new Image(); im.src = 'assets/mb/fw_' + i + '.webp'; _mbFwImgs.push(im); } }
   const dpr = Math.min(devicePixelRatio || 1, 2), parts = [];
   let W = 0, H = 0, g = null;
   const canvas = () => { // 首頁可能被重渲，每幀重取 canvas

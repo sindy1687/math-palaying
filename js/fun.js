@@ -157,7 +157,7 @@ function fishSettle(opId) { /* 原子結算：扣費＋扣次數＋抽魚＋入�
 const FPOND_BGS = ['pond-dock', 'pond-lotus', 'pond-sakura', 'pond-moss', 'pond-maple', 'pond-rainbow', 'pond-bamboo', 'pond-night', 'pond-snow', 'pond-dock'];
 const FP = { state: 'idle', t1: 0, t2: 0, t3: 0, amb: null, ambChk: 0, bgT: 0, bgIdx: 0, busy: 0, op: null };
 const fpBgSrc = n => 'assets/' + (n.includes('/') ? n : n + '.webp');
-function fpBgList() { const L = fishSt().pool === 'fantasy' && fishUnlocked() ? ['pond-cave'] : FPOND_BGS.slice(); if (typeof mbOpen === 'function' && mbOpen() && L.length > 1) L.unshift('mb/mb_pond.png'); return L; }
+function fpBgList() { const L = fishSt().pool === 'fantasy' && fishUnlocked() ? ['pond-cave'] : FPOND_BGS.slice(); if (typeof mbOpen === 'function' && mbOpen() && L.length > 1) L.unshift('mb/mb_pond.webp'); return L; }
 function fpBgStart() { /* 池塘場景輪播：每 7 秒淡入下一張 */
   clearInterval(FP.bgT); FP.bgIdx = 0;
   const a = $('#fbg0'), b = $('#fbg1'); if (!a || !b) return;

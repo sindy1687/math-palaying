@@ -877,7 +877,7 @@ const BPK_DIRS = { // 角色朝向 → 玩家看到的背包視角（葉子口�
   back: 'backpack_front', back_left: 'backpack_front_right', left: 'backpack_right', front_left: 'backpack_back_right'
 };
 const packOn = () => !!(ST.equip && ST.equip.backpack);
-const packImg = (dir, cls) => packOn() ? `<img class="pkon ${cls || ''}" src="assets/${BPK_DIRS[dir] || BPK_DIRS.front}.png" alt="" draggable="false">` : '';
+const packImg = (dir, cls) => packOn() ? `<img class="pkon ${cls || ''}" src="assets/${BPK_DIRS[dir] || BPK_DIRS.front}.webp" alt="" draggable="false">` : '';
 function bagInit() { // 每位玩家 1 個，舊存檔首次進入也發給
   ST.items = ST.items || {}; ST.equip = ST.equip || {};
   if (!ST.items.forest_backpack) { ST.items.forest_backpack = 1; save(); }
@@ -885,7 +885,7 @@ function bagInit() { // 每位玩家 1 個，舊存檔首次進入也發給
 }
 const BAGIC = { dew: 'mat_potion_blue', compost: 'mat_herb', sun: 'mat_stardust', cloud: 'tool_watering.webp', hourglass: 'mat_crystal', capsule: 'item_seedling', planks: 'mat_logs', moon: 'mat_potion_star', flower: 'flower_pink_1.webp', fert: 'mat_spice', rename: 'mat_ticket' };
 const SEEDIC = { carrot: 1, potato: 1, corn: 1, tomato: 1, eggplant: 1, cabbage: 1, pumpkin: 1, berry: 1, star: 1 };
-const bIcSrc = k => `assets/items/${BAGIC[k]}${/\.(webp|png)$/i.test(BAGIC[k]) ? '' : '.png'}`;
+const bIcSrc = k => `assets/items/${BAGIC[k]}${/\.(webp|png)$/i.test(BAGIC[k]) ? '' : '.webp'}`;
 const bIc = (k, emoji) => BAGIC[k] ? `<img class="bagic" src="${bIcSrc(k)}" alt="" draggable="false">` : `<span class="itic">${emoji || '📦'}</span>`;
 const BAGCATS = [['all', '全部'], ['seed', '🌱 種子'], ['crop', '🧺 收成'], ['use', '🧪 道具'], ['teach', '🧮 教具'], ['furn', '🛋️ 家具'], ['pet', '🐾 角色與寵物'], ['misc', '📦 其他']];
 const BAGGRP = { use: 'use', seed: 'seed', crop: 'crop', teach: 'teach', furn: 'furn', deco: 'furn', mb: 'furn', pet: 'pet', keep: 'misc', misc: 'misc' }; // 細分類 → 頂部分類鈕
@@ -893,7 +893,7 @@ const MATH_IC = ['math_numline', 'math_placehouse', 'math_bars1', 'math_pie', 'm
 const MATH_N = ['青蛙數線', '定位小屋', '分數條組', '分數圓盤', '分數條板', '數點格板', '因數樹板', '座標格板', '跳數小徑', '雙色分數條', '百格板', '價格標籤', '時間路線', '時鐘配對', '方格白板', '等量天平'];
 function bagEntries() {
   const F = farmData(), E = [];
-  E.push({ cat: 'misc', id: 'forest_backpack', n: '森林背包', ic: `<img class="bagic" src="assets/backpack_front.png" alt="" draggable="false">`, q: 1, d: '每位玩家 1 個・所有物品都收在這裡', st: packOn() ? '穿戴中' : '已卸下', act: packOn() ? '卸下' : '穿戴' });
+  E.push({ cat: 'misc', id: 'forest_backpack', n: '森林背包', ic: `<img class="bagic" src="assets/backpack_front.webp" alt="" draggable="false">`, q: 1, d: '每位玩家 1 個・所有物品都收在這裡', st: packOn() ? '穿戴中' : '已卸下', act: packOn() ? '卸下' : '穿戴' });
   if (ST.items.fert > 0) E.push({ cat: 'use', id: 'fert', n: '森林肥料', ic: bIc('fert'), q: ST.items.fert, d: '點成長中的作物・縮短 20% 時間', act: '去施肥' });
   if (typeof BOOSTS !== 'undefined') BOOSTS.forEach(b => { const q = ST.items[b.id] || 0; if (q) E.push({ cat: 'use', id: b.id, n: b.n, ic: bIc(b.id, b.e), q, d: boostDesc(b), act: '去加速' }); });
   Object.entries(ITEMS2).forEach(([k, it]) => { const q = ST.items[k] || 0; if (q) E.push({ cat: 'use', id: k, n: it.name, ic: bIc(k, it.icon), q, d: it.desc, act: '使用' }); });
@@ -902,16 +902,16 @@ function bagEntries() {
   Object.keys(ST.owned || {}).filter(k => ST.owned[k] && FURN[k]).forEach(k => { const f = FURN[k];
     E.push({ cat: 'furn', id: 'fn:' + k, n: f.name, ic: `<svg class="bagic" viewBox="0 0 120 125">${f.draw()}</svg>`, q: 1, d: f.use || '小屋家具', act: '去擺放' }); });
   const decos = Object.keys(FDECO).filter(k => F.deco[k]), canN = Math.max(0, Object.keys(F.cans || {}).length - 1);
-  if (decos.length || canN) E.push({ cat: 'deco', id: 'farmdeco', n: '農場擺設與澆水壺', ic: `<img class="bagic" src="assets/items/ic_lamp.png" alt="" draggable="false">`, q: decos.length + canN, d: '柵欄、步道、擺設、澆水壺造型', act: '布置' });
+  if (decos.length || canN) E.push({ cat: 'deco', id: 'farmdeco', n: '農場擺設與澆水壺', ic: `<img class="bagic" src="assets/items/ic_lamp.webp" alt="" draggable="false">`, q: decos.length + canN, d: '柵欄、步道、擺設、澆水壺造型', act: '布置' });
   Object.keys(PETS).forEach(k => { const P = ST.house && ST.house.pets && ST.house.pets[k]; if (!P || !P.home) return;
     E.push({ cat: 'pet', id: 'pt:' + k, n: PETS[k], ic: scImgBox('pet_' + k), q: 1, d: `住在小屋的寵物・❤️ ${P.love || 0}`, act: '去看看' }); });
-  MATH_IC.forEach((ic, i) => E.push({ cat: 'teach', id: 'mt:' + ic, n: MATH_N[i], ic: `<img class="bagic" src="assets/items/${ic}.png" alt="" draggable="false">`, q: 0, d: '數學教具・上課解題時使用' }));
+  MATH_IC.forEach((ic, i) => E.push({ cat: 'teach', id: 'mt:' + ic, n: MATH_N[i], ic: `<img class="bagic" src="assets/items/${ic}.webp" alt="" draggable="false">`, q: 0, d: '數學教具・上課解題時使用' }));
   const fishN = ST.fish && ST.fish.dex ? Object.keys(ST.fish.dex).filter(k => ST.fish.dex[k]).length : 0;
   if (fishN) E.push({ cat: 'keep', id: 'fishdex', n: '池塘圖鑑', ic: `<span class="itic">🎣</span>`, q: fishN, d: `登錄 ${fishN} 種魚`, act: '翻開' });
   if (typeof MBI !== 'undefined') Object.keys(MBI).forEach(k => { const q = mbHave(k); if (!q) return; const pl = mbPlaced(k);
-    E.push({ cat: 'mb', id: 'mb:' + k, n: MBI[k].n, ic: `<img class="bagic" src="assets/mb/${MBI[k].img}.png" alt="" draggable="false">`, q, d: '月光森林舞會・可放：' + MBI[k].slots.map(s => MB_SLOTS[s]).join('、'), st: pl ? `已擺放 ${pl}` : '', act: '前往布置' }); });
+    E.push({ cat: 'mb', id: 'mb:' + k, n: MBI[k].n, ic: `<img class="bagic" src="assets/mb/${MBI[k].img}.webp" alt="" draggable="false">`, q, d: '月光森林舞會・可放：' + MBI[k].slots.map(s => MB_SLOTS[s]).join('、'), st: pl ? `已擺放 ${pl}` : '', act: '前往布置' }); });
   const medN = typeof badgeCount === 'function' ? badgeCount() : 0;
-  if (medN) E.push({ cat: 'keep', id: 'badges', n: '徽章冊', ic: `<img class="bagic" src="assets/items/bd_gold.png" alt="" draggable="false">`, q: medN, d: `收集到 ${medN} 枚徽章`, act: '翻開' });
+  if (medN) E.push({ cat: 'keep', id: 'badges', n: '徽章冊', ic: `<img class="bagic" src="assets/items/bd_gold.webp" alt="" draggable="false">`, q: medN, d: `收集到 ${medN} 枚徽章`, act: '翻開' });
   return E;
 }
 let BAGCAT = 'all', BAGSEL = '';
