@@ -655,7 +655,7 @@ KINDS.acorn = {
     this.draw(q);
     const go = $('#acGo'); if (go) go.onclick = () => this.step(q);
     const un = $('#acUndo'); if (un) un.onclick = () => { if (CUR.busy || A.anim || !A.hist.length) return; A.n = A.hist.pop(); sfx('tap'); this.draw(q); };
-    WSQ('#ws input.num').forEach(el => { el.addEventListener('input', () => el.classList.remove('bad')); el.addEventListener('keydown', e => { if (e.key === 'Enter') check(); }); });
+    WSQ('#ws input.num, #ws select.num, #ansbar input.num, #ansbar select.num').forEach(el => { el.addEventListener('input', () => el.classList.remove('bad')); el.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); check(); } }); });
   },
   parts: n => [Math.floor(n / 100), Math.floor(n / 10) % 10, n % 10],
   draw(q, over) {

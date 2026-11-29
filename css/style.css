@@ -1892,6 +1892,7 @@ input.mdpop{animation:mdpop .6s}@keyframes mdpop{40%{transform:scale(1.15);backg
 .tbx.mx{border:3px solid #7cbf5a;background:#fbfff6;border-radius:18px;margin:8px 0;position:relative}.tbx.mx.mxflash{animation:mxflash .9s}@keyframes mxflash{30%{box-shadow:0 0 0 6px #b8e6a0}}
 .mxlab{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:900;color:#3f7a28;padding:4px 10px 0;font-size:15px}.mxlab small{font-weight:800;color:#6a8a5a;font-size:13px}
 .tbempty.sm{font-size:13px;color:#8a7a68;padding:8px}
+.tbempty.tbmin{font-size:12px;color:#a98f74;padding:2px 6px;opacity:.85}.tbempty.tbmin .tbic.sm{width:20px;height:20px}
 .tbcard2.mxon{outline:3px solid #7cbf5a;outline-offset:-3px}
 .mxinfo{background:#f3fbe9;border:2px solid #c9e6b0;border-radius:12px;padding:5px 10px;margin:4px 0;font-weight:800;color:#3f6a2a}
 .mxgoal{font-weight:800;color:#6b4a33;background:#fff6e0;border:2px solid #ecd39c;border-radius:12px;padding:4px 10px}.mxgoal b{color:#c0402a}

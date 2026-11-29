@@ -122,7 +122,7 @@ function addLeaves(n, x, y) {
 /* ================= 畫面切換 ================= */
 let SCREEN = 'home';
 const PETALS = () => `<div class="petals">${[...Array(10)].map((_, i) => `<i style="left:${(i * 37 + 7) % 100}%;animation-duration:${9 + (i * 7) % 8}s;animation-delay:${-(i * 1.7).toFixed(1)}s;transform:scale(${0.7 + (i % 3) * 0.2})"></i>`).join('')}</div>`;
-function setScreen(html, name) { SID++; tweens = []; SCREEN = name; document.body.dataset.scr = name; $('#screen').innerHTML = html + (['home', 'world', 'grade', 'market'].includes(name) ? PETALS() : ''); $('#homeBtn').classList.toggle('hidden', name === 'home'); window.scrollTo(0, 0); }
+function setScreen(html, name) { SID++; tweens = []; SCREEN = name; document.body.dataset.scr = name; $('#screen').innerHTML = html + (['home', 'world', 'grade', 'market'].includes(name) ? PETALS() : ''); const hb = $('#homeBtn'); hb.classList.toggle('hidden', name === 'home'); hb.innerHTML = (name === 'task' && CUR && CUR.A && CUR.A.nmg) ? '🏝️<span class="t"> 回奇想探險島</span>' : '🏡<span class="t"> 回村子</span>'; window.scrollTo(0, 0); }
 function makeVillageHotAccessible(el, label) {
   if (!el || el.tagName.toLowerCase() === 'button') return;
   el.setAttribute('tabindex', '0');
@@ -288,6 +288,25 @@ const GRADE_ROUTE_NAMES = {
 };
 let gradeChapterIndex = 0;
 function gradeChapters(g, total) {
+  if (g > 100) {
+    if (typeof nmLive !== 'function' || !GMAP[g] || !total) return [];
+    const L = nmLive(g - 100), map = GMAP[g].map, out = [];
+    const cName = cid => {
+      const B = typeof BANK_BY !== 'undefined' && BANK_BY[cid];
+      return (B && B.group ? B.group.replace(/^非數 /, '') : '') || (typeof NM_CHAL_NAME !== 'undefined' && NM_CHAL_NAME[cid]) || '';
+    };
+    let start = 0;
+    for (let i = 0; i < L.length; i++) {
+      const U = L[i], idx = map.indexOf(U.lv); if (idx < 0) continue;
+      let j = i, end = idx + 1;
+      while (j + 1 < L.length && !U.teacher && U.chal && L[j + 1].chal === U.chal) { j++; const k = map.indexOf(L[j].lv); if (k >= 0) end = Math.max(end, k + 1); }
+      const c = U.chal ? map.indexOf('nmLc_' + U.chal) : -1; if (c >= 0) end = Math.max(end, c + 1);
+      out.push({ start, end, name: cName(U.chal) || (U.no ? U.no + ' ' : '') + U.title });
+      start = end; i = j;
+    }
+    if (start < map.length) out.push({ start, end: map.length, name: '終極挑戰' });
+    return out;
+  }
   if (g < 1 || g > 9 || !total) return [];
   if (g === 1) return GARDEN_CHAPTERS.filter(({ start }) => start < total).map(({ start, name }, index) =>
     ({ start, name, end: Math.min(total, GARDEN_CHAPTERS[index + 1]?.start ?? total) })
@@ -321,7 +340,7 @@ function goGradeMap(g, chapterIndex) {
   const panorama = wide ? `<picture class="grade-panorama" aria-hidden="true"><img src="assets/grade-wide-${g}.webp" alt="" fetchpriority="high"></picture>` : '';
   setScreen(`<div class="full-scene grade-map-shell${portrait ? ' grade-map-portrait' : ''}${chapter ? ' grade-chapter-map' : ''}${wide ? ' grade-map-wide' : ''}">
     <header class="grade-overview">
-      ${chapter ? '<button type="button" id="gm-back" class="grade-map-back">← 森林大地圖</button>' : ''}
+      ${chapter ? `<button type="button" id="gm-back" class="grade-map-back">← ${g > 100 ? '回奇想探險島' : '森林大地圖'}</button>` : ''}
       <div class="grade-overview-title"><h1>${G.zh}・${G.name}</h1>${chapter ? '' : `<small>${total ? '沿小路選擇關卡' : '關卡準備中'}</small>`}</div>
       ${total ? `<div class="grade-overview-meter"><progress max="${total}" value="${completed}" aria-label="年級關卡進度"></progress><b>${completed}／${total} 關</b></div>` : ''}
       <button type="button" class="gm-daily" id="gmDaily" aria-label="今日任務">⭐<span> 今日任務${dailyProgress() ? ' ' + dailyProgress() : ''}</span></button>
@@ -514,7 +533,7 @@ function showQ() {
     else if (TBX && rw) (ab && !ab.matches('.how,.svbox,.qpic,.q,.src,.practice,.chead') ? ab : rw).insertAdjacentHTML('beforebegin', TBX); }   /* 教室版：題目 → 互動面板 → 選項／答案格 → 按鈕 */   // 每一關都有數學工具箱
   $('#hintBtn').onclick = () => { sfx('tap'); showHint(true); };
   if ($('#goBtn')) $('#goBtn').onclick = check;
-  document.querySelectorAll('#card input.num').forEach(el => { el.addEventListener('keydown', e => { if (e.key === 'Enter') check(); }); el.addEventListener('input', () => el.classList.remove('bad')); });
+  document.querySelectorAll('#card input.num, #card select.num, #ws input.num, #ws select.num, #ansbar input.num, #ansbar select.num').forEach(el => { el.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); check(); } }); el.addEventListener('input', () => el.classList.remove('bad')); el.addEventListener('change', () => el.classList.remove('bad')); });
   CUR.pick = null;
   document.querySelectorAll('[data-o]').forEach(b => b.onclick = () => {
     if (CUR.busy || b.disabled) return;
@@ -650,7 +669,7 @@ async function check(choice) {
   if (CUR.busy) return;
   const q = CUR.qs[CUR.i], my = SID;
   if (typeof TBSET !== 'undefined' && TBSET.force && TB.q === q && TB.plain && !TB.used && !q.practice) { setFb('retry', '<b>先打開 🎒 工具箱，用教具動手操作看看，再作答喔！</b>'); if (TB.sug && TB.k !== TB.sug) tbOpen(TB.sug); return; }
-  if (typeof decFracInfo === 'function' && decFracInfo(q) && !q._decFracToolDone) { setFb('retry', '<b>先完成小數與分數轉換工具的分步操作，再自行輸入答案。</b>'); if (typeof mxFocus === 'function' && typeof MX !== 'undefined' && MX.q === q) mxFocus(); return; }
+  if (typeof decFracInfo === 'function' && decFracInfo(q) && !q._decFracToolDone && !(BANK_BY[CUR.id] && BANK_BY[CUR.id].chal)) { setFb('retry', '<b>先完成小數與分數轉換工具的分步操作，再自行輸入答案。</b>'); if (typeof mxFocus === 'function' && typeof MX !== 'undefined' && MX.q === q) mxFocus(); return; }
   const r = checkAnswer(q, choice);
   if (r.empty) { toast(r.msg || '先填答案喔！'); return; }
   if (CLASSROOM.config().student) {
@@ -686,6 +705,18 @@ async function check(choice) {
   if ((q.kind === 'share' || q.kind === 'pack') && r.why) why = r.why;
   if (KINDS[q.kind] && r.why) why = r.why;
   if (q.kind === 'coins') why = `現在是 ${r.t} 元，${r.t < q.answer ? `還差 ${q.answer - r.t} 元` : `多了 ${r.t - q.answer} 元`}。`;
+  if (CUR.tries >= 3) {
+    CUR.busy = true; lockCard();
+    CUR.stats.shown++;
+    say('我們一起看看怎麼算！', 4);
+    if (q.kind === 'choice') markChoice(q.answer, null);
+    if (q.kind === 'tap') markTap(q, false);
+    if ((q.kind === 'num' || q.kind === 'multi') && $('#wsBody')) dialsShow(q);
+    if (CUR.A.reveal) await CUR.A.reveal(q, true); if (my !== SID) return;
+    onSolved();
+    finishQ(false, `<p><b>正確答案是 ${answerText(q)}</b></p>` + (q.explain || ''), 'shown');
+    return;
+  }
   if (CUR.tries === 1 && CUR.tries < (q.kind === 'choice' ? Math.min(4, (q.options || []).length - 1) : 4)) { say('沒關係，先觀察一下～', 3); showHint(false); setFb('retry', `<b>再檢查一次喔！看看提示的線索</b> ${why}`); }
   else if (CUR.tries < (q.kind === 'choice' ? Math.min(4, (q.options || []).length - 1) : 4)) { say(CUR.tries === 2 ? '我們一起找線索！' : '跟著提示一步一步來！', 3); showHint(false); setFb('retry', `<b>${CUR.tries === 2 ? '看看提示的方法和工具' : '照著「一步一步」做做看'}，再試一次！</b> ${why}`); }
   else {
@@ -783,7 +814,7 @@ function finishTask() {
     <p class="sum">這次獲得 <b>${CUR.leaves}</b> 🍃（含完成獎勵 +5）</p>
     ${A.isBank ? `<div class="badge">📖 ${A.unit}・${A.name}</div>` : ST.badges[id] ? `<div class="badge ${newBadge ? 'new' : ''}">🏅 ${A.badge}${newBadge ? `<small>${A.fname}搬到村子住囉！</small>` : ''}</div>` : `<div class="badge off">自己答對 6 成就能拿到「${A.badge}」徽章，再試一次吧！</div>`}
     <div class="secret"><div class="st">📜 學到的小秘密</div>${A.secret}</div>
-    <div class="row center"><button class="btn" id="lbHere">🏆 本關排行</button><button class="btn" id="again">🔁 再玩一次</button><button class="btn" id="back">${A.isBank && A.grade > 2 ? '📋 回公告牌' : '🗺️ 回關卡地圖'}</button>${nx ? `<button class="btn main" id="nextArea">前往${nxName} →</button>` : ''}</div></div>`;
+    <div class="row center"><button class="btn" id="lbHere">🏆 本關排行</button><button class="btn" id="again">🔁 再玩一次</button><button class="btn" id="back">${A.nmg ? '🏝️ 回奇想探險島' : A.isBank && A.grade > 2 ? '📋 回公告牌' : '🗺️ 回關卡地圖'}</button>${nx ? `<button class="btn main" id="nextArea">前往${nxName} →</button>` : ''}</div></div>`;
   $('#again').onclick = () => startTask(id);
   $('#lbHere').onclick = () => openLB('lv', key);
   $('#back').onclick = () => { if (id === 'farmq') goFarm(); else if (BANK_BY[id] && BANK_BY[id].mode) goGrade(A.grade); else if (A.isBank && (A.grade <= 3 || (BANK_BY[id] && BANK_BY[id].ws))) goGradeMap(A.nmg || A.grade); else if (A.isBank) { goHome(); openBoard(); } else goBackFrom(id); };
@@ -1166,7 +1197,7 @@ function doSign() {
 /* ================= 啟動 ================= */
 function boot() {
   try { if (ST.avatar) lbWeek(); } catch (e) {}
-  $('#homeBtn').onclick = () => { sfx('tap'); goHome(); };
+  $('#homeBtn').onclick = () => { sfx('tap'); if (SCREEN === 'task' && CUR && CUR.A && CUR.A.nmg) goGradeMap(CUR.A.nmg); else goHome(); };
   $('#mapBtn').onclick = () => { sfx('tap'); if (SCREEN === 'task' && CUR && AREAS[CUR.id]) goGrade(AREAS[CUR.id].grade || 4); else if (SCREEN === 'task' && CUR && CUR.A.isBank && CUR.A.grade <= 3) goGrade(CUR.A.grade); else goWorld(); };
   $('#bookBtn').onclick = () => { sfx('tap'); openBook(); };
   $('#tchBtn').onclick = () => { sfx('tap'); teacherZone(); };

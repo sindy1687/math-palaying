@@ -2891,7 +2891,12 @@ const TIER_ZH = { S: '主要', A: '輔助', B: '延伸', P: '📌', R: '最近' 
     if (!TB.plain) return h; const sl = mdSlotsC(q); if (sl && sl.length && TBSET.auto !== 0) { TB.slots = sl; TB.slot = null; mdSlotGo(sl[0].j, true); TB.sug = TB.k; h = `<div class="tbx" id="tbx"><div class="tbbody" id="tbbody">${tbInner()}</div></div>`; setTimeout(() => { const el = document.getElementById('a' + sl[0].j); if (el && el.closest('.fld')) el.closest('.fld').classList.add('mdcur'); }, 0); }
     else h = `<div class="tbx ${TB.plain ? '' : 'tbquiet'} ${TB.k ? 'hasK' : ''}" id="tbx"><div class="tbbody" id="tbbody">${tbInner()}</div></div>`;
     return h; };
-  const I1 = tbInner; tbInner = function () { const h = I1(); if (!TB.q || (typeof MX_ON !== 'undefined' && MX_ON)) return h; const pin = TB.k ? `<button class="tbb sm mdpin ${(TBSET.pins || []).includes(TB.k) ? 'on' : ''}" data-ta="x:pin" data-tv="${TB.k}" title="固定成常用工具">📌</button>` : '';
+  const I1 = tbInner; tbInner = function () { const h = I1(); if (!TB.q || (typeof MX_ON !== 'undefined' && MX_ON)) return h;
+    if (!TB.k) {
+      const mine = TB.md && TB.md.items.some(it => it.src !== '原始題目' && !it.stale);
+      return `<div class="tbempty tbmin">${tbIcon('vboard').replace('tbic', 'tbic sm')}<span>${tbMob() ? '點下面的 🎒 背包' : '點右邊工具箱的教具'}，就能在這裡動手操作</span></div>${mine ? `<div id="mdtrayw">${mdTrayHtml()}</div>` : ''}`;
+    }
+    const pin = TB.k ? `<button class="tbb sm mdpin ${(TBSET.pins || []).includes(TB.k) ? 'on' : ''}" data-ta="x:pin" data-tv="${TB.k}" title="固定成常用工具">📌</button>` : '';
     const h2 = pin ? h.replace('<span class="grow"></span>', '<span class="grow"></span>' + pin) : h; return `<div id="mdslotw">${mdSlotsHtml()}</div>${h2}<div id="mdresw">${mdResultHtml()}</div><div id="mdtrayw">${mdTrayHtml()}</div>`; };
   const R1 = tbRender; tbRender = function (fast) { R1(fast); if (TB.q && document.getElementById('mdtrayw')) mdRefresh(); if (TB.k && MD_TOOLS.includes(TB.k)) mdInBind(); };
   const O1 = tbOpen; tbOpen = function (k, silent) { O1(k, silent); try { const r = mdRecent().filter(x => x !== k); r.unshift(k); localStorage.setItem('mf_tbrecent', JSON.stringify(r.slice(0, 6))); } catch (e) { } };
@@ -4801,5 +4806,11 @@ TB_UNIT.unshift([/時間|時刻|時與分|秒|幾點/, [2, 3, 4], ['uboard', 'tc
 /* 體積題（幾顆積木／立方公分）→ 積木分層板 */
 { const MT4 = mdTiers; mdTiers = function (q, A, list, sug) { const T = MT4(q, A, list, sug); try { if (!q || !T || q.pic || q.tool) return T; const t = (q.text || '').replace(/<[^>]+>/g, ' '); const L = list || tbAllowed(); T.A = T.A || [];
     if (/立方公分|體積|積木|方塊/.test(t) && /幾顆|幾塊|拿走|合|併|剩|多少/.test(t) && !/[×÷]|排成|切成|平均|長\s*\d|寬\s*\d|高\s*\d/.test(t) && (L.includes('vcube') || MD_TOOLS.includes('vcube')) && (!T.S || ['obj', 'vboard', 'mdcalc', 'scene', 'tape', 'scratch', 'cube'].includes(T.S))) { if (T.S && T.S !== 'vcube') T.A.unshift(T.S); T.S = 'vcube'; T.A = T.A.filter(Boolean).filter((x, i) => T.A.indexOf(x) === i).slice(0, 3); } } catch (e) { } return T; }; }
+/* 挑戰任務（單元挑戰／單元認證／總挑戰＝BANK_BY.chal）：只留加減乘除相關的計算板，其餘操作型教具不出現 */
+const TB_CHAL_TOOLS = ['vboard', 'uboard', 'tcalc', 'fcalc', 'mdcalc', 'sdiv', 'dec', 'simplify', 'scratch'];
+const tbChalOnly = () => typeof CUR !== 'undefined' && CUR && !!(BANK_BY[CUR.id] || {}).chal;
+{ const AL2 = tbAllowed; tbAllowed = function () { const L = AL2(); return tbChalOnly() ? L.filter(k => TB_CHAL_TOOLS.includes(k)) : L; };
+  const MP2 = mxPick; mxPick = function (q, A) { const k = MP2(q, A); return tbChalOnly() && !TB_CHAL_TOOLS.includes(k) ? null : k; };
+  const TS2 = tbSuggest; tbSuggest = function (q, A, list) { const k = TS2(q, A, list); return tbChalOnly() && !TB_CHAL_TOOLS.includes(k) ? null : k; }; }
 
 window.TOOLS_READY = true;

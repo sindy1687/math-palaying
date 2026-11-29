@@ -233,10 +233,10 @@ if (typeof bankArea === 'function') { const BA0 = bankArea; bankArea = function 
   return Object.assign(A, { grade: B.grade || 1, nmg: 100 + (B.grade || 1), next: lvl && lvl.sets[i + 1] ? lvl.sets[i + 1] : null, unit: B.group.replace(/^非數 /, ''), friend: NM_REG[B.grade || 1].guide, fname: NM_REG[B.grade || 1].gname, hello: B.cert ? '單元認證開始！成績會另外記錄，不會覆蓋第一次的成績。' : B.chal ? '挑戰開始！仔細看每一題～' : `歡迎來到${NM_REG[B.grade || 1].name}！`,
     gen: () => B.gen().map(q => Object.assign(q, { av: 1 })), secret: `完成「${B.group.replace(/^非數 /, '')}・${B.title}」！每一回第一次作答的平均（或單元認證）達 ${nmCfg().badge.rare}% 是稀有徽章，達 ${nmCfg().badge.epic}% 再通過進階冒險就是史詩徽章。` }); }; }
 /* 數學的自動教具（比一比、數線……）不出現在非數題目；只留時鐘、尺、統計、日曆 */
-const NM_TOOLS_OK = ['clock', 'ruler', 'chart', 'cal'];
+const NM_TOOLS_OK = ['clock', 'ruler', 'chart', 'cal', 'rlen', 'jugmix', 'vcube', 'uboard'];
 const nmIsNmQ = () => typeof CUR !== 'undefined' && CUR && CUR.A && CUR.A.nmg;
 function nmToolGuard() { if (typeof mxPick === 'function' && !mxPick.nm) { const M0 = mxPick; mxPick = function (q, A) { const k = M0(q, A); return (A && A.nmg) || nmIsNmQ() ? (NM_TOOLS_OK.includes(k) ? k : null) : k; }; mxPick.nm = 1; } }
-if (typeof tbSuggest === 'function') { const TS0 = tbSuggest; tbSuggest = function (q, A, list) { const r = TS0(q, A, list); if (A && A.nmg) return ['clock', 'ruler', 'chart', 'cal'].includes(r) ? r : null; return r; }; }
+if (typeof tbSuggest === 'function') { const TS0 = tbSuggest; tbSuggest = function (q, A, list) { const r = TS0(q, A, list); if (A && A.nmg) return NM_TOOLS_OK.includes(r) ? r : null; return r; }; }
 /* ---------- 專用題型：撥時鐘、填答（老師教材，比對答案雜湊） ---------- */
 if (typeof KINDS !== 'undefined') {
   /* 撥時鐘：按鈕撥針，也可以直接在鐘面上拖曳指針（觸控可用）。整點／半點的題目長針一次走 30 分，其他題目可以一分一分撥 */
