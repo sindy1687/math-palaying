@@ -11,3 +11,6 @@ desktop.ini
 
 # 每次修改另存的「檔名_日期」副本（tools/_dated_copy.js 產生）
 版本備份/
+
+# 無頭 Chrome 驗證的截圖與暫存 profile
+tools/results/

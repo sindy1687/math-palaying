@@ -122,18 +122,19 @@ function fishPick() {
 }
 const FPOND_BGS = ['pond-dock', 'pond-lotus', 'pond-sakura', 'pond-moss', 'pond-maple', 'pond-rainbow', 'pond-bamboo', 'pond-night', 'pond-snow', 'pond-dock'];
 const FP = { state: 'idle', t1: 0, t2: 0, t3: 0, amb: null, ambChk: 0, bgT: 0, bgIdx: 0 };
-function fpBgList() { return fishSt().pool === 'fantasy' && fishUnlocked() ? ['pond-cave'] : FPOND_BGS; }
+const fpBgSrc = n => 'assets/' + (n.includes('/') ? n : n + '.webp');
+function fpBgList() { const L = fishSt().pool === 'fantasy' && fishUnlocked() ? ['pond-cave'] : FPOND_BGS.slice(); if (typeof mbOpen === 'function' && mbOpen() && L.length > 1) L.unshift('mb/mb_pond.png'); return L; }
 function fpBgStart() { /* 池塘場景輪播：每 7 秒淡入下一張 */
   clearInterval(FP.bgT); FP.bgIdx = 0;
   const a = $('#fbg0'), b = $('#fbg1'); if (!a || !b) return;
   const list = fpBgList();
-  a.src = 'assets/' + list[0] + '.webp'; a.style.opacity = 1; b.style.opacity = 0;
+  a.src = fpBgSrc(list[0]); a.style.opacity = 1; b.style.opacity = 0;
   if (list.length < 2) return;
   FP.bgT = setInterval(() => {
     const a0 = $('#fbg0'), b0 = $('#fbg1'); if (!a0 || !b0) { clearInterval(FP.bgT); FP.bgT = 0; return; }
     FP.bgIdx = (FP.bgIdx + 1) % list.length;
     const show = +b0.style.opacity ? a0 : b0, hide = show === a0 ? b0 : a0;
-    show.src = 'assets/' + list[FP.bgIdx] + '.webp'; show.style.opacity = 1; hide.style.opacity = 0;
+    show.src = fpBgSrc(list[FP.bgIdx]); show.style.opacity = 1; hide.style.opacity = 0;
   }, 7000);
 }
 const fpChip = r => `<i class="rar r${r}">${FRN[r]}</i>`;
@@ -225,8 +226,8 @@ function fishOpen() {
       <div class="fp-main">
         ${pondTabs()}
         <div class="fp-scene${fantasy ? ' fantasy' : ''}" id="fpond">
-          <img class="fp-pondimg" id="fbg0" src="assets/${fpBgList()[0]}.webp" alt="" draggable="false">
-          <img class="fp-pondimg" id="fbg1" src="assets/${fpBgList()[0]}.webp" alt="" draggable="false" style="opacity:0">
+          <img class="fp-pondimg" id="fbg0" src="${fpBgSrc(fpBgList()[0])}" alt="" draggable="false">
+          <img class="fp-pondimg" id="fbg1" src="${fpBgSrc(fpBgList()[0])}" alt="" draggable="false" style="opacity:0">
           <span class="fp-loc" id="floc">${fantasy ? '水晶洞池' : '森林池塘'}</span>
           <span id="fsparks">${fantasy ? '<i></i><i></i><i></i>' : ''}</span>
           <img class="fp-rip" src="assets/fp-rip1.webp" alt="" draggable="false">
@@ -777,18 +778,48 @@ Object.assign(FURN, {
   shelldeco: { name: '小貝殼擺件', cat: 'S', r: 0, w: 0.6, price: 90, use: '擺在桌面或地板，紀念今天的池塘', draw: FURN_DRAW.shelldeco },
   fishruler: { name: '魚形尺', cat: 'S', r: 1, w: 1.0, price: 0, use: '幫水獺做觀察紀錄換來的魚形木尺，集滿 5 枚觀察章的獎勵', draw: FURN_DRAW.fishruler },
 });
-/* 舊家具依分類自動配上互動與用途 */
+/* 舊家具依分類＋名稱自動配上互動與用途，讓每件家具點了都有反應 */
 Object.entries(FURN).forEach(([k, f]) => {
+  const n = f.name || '';
   if (!f.act) {
     if (f.cat === 'L') f.act = 'lamp';
-    else if (f.cat === 'B' && /窗/.test(f.name)) f.act = 'win';
-    else if (f.cat === 'F' && /椅|沙發|床|凳|搖/.test(f.name)) f.act = 'seat';
-    else if (/水族|魚缸/.test(f.name)) f.act = 'aqua';
+    else if (f.cat === 'B' && /窗/.test(n)) f.act = 'win';
+    else if (f.cat === 'F' && /椅|沙發|床|凳|搖/.test(n)) f.act = 'seat';
+    else if (/水族|魚缸/.test(n)) f.act = 'aqua';
+    else if (/傳送門/.test(n)) f.act = 'portal';
+    else if (/樓梯|旋梯/.test(n)) f.act = 'stairs';
+    else if (f.cat === 'B' && /門/.test(n)) f.act = 'door';
+    else if (/時鐘|掛鐘|擺鐘/.test(n)) f.act = 'clock';
+    else if (/鏡/.test(n)) f.act = 'mirror';
+    else if (/梳妝/.test(n)) f.act = 'vanity';
+    else if (/寶箱|木箱|木頭箱/.test(n)) f.act = 'chest';
+    else if (/衣櫃|衣帽架|衣架/.test(n)) f.act = 'clothes';
+    else if (/書桌|寫字桌|讀書桌/.test(n)) f.act = 'desk';
+    else if (/書櫃|書架|書堆|卷軸/.test(n)) f.act = 'book';
+    else if (/壁爐/.test(n)) f.act = 'fire';
+    else if (/電視/.test(n)) f.act = 'tv';
+    else if (/冰箱/.test(n)) f.act = 'petfood';
+    else if (/微波爐|洗衣機/.test(n)) f.act = 'appliance';
+    else if (/垃圾桶/.test(n)) f.act = 'bin';
+    else if (/噴水池|噴泉/.test(n)) f.act = 'fountain';
+    else if (/貝殼/.test(n)) f.act = 'shell';
+    else if (/尺/.test(n)) f.act = 'ruler';
+    else if (/櫃|架|梯架/.test(n)) f.act = 'cabinet';
+    else if (/桌|檯/.test(n)) f.act = 'table';
+    else if (/燈|燭/.test(n)) f.act = 'lamp';
+    else if (/睡墊|坐墊|抱枕|靠墊|玩偶|泰迪/.test(n)) f.act = 'petitem';
+    else if (/椅|沙發|床|凳|搖/.test(n)) f.act = 'seat';
+    else if (/水晶|魔法|捕夢網|彩虹|地球儀/.test(n)) f.act = 'crystal';
+    else if (/畫|相框/.test(n)) f.act = 'frame';
     else if (f.cat === 'C') f.act = 'show';
     else if (f.cat === 'T') f.act = 'petitem';
+    else if (f.cat === 'P' || /盆|花|樹|藤|葉|草|籬|拱門|欄杆|花架|花環/.test(n)) f.act = 'green';
+    else if (f.cat === 'R' || /地毯|毯|地墊|地板/.test(n)) f.act = 'rug';
+    else f.act = 'pretty';
   }
-  if (f.act === 'win' && !f.win) f.win = /雪/.test(f.name) ? 'snow' : /楓|山景|秋/.test(f.name) ? 'leaf' : 'petal';
-  if (!f.use) f.use = { lamp: '點一下開關燈，房間跟著變亮變暗', win: '點一下，窗外會飄起花瓣', seat: '點一下，寵物會跑來坐坐休息', aqua: '打開水族箱，看看已登錄的魚', show: '點一下翻看收藏', petitem: '點一下，寵物會跑來玩' }[f.act] || '擺在小屋裡做裝飾';
+  if (f.act === 'win' && !f.win) f.win = /雪/.test(f.name) ? 'snow' : /楓|山景|秋/.test(f.name) ? 'leaf' : /星/.test(f.name) ? 'star' : 'petal';
+  if (!f.use) f.use = { lamp: '點一下開關燈，房間跟著變亮變暗', win: '點一下，窗外會飄起花瓣', seat: '點一下，寵物會跑來坐坐休息', aqua: '打開水族箱，看看已登錄的魚', show: '點一下翻看收藏', petitem: '點一下，寵物會跑來玩',
+    door: '點一下走出小屋，回森林', stairs: '點一下，上下樓層', portal: '點一下，傳送到別的房間', clock: '點一下，時鐘報時', mirror: '點一下照照鏡子', chest: '點一下打開寶箱看看', clothes: '點一下挑件衣服', book: '點一下抽本書看看', desk: '點一下，看看今天的任務', vanity: '點一下梳妝打扮', fire: '點一下，壁爐暖暖的', tv: '點一下看電視', appliance: '點一下讓它運轉起來', bin: '點一下丟個垃圾', table: '點一下擺上點心', cabinet: '點一下打開櫃子', green: '點一下，植物輕輕搖晃', shell: '點一下，聽大海的聲音', ruler: '點一下量一量', crystal: '點一下，閃出魔法光', pretty: '點一下欣賞它' }[f.act] || '擺在小屋裡做裝飾';
   if (!f.tag) f.tag = f.act === 'show' || f.act === 'aqua' ? 'show' : f.act ? 'act' : 'deco';
 });
 const FTAGS = { deco: '裝飾', act: '可互動', show: '收藏展示' };
@@ -798,7 +829,7 @@ const POND_BGS = [['lotus', '荷花'], ['dock', '木棧'], ['sakura', '櫻花'],
 /* --- 房間特效層 --- */
 const HFX = { room: '', lamp: 0, win: '', pond: 0 };
 const hfxEl = () => { const box = document.querySelector('.hroombox'); if (!box) return null; let e = box.querySelector('#hfx'); if (!e) { e = document.createElement('div'); e.id = 'hfx'; box.appendChild(e); } return e; };
-const itemAnchor = (p, g) => { const f = FURN[p.id], k = kindOf(f); if (k === 'wall') { const w = f.w * 0.75 * g.cw(0) * (p.s || 1); return [p.x, p.y + w * 0.5]; } const [fw, fd] = foot(f, g), u = (p.c + fw / 2) / g.c, v = k === 'rug' ? (p.r + fd * 0.9) / g.r : (p.r + 0.82) / g.r; return g.P(u, v); };
+const itemAnchor = (p, g) => { const f = FURN[p.id], k = kindOf(f); if (k === 'wall') { const w = f.w * 0.75 * g.cw(0) * (p.s || 1); return [p.x, p.y + w * 0.5]; } const [fw, fd] = foot(f, g, p.rot), u = (p.c + fw / 2) / g.c, v = (p.r + (k === 'rug' ? fd * 0.9 : fd * 0.82)) / g.r; return g.P(u, v); };
 const fxSpot = (x, y) => { const svg = document.getElementById('room'); if (!svg) return [0, 0]; const r = svg.getBoundingClientRect(), g = RG(roomKey()), s = Math.min(r.width / 800, r.height / g.H); return [(r.width - 800 * s) / 2 + x * s, (r.height - g.H * s) / 2 + y * s]; };
 function fxBurst(x, y, chars, cls, n = 5) {
   const h = hfxEl(); if (!h) return; const [px, py] = fxSpot(x, y);
@@ -809,7 +840,8 @@ function furnTap(i) {
   if (!f || !f.act) return;
   sfx('tap');
   const g = RG(roomKey()), [ax, ay] = itemAnchor(p, g);
-  const fn = { lamp: furnLamp, win: furnWin, seat: furnSeat, petitem: furnPetItem, petfood: furnPetItem, music: furnMusic, rug: furnRug, aqua: furnAqua, show: furnShow, mail: furnMail, board: furnBoard, photo: furnPhoto, fountain: furnFountain, frame: furnFrame, plant: furnPlant }[f.act];
+  const fn = { lamp: furnLamp, win: furnWin, seat: furnSeat, petitem: furnPetItem, petfood: furnPetItem, music: furnMusic, rug: furnRug, aqua: furnAqua, show: furnShow, mail: furnMail, board: furnBoard, photo: furnPhoto, fountain: furnFountain, frame: furnFrame, plant: furnPlant,
+    door: furnDoor, stairs: furnStairs, portal: furnPortal, clock: furnClock, mirror: furnMirror, chest: furnChest, clothes: furnClothes, book: furnBook, desk: furnBoard, vanity: furnVanity, fire: furnFire, tv: furnTv, appliance: furnAppliance, bin: furnBin, table: furnTable, cabinet: furnCabinet, green: furnGreen, shell: furnShell, ruler: furnRuler, crystal: furnCrystal, pretty: furnPretty }[f.act];
   if (fn) fn(p, i, f, g, ax, ay);
 }
 /* 燈具：關→暖光→夜燈→關 */
@@ -826,13 +858,13 @@ function lampApply() {
   svg.appendChild(el);
 }
 /* 窗外飄花/楓葉/雪 */
-function furnWin(p, i, f) { HFX.win = HFX.win === f.win ? '' : (f.win || 'petal'); winApply(); toast(HFX.win ? '窗外飄起了' + { petal: '櫻花花瓣 🌸', leaf: '楓葉 🍁', snow: '雪花 ❄️' }[HFX.win] : '窗外恢復平靜了'); }
+function furnWin(p, i, f) { HFX.win = HFX.win === f.win ? '' : (f.win || 'petal'); winApply(); toast(HFX.win ? '窗外飄起了' + { petal: '櫻花花瓣 🌸', leaf: '楓葉 🍁', snow: '雪花 ❄️', star: '小星星 ⭐' }[HFX.win] : '窗外恢復平靜了'); }
 function winApply() {
   const h = hfxEl(); if (!h) return;
   h.querySelectorAll('.fxwin').forEach(e => e.remove());
   if (!HFX.win) return;
   const d = document.createElement('div'); d.className = 'fxwin ' + HFX.win;
-  d.innerHTML = [...Array(14)].map(() => `<span style="--x:${(4 + Math.random() * 92).toFixed(0)}%;--dd:${(Math.random() * 4).toFixed(1)}s;--tt:${(4 + Math.random() * 3).toFixed(1)}s">${{ petal: '🌸', leaf: '🍁', snow: '❄️' }[HFX.win]}</span>`).join('');
+  d.innerHTML = [...Array(14)].map(() => `<span style="--x:${(4 + Math.random() * 92).toFixed(0)}%;--dd:${(Math.random() * 4).toFixed(1)}s;--tt:${(4 + Math.random() * 3).toFixed(1)}s">${{ petal: '🌸', leaf: '🍁', snow: '❄️', star: '⭐' }[HFX.win]}</span>`).join('');
   h.appendChild(d);
 }
 /* 寵物坐上去 / 來吃點心 / 來玩 */
@@ -929,6 +961,59 @@ function furnPlant(p) {
   p.v2 = ((p.v2 || 0) + 1) % 4; save(); drawRoom(); sfx('tap');
   toast('花變成' + ['粉紅色', '金黃色', '水藍色', '橘紅色'][p.v2] + '了！🌼');
 }
+/* 門：走出小屋回森林 */
+function furnDoor() { toast('走出小屋，回森林囉 🌲'); setTimeout(() => { try { goHome(); } catch (e) {} }, 550); }
+/* 樓梯／傳送門：換到隔壁的房間 */
+function furnStairs() {
+  const D = HD(), rs = HLV[D.lv].rooms; if (rs.length < 2) return toast('這裡只有一層樓');
+  D.cur = ((D.cur || 0) + 1) % rs.length; HSEL = -1; PETPOS = {}; sfx('ok');
+  floorTabs(); drawRoom(); toast('來到「' + ROOMS[rs[D.cur]].name + '」🪜');
+}
+function furnPortal(p, i, f, g, ax, ay) { fxBurst(ax, ay - 20, ['🌀', '✨', '💫'], 'fxnote', 8); setTimeout(furnStairs, 700); }
+/* 時鐘報時 */
+function furnClock() {
+  const d = new Date(); toast(`🕰️ 現在是 ${d.getHours()} 點 ${String(d.getMinutes()).padStart(2, '0')} 分`);
+  if (soundOn) { const a = ac(); if (a) [880, 660].forEach((fr, n) => { const o = a.createOscillator(), gn = a.createGain(), t = a.currentTime + n * 0.32; o.type = 'sine'; o.frequency.value = fr; gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(0.15, t + 0.03); gn.gain.exponentialRampToValueAtTime(0.0001, t + 0.5); o.connect(gn); gn.connect(a.destination); o.start(t); o.stop(t + 0.55); }); }
+}
+/* 立鏡：照出今天的自己 */
+function furnMirror() {
+  let av = ''; try { av = animal(ST.avatar || 'bear', 60, 118, 1); } catch (e) { av = animal('bear', 60, 118, 1); }
+  modal(`<h2>🪞 照鏡子</h2><div class="center mepack">${packImg('front', 'pk-mir')}<svg viewBox="0 0 120 125" style="width:170px">${av}</svg></div><p class="mnote center">鏡子裡的${(VIEW ? VIEW.n : ST.name) || '你'}，今天也很可愛！✨</p>`);
+}
+/* 寶箱：開出亮晶晶的回憶 */
+function furnChest(p, i, f, g, ax, ay) { sfx('coin'); fxBurst(ax, ay - 14, ['✨', '💎', '🪙', '⭐'], 'fxheart', 6); toast('打開寶箱，裡面裝著閃亮亮的回憶 ✨'); }
+/* 衣櫃衣架：挑衣服 */
+function furnClothes(p, i, f, g, ax, ay) { fxBurst(ax, ay - 14, ['👗', '🎀', '👒', '🧦'], 'fxheart', 6); toast('翻一翻，挑一套好看的衣服 👗'); }
+/* 書櫃書架：抽本書看 */
+function furnBook(p, i, f, g, ax, ay) { fxBurst(ax, ay - 14, ['📖', '🔖', '✨'], 'fxnote', 5); toast('抽出一本書，靜靜看了一會兒 📖'); }
+/* 梳妝台：打扮一下 */
+function furnVanity(p, i, f, g, ax, ay) { fxBurst(ax, ay - 14, ['🪞', '💄', '🎀', '✨'], 'fxheart', 6); toast('梳妝打扮，今天也漂漂亮亮 💄'); }
+/* 壁爐：燒得暖暖的 */
+function furnFire(p, i, f, g, ax, ay) { fxBurst(ax, ay - 10, ['🔥', '✨'], 'fxheart', 6); toast('壁爐燒得暖暖的 🔥'); }
+/* 電視：播森林頻道 */
+function furnTv(p, i, f, g, ax, ay) { fxBurst(ax, ay - 14, ['📺', '🎬', '🍿'], 'fxnote', 6); toast('電視正在播「森林生活頻道」📺'); }
+/* 微波爐／洗衣機：運轉一下 */
+function furnAppliance(p, i, f, g, ax, ay) {
+  const wash = /洗衣/.test(f.name);
+  fxBurst(ax, ay - 12, wash ? ['🫧', '👕', '💦'] : ['🍽️', '✨', '🔔'], 'fxbub', 5);
+  toast(wash ? '洗衣機轉呀轉，衣服洗香香 🫧' : '叮——東西熱好了 🍽️');
+}
+/* 垃圾桶：保持整潔 */
+function furnBin(p, i, f, g, ax, ay) { fxBurst(ax, ay - 10, ['🧻', '🍃', '✨'], 'fxbub', 5); toast('把垃圾丟進去，房間好乾淨 🧹'); }
+/* 桌子：擺上下午茶 */
+function furnTable(p, i, f, g, ax, ay) { fxBurst(ax, ay - 12, ['🫖', '🍰', '🍪', '☕'], 'fxheart', 6); toast('桌上擺好了下午茶點心 🫖'); }
+/* 櫃子收納 */
+function furnCabinet(p, i, f, g, ax, ay) { fxBurst(ax, ay - 12, ['📦', '👕', '📚'], 'fxnote', 5); toast(`打開${f.name}，裡面收著好多東西`); }
+/* 植栽綠意 */
+function furnGreen(p, i, f, g, ax, ay) { fxBurst(ax, ay - 16, ['🌸', '🍃', '🌼', '🦋'], 'fxheart', 6); toast(f.name + '輕輕搖了搖 🌿'); }
+/* 貝殼：聽海 */
+function furnShell(p, i, f, g, ax, ay) { fxBurst(ax, ay - 12, ['🐚', '🌊', '💙'], 'fxnote', 5); toast('聽——貝殼裡有大海的聲音 🌊'); }
+/* 尺子：量一量 */
+function furnRuler(p, i, f, g, ax, ay) { fxBurst(ax, ay - 12, ['📏', '✨'], 'fxnote', 4); toast('量一量，今天好像又長高了一點 📏'); }
+/* 水晶魔法小物：閃出魔法光 */
+function furnCrystal(p, i, f, g, ax, ay) { fxBurst(ax, ay - 16, ['✨', '🔮', '💫', '⭐'], 'fxnote', 7); toast(f.name + '閃著夢幻的光 ✨'); }
+/* 通用小擺設：欣賞一下 */
+function furnPretty(p, i, f, g, ax, ay) { fxBurst(ax, ay - 12, ['✨', '⭐', '🌟'], 'fxnote', 5); toast('欣賞了一下' + f.name + ' ✨'); }
 /* 佈置存檔：同一間房各存一套白天／夜晚佈置 */
 function hLayouts() {
   if (VIEW || HMODE !== 'deco') return;
@@ -967,7 +1052,7 @@ setInterval(() => {
   list.forEach(p => { if (p.sit && PETPOS[p.sit]) { const [u, v] = g.inv(...itemAnchor(p, g)); if (Math.hypot(PETPOS[p.sit].u - u, PETPOS[p.sit].v - v) > 0.12) { const b = document.querySelector(`.pet[data-p="${p.sit}"] .petb`); if (b) b.classList.remove('rest'); p.sit = null; } } });
   const rugs = list.filter(p => FURN[p.id] && FURN[p.id].act === 'rug' && p.c !== undefined); if (!rugs.length) return;
   petsHere().forEach(k => { const P = PETPOS[k]; if (!P) return;
-    rugs.forEach(p => { const [fw, fd] = foot(FURN[p.id], g); if (P.u * g.c >= p.c - 0.3 && P.u * g.c <= p.c + fw + 0.3 && P.v * g.r >= p.r - 0.2 && P.v * g.r <= p.r + fd + 0.6) { const now = Date.now(); if (!p.__bub || now - p.__bub > 3500) { p.__bub = now; const [ax, ay] = itemAnchor(p, g); fxBurst(ax, ay - 8, ['🫧'], 'fxbub', 4); } } }); });
+    rugs.forEach(p => { const [fw, fd] = foot(FURN[p.id], g, p.rot); if (P.u * g.c >= p.c - 0.3 && P.u * g.c <= p.c + fw + 0.3 && P.v * g.r >= p.r - 0.2 && P.v * g.r <= p.r + fd + 0.6) { const now = Date.now(); if (!p.__bub || now - p.__bub > 3500) { p.__bub = now; const [ax, ay] = itemAnchor(p, g); fxBurst(ax, ay - 8, ['🫧'], 'fxbub', 4); } } }); });
 }, 1600);
 
 /* ================= 💌 小屋按讚・留言 ================= */
@@ -999,7 +1084,12 @@ async function hsGuestbook() {
   modal(`<h2>💌 我的小屋留言本</h2><p id="gbstat" class="center">讀取中…</p><div id="gblist" class="gblist"></div>`);
   const j = await gasSend({ action: 'hinbox', u: ST.uid, k: ST.lbKey });
   if (!$('#gbstat')) return;
-  if (!j || !j.ok) { $('#gbstat').textContent = '讀不到留言（' + ((j && j.err) || 'net') + '）'; return; }
+  if (!j || !j.ok) {
+    $('#gbstat').textContent = j && (j.err === 'no name' || j.err === 'bad xp')
+      ? '雲端還是舊版，留言本要用就要重新部署最新的 leaderboard.gs 唷'
+      : '讀不到留言（' + ((j && j.err) || 'net') + '）';
+    return;
+  }
   $('#gbstat').innerHTML = `累積 <b>❤️ ${j.likes || 0}</b> 個愛心・<b>${(j.list || []).length}</b> 則留言`;
   $('#gblist').innerHTML = (j.list || []).length ? j.list.map(x => `<div class="gbrow"><span class="gbem">${lbEsc(x.v || '💌')}</span><div><b>${lbEsc(x.n || '同學')}</b><small>${syTime(x.t)}</small></div><span class="gbtype">${x.type === 'like' ? '按了愛心' : '留了貼紙'}</span></div>`).join('')
     : '<p class="dim center">還沒有留言。把「📤 分享代碼」傳給同學，請他們來參觀按讚吧！</p>';

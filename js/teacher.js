@@ -60,10 +60,12 @@ async function tHome(tab = 'list') {
   modal(`<h2>${TCH_IC} 老師專區</h2><p class="mnote">${tEsc(me.name || me.acc)} 老師${me.admin ? '（管理員）' : ''}，您好！</p>
     <div class="tabs"><button class="tab ${tab === 'list' ? 'on' : ''}" id="tTabL">📋 全班總表</button><button class="tab ${tab === 'exam' ? 'on' : ''}" id="tTabX">📝 檢測</button>${me.admin ? `<button class="tab ${tab === 'acc' ? 'on' : ''}" id="tTabA">👥 老師帳號</button>` : ''}</div>
     <div id="tPanel"><p class="mnote">讀取中…</p></div>
+    ${me.admin && typeof mbPreviewGo === 'function' ? `<div class="mbpv"><span>🌙 活動預覽</span><input id="tMbPv" placeholder="輸入預覽口令後按 Enter" enterkeyhint="go" autocomplete="off"><small id="tMbPvMsg"></small></div>` : ''}
     <div class="row center"><button class="btn sm" id="tRe">🔄 重新整理</button><button class="btn sm" id="tOut">🚪 登出</button><button class="btn sm" id="tBack">返回</button></div>`, 'wide fmm');
   $('#tTabL').onclick = () => { sfx('tap'); tHome('list'); };
   $('#tTabX').onclick = () => { sfx('tap'); tHome('exam'); };
   if ($('#tTabA')) $('#tTabA').onclick = () => { sfx('tap'); tHome('acc'); };
+  if ($('#tMbPv')) $('#tMbPv').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); mbPreviewGo($('#tMbPv').value.trim(), $('#tMbPvMsg')); } };
   $('#tRe').onclick = () => { sfx('tap'); tHome(tab); };
   $('#tBack').onclick = () => { sfx('tap'); tBack(); };
   $('#tOut').onclick = async () => { await TCH.call('tlogout'); TCH.set(null); TCH_PW = ''; toast('已登出老師專區'); tBack(); };

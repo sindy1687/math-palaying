@@ -36,7 +36,7 @@ function sfx(type) {
 /* 背景音樂：使用者提供的音檔，預設開啟（第一次點畫面後開始），🎵 可以關掉並記住 */
 let bgmEl = null;
 const bgmPref = () => { try { return localStorage.getItem('bgm_on') !== '0'; } catch (e) { return true; } };
-function bgmPlay() { if (!bgmEl) { bgmEl = new Audio(BGM_SRC); bgmEl.loop = true; bgmEl.volume = 0.35; } const pr = bgmEl.play(); if (pr && pr.catch) pr.catch(() => {}); music = bgmEl; const b = $('#musicBtn'); if (b) b.classList.add('on'); }
+function bgmPlay() { const src = (typeof mbOpen === 'function' && mbOpen()) ? 'assets/nastelbom-we-wish-you-a-merry-christmas-452819.mp3' : BGM_SRC; if (bgmEl && !(bgmEl.src || '').endsWith(src)) { bgmEl.pause(); bgmEl = null; } if (!bgmEl) { bgmEl = new Audio(src); bgmEl.loop = true; bgmEl.volume = 0.35; } const pr = bgmEl.play(); if (pr && pr.catch) pr.catch(() => {}); music = bgmEl; const b = $('#musicBtn'); if (b) b.classList.add('on'); }
 function bgmStop() { if (bgmEl) bgmEl.pause(); music = null; const b = $('#musicBtn'); if (b) b.classList.remove('on'); }
 function toggleMusic() { unlockAudio && unlockAudio(); if (music) { bgmStop(); try { localStorage.setItem('bgm_on', '0'); } catch (e) {} } else { bgmPlay(); try { localStorage.setItem('bgm_on', '1'); } catch (e) {} } if (typeof fpAmbSync === 'function') fpAmbSync(); }
 ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, function first(e) { if (e.target && e.target.closest && e.target.closest('#musicBtn')) return; document.removeEventListener('pointerdown', first, true); document.removeEventListener('keydown', first, true); if (bgmPref() && !music) bgmPlay(); }, true));
@@ -98,11 +98,12 @@ const areaOf = id => AREAS[id] || bankArea(id);
 const doneMap = () => ({ place: !!ST.badges.place, big: !!ST.badges.big, gaishu: GAISHU.every(k => ST.badges[k]), candy: !!ST.badges.candy, shop: !!ST.badges.shop, bridge: !!ST.badges.bridge, stall: !!ST.badges.stall, fog: !!ST.badges.fog });
 const nextStage = () => STAGES.find(k => !ST.badges[k]) || 'fog';
 function hud() {
+  bagInit();
   $('#leaves').textContent = ST.leaves; $('#starsN').textContent = starTotal();
   $('#meName').innerHTML = (ST.name || '森林新朋友') + (typeof lbTitle === 'function' && lbTitle() ? '<small class="lbt">🌱進步之星</small>' : '');
   { const sb = $('#signBtn'); if (sb) { const d = signedToday(); sb.classList.toggle('done', d); sb.innerHTML = d ? '✅<span class="t2"> 今日已簽到 ✓</span>' : '📅<span class="t2"> 今日簽到</span>'; } }
   if (typeof xpEnsure === 'function') { xpEnsure(); xpHud(); }
-  $('#meAvatar').innerHTML = ST.avatar ? `<svg viewBox="-48 -132 96 96">${animal(ST.avatar, 0, 0, 1, { cls: '' })}</svg>` : '🌱';
+  $('#meAvatar').innerHTML = packImg('front', 'pk-av') + (ST.avatar ? `<svg viewBox="-48 -132 96 96">${animal(ST.avatar, 0, 0, 1, { cls: '' })}</svg>` : '🌱');
   const pin = document.getElementById('hudBadgePin');
   if (pin) {
     const badge = mHas(ST.badgePin) && pinnableBadge(ST.badgePin);
@@ -178,6 +179,7 @@ function setupVillageControls() {
       ST.villageGuide = 'house'; save(); setVillageGuide('house');
       return;
     }
+    if (e.target.closest && e.target.closest('.mbx-layer,.mbscene')) return; // 舞會疊層與活動地圖（煙花鈕、預覽標示、裝飾編輯、市集/廣場按鈕）不受引導阻擋
     e.preventDefault(); e.stopImmediatePropagation();
     toast(readingBoard ? '先點公告牌查看公告喔！' : '接著點村莊裡的「我的小屋」');
   }, true);
@@ -190,13 +192,14 @@ function goHome() { setTimeout(() => { if (typeof exBadge === 'function') { exBa
   const st = { badges: badgeCount(), avatar: ST.avatar || 'bunny',
     friends: STAGES.concat(G1_STAGES).filter(k => ST.badges[k]).map(k => AREAS[k].friend) };
   const wide = wideVillage.matches;
-  setScreen(`<div class="full-scene village-glade${wide ? ' village-glade-wide' : ''}">${villageGladeSVG(st, wide)}</div><div class="village-task-wrap"><button class="village-task" id="villageTaskBtn" type="button" aria-label="今日任務 ${dailyProgress()}，查看任務"><span>⭐ 今日任務</span><b>${dailyProgress().replace('/', '／')}</b></button></div><div class="village-controls"><div class="floatTip"><span class="village-tip-copy">點選村莊中的建築或角色，查看內容</span><span class="village-tip-short">點建築或角色查看內容</span></div><button class="village-help-btn" id="villageHelpBtn" type="button" aria-label="村莊操作說明" aria-expanded="false" aria-controls="villageHelpPanel">？</button><div class="village-guide-banner hidden" id="villageGuideBanner"><span id="villageGuidePrompt" role="status" aria-live="polite"></span><button class="village-guide-skip" id="villageGuideSkip" type="button">略過引導</button></div><div class="village-help-panel hidden" id="villageHelpPanel"><b>村莊操作說明</b><ul><li>點公告牌：查看公告</li><li>點「我的小屋」：進入自己的小屋</li><li>點角色：查看角色資訊或互動</li></ul></div></div>`, 'home');
+  setScreen(`<div class="full-scene village-glade${wide ? ' village-glade-wide' : ''}${typeof mbOpen === 'function' && mbOpen() ? ' mbx' : ''}">${villageGladeSVG(st, wide)}${typeof mbHomeLayer === 'function' ? mbHomeLayer() : ''}</div><div class="village-task-wrap"><button class="village-task" id="villageTaskBtn" type="button" aria-label="今日任務 ${dailyProgress()}，查看任務"><span>⭐ 今日任務</span><b>${dailyProgress().replace('/', '／')}</b></button></div><div class="village-controls"><div class="floatTip"><span class="village-tip-copy">點選村莊中的建築或角色，查看內容</span><span class="village-tip-short">點建築或角色查看內容</span></div><button class="village-help-btn" id="villageHelpBtn" type="button" aria-label="村莊操作說明" aria-expanded="false" aria-controls="villageHelpPanel">？</button><div class="village-guide-banner hidden" id="villageGuideBanner"><span id="villageGuidePrompt" role="status" aria-live="polite"></span><button class="village-guide-skip" id="villageGuideSkip" type="button">略過引導</button></div><div class="village-help-panel hidden" id="villageHelpPanel"><b>村莊操作說明</b><ul><li>點公告牌：查看公告</li><li>點「我的小屋」：進入自己的小屋</li><li>點角色：查看角色資訊或互動</li></ul></div></div>`, 'home');
   fitScene();
   bindHot({ 'hs-shop': () => openShop('F'), 'hs-pond': () => fishOpen(), 'hs-board': () => openBoard({ 1: 'bank1', 2: 'bank2' }[ST.grade || 4] || 'bank'), 'hs-stars': openBook, 'hs-me': openProfile,
     'hs-farm': goFarm, 'hs-nm': () => openNM('hub'),
     'hs-house': () => { if (ST.villageGuide === 'house') { ST.villageGuide = 'done'; save(); setVillageGuide(''); toast('引導完成！可按「？」查看操作說明'); } sfx('tap'); goHouse(); },
     'hs-go-world': goWorld, 'hs-lb': () => { sfx('ok'); openLB('adv'); }, 'hs-exam': () => { sfx('ok'); openExam('asg'); }, 'hs-map': () => { sfx('tap'); goWorld(); }, 'hs-map2': () => { sfx('tap'); goWorld(); }, 'hs-party': () => { sfx('ok'); toast('🎉 森林動物們在開派對！收集徽章可以讓牠們搬進你的小屋喔'); }, 'hs-go-g4': () => goGrade(ST.grade || 4), 'hs-go-next': () => GMAP[ST.grade || 4] ? gOpen(ST.grade || 4, gNext(ST.grade || 4) || GMAP[ST.grade || 4].map[0]) : startTask(nextStage()) });
   $('#villageTaskBtn').addEventListener('click', () => { if (villageGuideActive()) { toast(document.body.dataset.villageGuide === 'board' ? '先點公告牌查看公告喔！' : '接著點村莊裡的「我的小屋」'); return; } sfx('tap'); openToday(); });
+  if (typeof mbHomeBind === 'function') mbHomeBind();
   $('#hs-pond').setAttribute('aria-label', '池塘：查看今日任務');
   setupVillageControls();
   /* 有新公告（未讀派對消息）時，公告牌角落亮小星星 */
@@ -798,6 +801,7 @@ function finishTask() {
   const FIN = BANK_BY[id] && BANK_BY[id].mode === 'fin' && stars >= 1; let FIN_NEW = false; if (FIN) { ST.guard = ST.guard || {}; FIN_NEW = !ST.guard[A.grade]; ST.guard[A.grade] = Date.now(); } save();
   const DM = dailyMark(id, stars);
   const FERT = farmFert(id, stars);
+  const BSTW = farmBoostGrant(id, stars);
   sfx('win');
   const nx = A.next;
   const nxName = nx === 'gaishu' ? '蘑菇概數市集' : nx ? (AREAS[nx] ? AREAS[nx].name : '下一組題目') : '';
@@ -810,6 +814,7 @@ function finishTask() {
     ${NEWF ? `<div class="newm newf"><div class="nt">🛋️ 獲得新家具！已放進小屋背包</div><div class="nl"><div class="mc r${FURN[NEWF].r || 0}"><svg viewBox="0 0 120 125" width="70" height="72">${FURN[NEWF].draw()}</svg><b>${FURN[NEWF].name}</b>${rchip(FURN[NEWF].r || 0)}</div></div></div>` : ''}${NEWM.length ? `<div class="newm"><div class="nt">🎁 獲得新徽章！</div><div class="nl">${NEWM.map(M => `<div class="mc ${RAR[M.r].c}">${mImg(M, 64)}<b>${mName(M)}</b>${mChip(M.r)}</div>`).join('')}</div></div>` : `<p class="sum mprog">${stars < 2 ? '拿到 2 星以上就能抽徽章喔！' : medalHint()}</p>`}
     ${FIN ? `<div class="finban">${scI(LANDMARK[A.grade][1])}<div><b>✨ ${LANDMARK[A.grade][0]}修復完成！</b><small>${FIN_NEW ? `獲得「${GNAME[A.grade]}守護章」！` : '再次守護成功！'}</small></div></div>` : ''}
     ${FERT ? `<div class="badge new">🌿 獲得 1 包森林肥料！<small>今天第 ${FERT}/3 包，可以到開心農場幫作物施肥</small></div>` : ''}
+    ${BSTW.length ? `<div class="badge new">⏩ 獲得加速道具：${BSTW.map(k => `${BST[k].e}${BST[k].n}`).join('、')}！<small>到開心農場點「加速」幫作物提速</small></div>` : ''}
     ${DM ? `<div class="badge new">⭐ 今日任務 ${DM.n}/${DM.of} 完成！${DM.bonus ? `<small>全部完成，獎勵 +${DM.bonus} 🍃（連續 ${DM.streak} 天）</small>` : ''}</div>` : ''}
     <p class="sum">這次獲得 <b>${CUR.leaves}</b> 🍃（含完成獎勵 +5）</p>
     ${A.isBank ? `<div class="badge">📖 ${A.unit}・${A.name}</div>` : ST.badges[id] ? `<div class="badge ${newBadge ? 'new' : ''}">🏅 ${A.badge}${newBadge ? `<small>${A.fname}搬到村子住囉！</small>` : ''}</div>` : `<div class="badge off">自己答對 6 成就能拿到「${A.badge}」徽章，再試一次吧！</div>`}
@@ -866,10 +871,77 @@ function itemShopHTML() {
   return `<div class="shopgrid">${Object.entries(ITEMS2).map(([k, it]) => { const can = ST.leaves >= it.price, have = (ST.items && ST.items[k]) || 0;
     return `<div class="si"><div class="itic">${it.icon}</div><b>${it.name}</b><small class="dim">${it.desc}</small>${have ? `<span class="tagown">背包裡有 ${have} 張</span>` : ''}${can ? `<button class="btn sm main" data-ibuy="${k}">${it.price} 🍃</button>` : `<button class="btn sm" disabled>${it.price} 🍃</button><span class="lack">售價 ${it.price} 幣｜你有 ${ST.leaves} 幣｜還差 ${it.price - ST.leaves} 幣</span>`}</div>`; }).join('')}</div>`;
 }
-function openBag() {
-  const items = Object.entries(ITEMS2).filter(([k]) => ST.items && ST.items[k] > 0);
-  modal(`<h2>🎒 背包</h2>${items.length ? `<div class="bagl">${items.map(([k, it]) => `<div class="bagi"><span class="itic">${it.icon}</span><div><b>${it.name} × ${ST.items[k]}</b><small>${it.desc}</small></div><button class="btn main" data-use="${k}">使用</button></div>`).join('')}</div>` : '<p class="mnote">背包是空的。可以到家具商城的「🎫 道具」購買改名卡。</p>'}<p class="mnote small">家具放在小屋的「家具背包」裡。</p>`);
-  document.querySelectorAll('[data-use]').forEach(b => b.onclick = () => { sfx('tap'); if (b.dataset.use === 'rename') useRename(); });
+/* ================= 森林背包 forest_backpack ================= */
+const BPK_DIRS = { // 角色朝向 → 玩家看到的背包視角（葉子口袋朝畫面＝角色背對）
+  front: 'backpack_back', front_right: 'backpack_back_left', right: 'backpack_left', back_right: 'backpack_front_left',
+  back: 'backpack_front', back_left: 'backpack_front_right', left: 'backpack_right', front_left: 'backpack_back_right'
+};
+const packOn = () => !!(ST.equip && ST.equip.backpack);
+const packImg = (dir, cls) => packOn() ? `<img class="pkon ${cls || ''}" src="assets/${BPK_DIRS[dir] || BPK_DIRS.front}.png" alt="" draggable="false">` : '';
+function bagInit() { // 每位玩家 1 個，舊存檔首次進入也發給
+  ST.items = ST.items || {}; ST.equip = ST.equip || {};
+  if (!ST.items.forest_backpack) { ST.items.forest_backpack = 1; save(); }
+  if (ST.equip.backpack === undefined) ST.equip.backpack = 1;
+}
+const BAGIC = { dew: 'mat_potion_blue', compost: 'mat_herb', sun: 'mat_stardust', cloud: 'tool_watering', hourglass: 'mat_crystal', capsule: 'item_seedling', planks: 'mat_logs', moon: 'mat_potion_star', flower: 'mat_petal', fert: 'mat_spice', rename: 'mat_ticket' };
+const SEEDIC = { carrot: 1, potato: 1, corn: 1, tomato: 1, eggplant: 1, cabbage: 1, pumpkin: 1, berry: 1, star: 1 };
+const bIc = (k, emoji) => BAGIC[k] ? `<img class="bagic" src="assets/items/${BAGIC[k]}.png" alt="" draggable="false">` : `<span class="itic">${emoji || '📦'}</span>`;
+const BAGCATS = [['all', '全部'], ['use', '🧪 道具'], ['seed', '🌱 種子'], ['crop', '🧺 收成'], ['furn', '🛋️ 家具'], ['deco', '🎍 農場'], ['pet', '🐾 寵物'], ['teach', '🧮 教具'], ['mb', '🌙 首頁裝飾'], ['keep', '🏅 收藏']];
+const MATH_IC = ['math_numline', 'math_placehouse', 'math_bars1', 'math_pie', 'math_bars2', 'math_grid16', 'math_factree', 'math_coord', 'math_path', 'math_bars3', 'math_grid100', 'math_pricetag', 'math_clockpath', 'math_clocks', 'math_gridboard', 'math_scale'];
+const MATH_N = ['青蛙數線', '定位小屋', '分數條組', '分數圓盤', '分數條板', '數點格板', '因數樹板', '座標格板', '跳數小徑', '雙色分數條', '百格板', '價格標籤', '時間路線', '時鐘配對', '方格白板', '等量天平'];
+function bagEntries() {
+  const F = farmData(), E = [];
+  E.push({ cat: 'use', id: 'forest_backpack', n: '森林背包', ic: `<img class="bagic" src="assets/backpack_front.png" alt="" draggable="false">`, q: 1, d: '每位玩家 1 個・所有物品都收在這裡', st: packOn() ? '穿戴中' : '已卸下', act: packOn() ? '卸下' : '穿戴' });
+  if (ST.items.fert > 0) E.push({ cat: 'use', id: 'fert', n: '森林肥料', ic: bIc('fert'), q: ST.items.fert, d: '點成長中的作物・縮短 20% 時間', act: '去施肥' });
+  if (typeof BOOSTS !== 'undefined') BOOSTS.forEach(b => { const q = ST.items[b.id] || 0; if (q) E.push({ cat: 'use', id: b.id, n: b.n, ic: bIc(b.id, b.e), q, d: boostDesc(b), act: '去加速' }); });
+  Object.entries(ITEMS2).forEach(([k, it]) => { const q = ST.items[k] || 0; if (q) E.push({ cat: 'use', id: k, n: it.name, ic: bIc(k, it.icon), q, d: it.desc, act: '使用' }); });
+  Object.keys(CROPS).forEach(k => { const q = F.seeds[k] || 0; if (q) E.push({ cat: 'seed', id: 'sd:' + k, n: CROPS[k].n + '種子', ic: cropIcon(k, 46), q, d: `播種後 ${CROPS[k].h} 小時成熟・收 ${CROPS[k].y || 1} ${CROPS[k].u || '份'}`, act: '播種' }); });
+  Object.keys(CROPS).forEach(k => { const q = F.barn[k] || 0; if (q) E.push({ cat: 'crop', id: 'bn:' + k, n: CROPS[k].n, ic: cropIcon(k, 46), q, d: `每${CROPS[k].u || '份'}賣 ${CROPS[k].sell} 金幣`, act: '去販售' }); });
+  Object.keys(ST.owned || {}).filter(k => ST.owned[k] && FURN[k]).forEach(k => { const f = FURN[k];
+    E.push({ cat: 'furn', id: 'fn:' + k, n: f.name, ic: `<svg class="bagic" viewBox="0 0 120 125">${f.draw()}</svg>`, q: 1, d: f.use || '小屋家具', act: '去擺放' }); });
+  const decos = Object.keys(FDECO).filter(k => F.deco[k]), canN = Math.max(0, Object.keys(F.cans || {}).length - 1);
+  if (decos.length || canN) E.push({ cat: 'deco', id: 'farmdeco', n: '農場擺設與澆水壺', ic: `<img class="bagic" src="assets/items/ic_lamp.png" alt="" draggable="false">`, q: decos.length + canN, d: '柵欄、步道、擺設、澆水壺造型', act: '布置' });
+  Object.keys(PETS).forEach(k => { const P = ST.house && ST.house.pets && ST.house.pets[k]; if (!P || !P.home) return;
+    E.push({ cat: 'pet', id: 'pt:' + k, n: PETS[k], ic: scImgBox('pet_' + k), q: 1, d: `住在小屋的寵物・❤️ ${P.love || 0}`, act: '去看看' }); });
+  MATH_IC.forEach((ic, i) => E.push({ cat: 'teach', id: 'mt:' + ic, n: MATH_N[i], ic: `<img class="bagic" src="assets/items/${ic}.png" alt="" draggable="false">`, q: 0, d: '數學教具・上課解題時使用' }));
+  const fishN = ST.fish && ST.fish.dex ? Object.keys(ST.fish.dex).filter(k => ST.fish.dex[k]).length : 0;
+  if (fishN) E.push({ cat: 'keep', id: 'fishdex', n: '池塘圖鑑', ic: `<span class="itic">🎣</span>`, q: fishN, d: `登錄 ${fishN} 種魚`, act: '翻開' });
+  if (typeof MBI !== 'undefined') Object.keys(MBI).forEach(k => { const q = mbHave(k); if (!q) return; const pl = mbPlaced(k);
+    E.push({ cat: 'mb', id: 'mb:' + k, n: MBI[k].n, ic: `<img class="bagic" src="assets/mb/${MBI[k].img}.png" alt="" draggable="false">`, q, d: '月光森林舞會・可放：' + MBI[k].slots.map(s => MB_SLOTS[s]).join('、'), st: pl ? `已擺放 ${pl}` : '', act: '前往布置' }); });
+  const medN = typeof badgeCount === 'function' ? badgeCount() : 0;
+  if (medN) E.push({ cat: 'keep', id: 'badges', n: '徽章冊', ic: `<img class="bagic" src="assets/items/bd_gold.png" alt="" draggable="false">`, q: medN, d: `收集到 ${medN} 枚徽章`, act: '翻開' });
+  return E;
+}
+let BAGCAT = 'all', BAGQ = '';
+function openBag(cat) {
+  if (cat) BAGCAT = cat;
+  modal(`<h2>🎒 森林背包</h2><div class="bagtop"><input id="bagQ" type="search" placeholder="搜尋物品名稱…" value="${BAGQ.replace(/"/g, '&quot;')}" aria-label="搜尋物品"></div>
+    <div class="bagcats">${BAGCATS.map(([k, n]) => `<button class="bagcat ${BAGCAT === k ? 'on' : ''}" data-bc="${k}">${n}</button>`).join('')}</div><div id="bagGrid"></div>`);
+  const draw = () => {
+    const q = BAGQ.trim(), list = bagEntries().filter(e => (BAGCAT === 'all' || e.cat === BAGCAT) && (!q || e.n.includes(q) || (e.d || '').includes(q)));
+    $('#bagGrid').innerHTML = list.length ? `<div class="bagl">${list.map(e => `<div class="bagi">${e.ic}<div class="binfo"><b>${e.n}${e.q > 1 ? ` × ${e.q}` : ''}</b><small>${e.d || ''}</small></div>${e.st ? `<span class="bagst">${e.st}</span>` : ''}${e.act ? `<button class="btn sm main" data-bag="${e.id}">${e.act}</button>` : ''}</div>`).join('')}</div>`
+      : '<p class="mnote">這裡是空的。到商城、農田或數學關卡收集物品吧！</p>';
+    document.querySelectorAll('[data-bag]').forEach(b => b.onclick = () => { sfx('tap'); bagUse(b.dataset.bag); });
+  };
+  $('#bagQ').oninput = e => { BAGQ = e.target.value; draw(); };
+  document.querySelectorAll('[data-bc]').forEach(b => b.onclick = () => { BAGCAT = b.dataset.bc; sfx('tap'); document.querySelectorAll('.bagcat').forEach(x => x.classList.toggle('on', x.dataset.bc === BAGCAT)); draw(); });
+  draw();
+}
+function bagUse(id) {
+  const goFarmTool = m => { closeModal(); if (typeof goFarm === 'function' && SCREEN !== 'farm') goFarm(); FMODE = m; if (typeof farmTools === 'function') farmTools(); if (typeof drawLand === 'function') drawLand(); };
+  if (id === 'forest_backpack') { ST.equip.backpack = ST.equip.backpack ? 0 : 1; save(); hud(); if (SCREEN === 'farm' && typeof goFarm === 'function') goFarm(); sfx('tap'); openBag(); return toast(ST.equip.backpack ? '🎒 背好森林背包了！' : '背包收起來了，隨時可以再背上'); }
+  if (id === 'fert') { goFarmTool('fert'); return toast('點成長中的作物施肥 ✨'); }
+  if (typeof BST !== 'undefined' && BST[id]) { goFarmTool('boost'); return toast(`${BST[id].e} 點成長中或剛播種的作物使用`); }
+  if (id === 'rename') return useRename();
+  if (id === 'farmdeco') { closeModal(); if (typeof goFarm === 'function' && SCREEN !== 'farm') goFarm(); if (typeof openFarmDeco === 'function') return openFarmDeco(); return toast('到農田點「🎀 布置」吧'); }
+  if (id === 'fishdex') { closeModal(); return typeof fishDex === 'function' ? fishDex() : toast('🎣 池塘在森林裡'); }
+  if (id === 'badges') { closeModal(); return openBook('m'); }
+  const [t, k] = id.split(':');
+  if (t === 'sd') { goFarmTool('seed'); return toast(`點一格空地播種${CROPS[k].n} 🌱`); }
+  if (t === 'bn') { closeModal(); if (typeof goFarm === 'function' && SCREEN !== 'farm') goFarm(); if (typeof openBarn === 'function') return openBarn(); }
+  if (t === 'fn') { closeModal(); if (typeof HMODE !== 'undefined') HMODE = 'deco'; if (typeof goHouse === 'function') goHouse(); return toast(`在家具背包找到「${FURN[k].name}」，拖進房間吧！`); }
+  if (t === 'pt') { closeModal(); if (typeof goHouse === 'function') goHouse(); return toast(`${PETS[k]}在小屋等你`); }
+  if (t === 'mb') { if (typeof mbEditHome === 'function') { toast(`「${MBI[k].n}」可放：${MBI[k].slots.map(s => MB_SLOTS[s]).join('、')}`); return mbEditHome(); } return toast('活動還沒開放'); }
 }
 function useRename() {
   modal(`<h2>🎫 使用改名卡</h2><p class="mnote">目前的名字：<b>${ST.name}</b></p><label class="nm">新名字 <input id="newNick" maxlength="6" placeholder="最多 6 個字"></label>
@@ -1092,7 +1164,7 @@ function openBook(tab = 'm') {
   const reviewEntries = bookReviewEntries(), reviewHtml = `<p class="mnote">依重試、提示和示範訂正紀錄整理；開始後會重新練習整個關卡或題組，保留原有的提示與訂正流程。</p>${reviewEntries.length ? `<div class="reviewlist">${reviewEntries.slice(0, 40).map(x => `<article class="reviewentry"><div><b>${x.title}</b><small>${x.unit || ''}・${x.grade} 年級・${x.stars ? '目前 ' + '★'.repeat(x.stars) : '尚未通關'}</small></div><span>提示／訂正 ${x.misses} 次</span><button class="btn sm main" data-review="${x.id}">開始複習</button></article>`).join('')}${reviewEntries.length > 40 ? `<p class="mnote">先顯示需要加強最多的 40 個關卡（共 ${reviewEntries.length} 個）。</p>` : ''}</div>` : '<p class="qbempty">目前沒有需要回訪的關卡；遇到需要重試或提示的關卡，完成後會自動整理在這裡。</p>'}`;
   const reportHtml = `<p class="mnote">熟練度依每組題庫目前最高星數估算；紀錄僅存於此裝置。JSON 備份可保存目前玩家資料，CSV 可交給老師或家長查看。</p><div class="row end"><button class="btn sm" id="bookBackup">⬇️ 下載完整備份</button><button class="btn sm main" id="bookCsv">📄 匯出學習報告 CSV</button></div><h3>📈 單元熟練度估計</h3><div class="unitproglist">${unitProgress || '<p class="qbempty">尚無題庫資料。</p>'}</div><h3>📋 作答紀錄</h3><div class="tbl"><table><tr><th>任務</th><th>次數</th><th>自己答對</th><th>再試答對</th><th>提示後答對</th><th>示範後訂正</th><th>最佳</th></tr>${rows}<tr><th colspan="7">📚 課本題庫</th></tr>${bankRows}</table></div>`;
   modal(`<h2>📖 森林圖鑑</h2><div class="tabs booktabs"><button class="tab ${tab === 'm' ? 'on' : ''}" data-t="m">🏅 徽章收藏冊</button><button class="tab ${tab === 'f' ? 'on' : ''}" data-t="f">🐾 森林朋友</button><button class="tab ${tab === 'r' ? 'on' : ''}" data-t="r">📊 學習紀錄</button><button class="tab ${tab === 'w' ? 'on' : ''}" data-t="w">📝 錯題回訪 (${reviewEntries.length})</button></div>
-    ${tab === 'm' ? `<div class="badge-book-nav"><button class="btn sm" id="badgeGoals">成就徽章 ${MILESTONE_BADGES.filter(badge => mHas(badge.id)).length}／${MILESTONE_BADGES.length}</button></div>${medalBookHTML(MS_SEL)}` : tab === 'a' ? `<div class="badge-book-nav"><button class="btn sm" data-t="m">← 回徽章收藏冊</button><h3>成就徽章</h3></div>${milestoneBookHTML()}` : tab === 'f' ? `<p class="mnote">已結交 <b>${STAGES.concat(G1_STAGES).filter(k => ST.badges[k]).length}</b> / ${STAGES.length + G1_STAGES.length} 位朋友</p><div class="fgrid">${friends}</div>`
+    ${tab === 'm' ? `<div class="badge-book-nav"><button class="btn sm" id="badgeGoals">成就徽章 ${MILESTONE_BADGES.filter(badge => mHas(badge.id)).length}／${MILESTONE_BADGES.length}</button></div>${medalBookHTML(MS_SEL)}` : tab === 'a' ? `<div class="badge-book-nav"><button class="btn sm" data-t="m">← 回徽章收藏冊</button><h3>成就徽章</h3></div>${milestoneBookHTML()}` : tab === 'f' ? `<p class="mnote">已結交 <b>${STAGES.concat(G1_STAGES).filter(k => ST.badges[k]).length}</b> / ${STAGES.length + G1_STAGES.length} 位朋友</p><div class="fgrid">${friends}</div>${typeof mbVillBookHTML === 'function' ? mbVillBookHTML() : ''}`
       : tab === 'w' ? reviewHtml : reportHtml}`, 'wide book-refresh');
   document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => openBook(b.dataset.t));
   document.querySelectorAll('[data-ms]').forEach(b => b.onclick = () => { MS_SEL = +b.dataset.ms; sfx('tap'); openBook('m'); });
@@ -1108,6 +1180,12 @@ function openBook(tab = 'm') {
   });
   document.querySelectorAll('[data-pin-badge]').forEach(button => button.onclick = () => {
     if (toggleForestBadge(button.dataset.pinBadge, button.closest('.milestone-card')?.querySelector('.milestone-icon') || button)) openBook(tab);
+  });
+  document.querySelectorAll('[data-vlook]').forEach(b => b.onclick = () => { // 聖誕居民大地圖造型切換
+    const k = b.dataset.vlook, m = mbData(); m.vlook = m.vlook || {};
+    m.vlook[k] = m.vlook[k] === 1 ? 0 : 1; save(); sfx('ok');
+    toast(m.vlook[k] ? `「${MB_VILL[k].n}」換上聖誕造型囉！` : `「${MB_VILL[k].n}」換回一般造型`);
+    if (SCREEN === 'home') goHome(); openBook('f');
   });
   document.querySelectorAll('[data-review]').forEach(b => b.onclick = () => { closeModal(); startTask(b.dataset.review); });
   if ($('#bookBackup')) $('#bookBackup').onclick = exportPlayerBackup;
@@ -1206,6 +1284,7 @@ function boot() {
   $('#meBtn').onclick = () => openProfile(false); $('#xpBtn').onclick = openXp;
   $('#signBtn').onclick = () => { sfx('tap'); openSign(); };
   $('#mallBtn').onclick = () => { sfx('tap'); openShop(); };
+  $('#bagBtn').onclick = () => { sfx('tap'); openBag(); };
   $('#modal').addEventListener('click', e => { if (e.target.id === 'modal' && ST.avatar) closeModal(); });
   hud(); goHome();
   requestAnimationFrame(t => { lastT = t; loop(t); });
@@ -1296,7 +1375,7 @@ function medalWallSVG() {
 }
 const RNAME = ['普通', '稀有', '史詩', '傳說', '神話'];
 const rchip = r => `<i class="rar r${r}">${RNAME[r]}</i>`;
-const ROOMS = {"lv1": {"name": "小木屋", "ar": 0.6667, "q": [0.2279, 0.7682, 0.373, 0.0651, 0.9375, 0.874], "c": 5, "r": 4, "path": [[2, 3]]}, "lv2": {"name": "森林木屋", "ar": 0.6667, "q": [0.2637, 0.7357, 0.3955, 0.0293, 0.9733, 0.8643], "c": 7, "r": 5, "path": [[3, 4]]}, "lv3a": {"name": "1F 生活廳", "ar": 0.5938, "q": [0.3294, 0.8257, 0.3933, 0.2502, 0.9216, 0.6742], "c": 7, "r": 5, "path": [[3, 4]]}, "lv3b": {"name": "2F 臥室", "ar": 0.5338, "q": [0.2085, 0.7631, 0.6953, 0.146, 0.8424, 0.9375], "c": 6, "r": 4, "path": []}, "lv4a": {"name": "1F 起居廳", "ar": 0.5938, "q": [0.0542, 0.9508, 0.3441, 0.025, 0.9675, 0.6461], "c": 8, "r": 5, "path": [[3, 0], [4, 0], [3, 4], [4, 4]]}, "lv4b": {"name": "2F 臥室書房", "ar": 0.7209, "q": [0.0872, 0.9651, 0.6613, 0.0465, 0.9884, 0.9274], "c": 7, "r": 4, "path": []}, "lv4c": {"name": "陽台", "ar": 1.2401, "q": [0.1583, 0.686, 0.5532, 0.1372, 0.8047, 0.7979], "c": 4, "r": 3, "path": []}, "lv5a": {"name": "1F 大廳", "ar": 0.8333, "q": [0.1875, 0.8229, 0.5275, 0.1042, 0.9167, 0.87], "c": 6, "r": 4, "path": [[2, 3], [3, 3]]}, "lv5b": {"name": "1F 溫室", "ar": 1.0, "q": [0.175, 0.875, 0.525, 0.1, 0.925, 0.825], "c": 5, "r": 4, "path": []}, "lv5c": {"name": "1F 收藏展示室", "ar": 1.0554, "q": [0.0792, 0.8179, 0.525, 0.0528, 0.8971, 0.825], "c": 5, "r": 4, "path": []}, "lv5d": {"name": "2F 主臥", "ar": 0.7609, "q": [0.1739, 0.9348, 0.6286, 0.1087, 1.0, 0.9429], "c": 6, "r": 4, "path": []}, "lv5e": {"name": "2F 書房", "ar": 0.7625, "q": [0.0654, 0.8497, 0.6286, 0.0436, 0.915, 0.9429], "c": 6, "r": 4, "path": []}, "lv5f": {"name": "3F 魔法觀星台", "ar": 0.4228, "q": [0.069, 0.9405, 0.8367, 0.0518, 0.9577, 0.9796], "c": 9, "r": 2, "path": []}};
+const ROOMS = {"lv1": {"name": "小木屋", "ar": 0.6667, "q": [0.2279, 0.7682, 0.373, 0.0651, 0.9375, 0.874], "c": 5, "r": 4, "path": [[4, 1], [4, 2], [4, 3]]}, "lv2": {"name": "森林木屋", "ar": 0.6667, "q": [0.2637, 0.7357, 0.3955, 0.0293, 0.9733, 0.8643], "c": 7, "r": 5, "path": [[6, 2], [6, 3], [6, 4]]}, "lv3a": {"name": "1F 生活廳", "ar": 0.5938, "q": [0.3294, 0.8257, 0.3933, 0.2502, 0.9216, 0.6742], "c": 7, "r": 5, "path": [[0, 4], [3, 4]]}, "lv3b": {"name": "2F 臥室", "ar": 0.5338, "q": [0.2085, 0.7631, 0.6953, 0.146, 0.8424, 0.9375], "c": 6, "r": 4, "path": [[0, 2], [0, 3]]}, "lv4a": {"name": "1F 起居廳", "ar": 0.5938, "q": [0.0542, 0.9508, 0.3441, 0.025, 0.9675, 0.6461], "c": 8, "r": 5, "path": [[3, 0], [4, 0], [3, 4], [4, 4]]}, "lv4b": {"name": "2F 臥室書房", "ar": 0.7209, "q": [0.0872, 0.9651, 0.6613, 0.0465, 0.9884, 0.9274], "c": 7, "r": 4, "path": [[0, 3], [1, 3]]}, "lv4c": {"name": "陽台", "ar": 1.2401, "q": [0.1583, 0.686, 0.5532, 0.1372, 0.8047, 0.7979], "c": 4, "r": 3, "path": [[0, 1], [0, 2]]}, "lv5a": {"name": "1F 大廳", "ar": 0.8333, "q": [0.1875, 0.8229, 0.5275, 0.1042, 0.9167, 0.87], "c": 6, "r": 4, "path": [[2, 3], [3, 3]]}, "lv5b": {"name": "1F 溫室", "ar": 1.0, "q": [0.175, 0.875, 0.525, 0.1, 0.925, 0.825], "c": 5, "r": 4, "path": [[2, 3]]}, "lv5c": {"name": "1F 收藏展示室", "ar": 1.0554, "q": [0.0792, 0.8179, 0.525, 0.0528, 0.8971, 0.825], "c": 5, "r": 4, "path": [[2, 3]]}, "lv5d": {"name": "2F 主臥", "ar": 0.7609, "q": [0.1739, 0.9348, 0.6286, 0.1087, 1.0, 0.9429], "c": 6, "r": 4, "path": [[0, 3]]}, "lv5e": {"name": "2F 書房", "ar": 0.7625, "q": [0.0654, 0.8497, 0.6286, 0.0436, 0.915, 0.9429], "c": 6, "r": 4, "path": [[0, 3]]}, "lv5f": {"name": "3F 魔法觀星台", "ar": 0.4228, "q": [0.069, 0.9405, 0.8367, 0.0518, 0.9577, 0.9796], "c": 9, "r": 2, "path": [[4, 1]]}};
 const HLV = [null,
   { name: '森林小木屋', rooms: ['lv1'], pets: 2 },
   { name: '擴建木屋', rooms: ['lv2'], pets: 3, cost: 150, medals: 5 },
@@ -1324,11 +1403,11 @@ function RG(key) {
   return g;
 }
 const kindOf = f => f.cat === 'R' ? 'rug' : f.wall ? 'wall' : 'floor';
-function foot(f, g) { const fw = Math.min(g.c, f.w >= 2.1 ? 3 : f.w >= 1.35 ? 2 : 1); return [fw, kindOf(f) === 'rug' ? Math.min(g.r, fw >= 2 ? 2 : 1) : 1]; }
-function cellsOf(p, g) { const f = FURN[p.id], [fw, fd] = foot(f, g), out = []; for (let i = 0; i < fw; i++) for (let j = 0; j < fd; j++) out.push([p.c + i, p.r + j]); return out; }
+function foot(f, g, rot) { const fw = Math.min(g.c, f.w >= 2.1 ? 3 : f.w >= 1.35 ? 2 : 1), fd = kindOf(f) === 'rug' ? Math.min(g.r, fw >= 2 ? 2 : 1) : 1; return rot ? [fd, fw] : [fw, fd]; }
+function cellsOf(p, g) { const f = FURN[p.id], [fw, fd] = foot(f, g, p.rot), out = []; for (let i = 0; i < fw; i++) for (let j = 0; j < fd; j++) out.push([p.c + i, p.r + j]); return out; }
 function canPlace(list, idx, p, g) {
   const f = FURN[p.id], k = kindOf(f); if (k === 'wall') return true;
-  const [fw, fd] = foot(f, g); if (p.c < 0 || p.r < 0 || p.c + fw > g.c || p.r + fd > g.r) return false;
+  const [fw, fd] = foot(f, g, p.rot); if (p.c < 0 || p.r < 0 || p.c + fw > g.c || p.r + fd > g.r) return false;
   const mine = new Set(cellsOf(p, g).map(a => a + ''));
   if (k === 'floor' && g.R.path.some(a => mine.has(a + ''))) return false;
   return !list.some((q, i) => i !== idx && FURN[q.id] && kindOf(FURN[q.id]) === k && q.c !== undefined && cellsOf(q, g).some(a => mine.has(a + '')));
@@ -1356,7 +1435,7 @@ const curList = () => HD().rooms[roomKey()] || (HD().rooms[roomKey()] = []);
 function itemSVG(p, i, g, sel, bad) {
   const f = FURN[p.id]; if (!f) return ''; const k = kindOf(f); let ax, ay, w;
   if (k === 'wall') { w = f.w * 0.75 * g.cw(0) * (p.s || 1); ax = p.x; ay = p.y + w * 0.5; }
-  else { const [fw, fd] = foot(f, g), u = (p.c + fw / 2) / g.c, v = k === 'rug' ? (p.r + fd * 0.9) / g.r : (p.r + 0.82) / g.r; [ax, ay] = g.P(u, v);
+  else { const [fw, fd] = foot(f, g, p.rot), u = (p.c + fw / 2) / g.c, v = (p.r + (k === 'rug' ? fd * 0.9 : fd * 0.82)) / g.r; [ax, ay] = g.P(u, v);
     w = (k === 'rug' ? fw * 0.95 : Math.max(0.8, f.w * 1.12)) * g.cw(v) * (p.s || 1); }
   const sc = w / 112, inner = p.f ? `<g transform="translate(120 0) scale(-1 1)">${f.draw(p)}</g>` : f.draw(p);
   let fx = '';
@@ -1380,7 +1459,7 @@ function drawRoom() {
     for (let j = 0; j <= g.r; j++) { const a = g.P(0, j / g.r), b = g.P(1, j / g.r); gl += `M${a[0].toFixed(1)} ${a[1].toFixed(1)}L${b[0].toFixed(1)} ${b[1].toFixed(1)}`; }
     s += `<path d="${gl}" stroke="#fff8e6" stroke-width="${hdrag ? 2.6 : 2}" stroke-dasharray="8 6" fill="none" opacity="${hdrag ? 1 : 0.75}"/>`;
     g.R.path.forEach(([c, r]) => { const [x, y] = g.P((c + 0.5) / g.c, (r + 0.5) / g.r); s += `<polygon points="${cellPoly(g, c, r)}" fill="#fff3c4" opacity=".35"/><text x="${x}" y="${y + 6}" text-anchor="middle" font-size="${(g.cw(0.5) * 0.22).toFixed(0)}" opacity=".75">👣</text>`; });
-    if (hdrag && hdrag.k >= 0) { const p = list[hdrag.k], f = FURN[p.id]; if (kindOf(f) !== 'wall') { const [fw, fd] = foot(f, g); s += `<polygon points="${cellPoly(g, p.c, p.r, fw, fd)}" fill="${hdrag.ok ? '#8fe08a' : '#ff8a8a'}" opacity=".5" stroke="${hdrag.ok ? '#3f9f3a' : '#d33'}" stroke-width="2.5"/>`; } }
+    if (hdrag && hdrag.k >= 0) { const p = list[hdrag.k], f = FURN[p.id]; if (kindOf(f) !== 'wall') { const [fw, fd] = foot(f, g, p.rot); s += `<polygon points="${cellPoly(g, p.c, p.r, fw, fd)}" fill="${hdrag.ok ? '#8fe08a' : '#ff8a8a'}" opacity=".5" stroke="${hdrag.ok ? '#3f9f3a' : '#d33'}" stroke-width="2.5"/>`; } }
   }
   const items = list.map((p, i) => ({ p, i })).filter(o => FURN[o.p.id]);
   const lay = o => { const k = kindOf(FURN[o.p.id]); return k === 'rug' ? 0 : k === 'wall' ? 1 : 2; };
@@ -1415,7 +1494,7 @@ function hStartDrag(e) {
 function hDragTo(p, q, g) {
   const f = FURN[p.id];
   if (kindOf(f) === 'wall') { p.x = Math.round(Math.max(30, Math.min(770, q.x)) / 10) * 10; p.y = Math.round(Math.max(40, Math.min(g.yb - 30, q.y)) / 10) * 10; return; }
-  const [fw, fd] = foot(f, g), [u, v] = g.inv(q.x, q.y);
+  const [fw, fd] = foot(f, g, p.rot), [u, v] = g.inv(q.x, q.y);
   p.c = Math.max(0, Math.min(g.c - fw, Math.floor(u * g.c - fw / 2 + 0.5))); p.r = Math.max(0, Math.min(g.r - fd, Math.floor(v * g.r - (fd - 1) / 2)));
 }
 window.addEventListener('pointermove', e => {
@@ -1460,12 +1539,23 @@ function toolUpdate() {
     if ($('#hUndoBtn')) $('#hUndoBtn').onclick = hUndo;
     return;
   }
+  const witem = kindOf(FURN[it.id]) === 'wall';
   t.innerHTML = `<b>${FURN[it.id].name}</b>${rchip(FURN[it.id].r || 0)}
-    <button class="tb" data-t="flip">🔄<span>轉向</span></button><button class="tb" data-t="big">➕<span>放大</span></button><button class="tb" data-t="small">➖<span>縮小</span></button>
+    <button class="tb" data-t="mL">◀<span>左移</span></button><button class="tb" data-t="mU">▲<span>後移</span></button><button class="tb" data-t="mD">▼<span>前移</span></button><button class="tb" data-t="mR">▶<span>右移</span></button>
+    <button class="tb" data-t="flip">🔄<span>翻面</span></button>${witem ? '' : '<button class="tb" data-t="rot">🔃<span>側轉</span></button>'}<button class="tb" data-t="big">➕<span>放大</span></button><button class="tb" data-t="small">➖<span>縮小</span></button>
     <button class="tb" data-t="store">📦<span>收回</span></button><button class="tb ok" data-t="done">✅<span>完成</span></button>`;
   t.querySelectorAll('[data-t]').forEach(b => b.onclick = () => {
     const list = curList(), p = list[HSEL]; if (!p) return; sfx('tap');
-    ({ flip: () => p.f = !p.f, big: () => p.s = Math.min(1.3, +((p.s || 1) + 0.1).toFixed(2)), small: () => p.s = Math.max(0.7, +((p.s || 1) - 0.1).toFixed(2)),
+    const g = RG(roomKey());
+    const mv = d => {
+      const [dc, dr] = d === 'mL' ? [-1, 0] : d === 'mR' ? [1, 0] : d === 'mU' ? [0, -1] : [0, 1];
+      if (kindOf(FURN[p.id]) === 'wall') { p.x = Math.max(30, Math.min(770, (p.x || 400) + dc * 10)); p.y = Math.max(40, Math.min(g.yb - 30, (p.y || 100) + dr * 10)); return; }
+      const oc = p.c, or = p.r; p.c += dc; p.r += dr;
+      if (!canPlace(list, HSEL, p, g)) { p.c = oc; p.r = or; sfx('bad'); toast('那邊放不下：會撞到別的家具，或擋住通道 👣'); }
+    };
+    ({ flip: () => p.f = !p.f, rot: () => { p.rot = !p.rot; if (!canPlace(list, HSEL, p, g)) { p.rot = !p.rot; sfx('bad'); toast('這裡轉不過去，先挪開一點'); } },
+      mL: () => mv('mL'), mR: () => mv('mR'), mU: () => mv('mU'), mD: () => mv('mD'),
+      big: () => p.s = Math.min(1.3, +((p.s || 1) + 0.1).toFixed(2)), small: () => p.s = Math.max(0.7, +((p.s || 1) - 0.1).toFixed(2)),
       store: () => { hPushUndo(); list.splice(HSEL, 1); HSEL = -1; toast('收回背包了'); }, done: () => { HSEL = -1; } })[b.dataset.t]();
     save(); drawRoom(); if (b.dataset.t === 'store') invUpdate();
   });
@@ -1646,15 +1736,44 @@ const FDECO = {
   stree: { n: '櫻花燈樹', img: 'f_q71', price: 12000, slot: 6, lv: 4 }, crystal: { n: '星光花架', img: 'f_q76', price: 20000, slot: 7, lv: 5 }, harvest: { n: '豐收南瓜擺設（100 次採收紀念）', img: 'au_pumpkin', price: 0, slot: 8 }
 };
 const CANS = { basic: ['🚿', '木頭澆水壺', 0], drop: ['💧', '水滴澆水壺', 1500], flower: ['🌸', '櫻花澆水壺', 2500], star: ['⭐', '星光澆水壺', 4000] };
+/* ---------- 植物加速道具（種子商店排列：左上→右下） ---------- */
+const BOOSTS = [
+  { id: 'dew', n: '晨露滴瓶', e: '💧', r: 0, kind: 'minus', min: 5, price: 120, get: '每日澆水任務' },
+  { id: 'compost', n: '森林堆肥', e: '🌿', r: 0, kind: 'minus', min: 15, price: 320, get: '收成任務、村莊商店' },
+  { id: 'sun', n: '日光精華', e: '☀️', r: 1, kind: 'sun', min: 20, price: 900, get: '數學關卡獎勵' },
+  { id: 'cloud', n: '雲朵灑水壺', e: '☁️', r: 1, kind: 'group', min: 10, max: 3, price: 950, get: '農田任務' },
+  { id: 'hourglass', n: '星砂沙漏', e: '⏳', r: 2, kind: 'pct', pct: 0.3, price: 2200, get: '挑戰關卡寶箱' },
+  { id: 'capsule', n: '冒芽膠囊', e: '🌱', r: 1, kind: 'sprout', price: 650, get: '首次種植獎勵、採集兌換' },
+  { id: 'planks', n: '綠葉木牌組', e: '🪵', r: 2, kind: 'group', min: 20, max: 5, price: 2600, get: '每週種植任務' },
+  { id: 'moon', n: '月露藥瓶', e: '🌙', r: 2, kind: 'next', price: 3200, get: '月光港口任務' },
+  { id: 'flower', n: '盛放花晶', e: '🌸', r: 3, kind: 'ripen', price: 5200, get: '農田成就或特殊活動' },
+];
+const BST = Object.fromEntries(BOOSTS.map(b => [b.id, b]));
+const boostDesc = b => ({ minus: `1 株剩餘生長時間 −${b.min} 分鐘`, sun: `1 株 ${b.min} 分鐘內以 2 倍速度生長`, group: `最多 ${b.max} 株各 −${b.min} 分鐘`, pct: `1 株剩餘生長時間 −${Math.round(b.pct * 100)}%`, sprout: '剛播下的種子立刻發芽', next: '1 株立刻進入下一個生長階段', ripen: '1 株立刻成熟，可收成' })[b.kind];
+const boostGive = (k, n = 1) => { ST.items = ST.items || {}; ST.items[k] = (ST.items[k] || 0) + n; };
 const cropIcon = (k, px = 40) => `<img class="cimg" src="assets/crop-${k}-ripe.webp" width="${px}" height="${px}" style="object-fit:contain" alt="${(CROPS[k] || {}).n || k}" draggable="false">`;
+const seedIcon = (k, px = 40) => cropIcon(k, px);
 function farmData() {
   if (!ST.farm) ST.farm = { lv: 1, xp: 0, plots: [], seeds: {}, barn: {}, can: 'basic', cans: { basic: 1 }, deco: {}, show: {}, harvests: 0, tut: 0, gift: false };
+  ST.items = ST.items || {};
   const F = ST.farm; while (F.plots.length < FLV[F.lv].plots) F.plots.push({ c: null });
   if (!F.gift) { F.gift = true; F.seeds.carrot = (F.seeds.carrot || 0) + 4; }
   if (F.water === undefined) F.water = canMax(F);
   return F;
 }
-const plotState = (p, now = Date.now()) => !p.c ? 'empty' : !p.t0 ? 'planted' : now >= p.t0 + p.dur ? 'ripe' : 'grow';
+/* 日光精華：生效期間每秒計兩倍生長（離線也照算） */
+const sunBonus = (p, now) => p.sun ? Math.max(0, Math.min(now, p.sun.until) - p.sun.s) * ((p.sun.x || 2) - 1) : 0;
+const effElapsed = (p, now = Date.now()) => now - p.t0 + sunBonus(p, now);
+/* 還要多少「實際時間」成熟（含日光加速） */
+const growLeft = (p, now = Date.now()) => {
+  const rem = Math.max(0, p.t0 + p.dur - now - sunBonus(p, now));
+  if (p.sun && now < p.sun.until) {
+    const win = p.sun.until - now, x = p.sun.x || 2, fast = rem / x;
+    return fast <= win ? fast : win + (rem - win * x);
+  }
+  return rem;
+};
+const plotState = (p, now = Date.now()) => !p.c ? 'empty' : !p.t0 ? 'planted' : growLeft(p, now) <= 0 ? 'ripe' : 'grow';
 const fmtLeft = ms => {
   if (ms < 60000) return `${Math.max(1, Math.ceil(ms / 1000))} 秒`;
   const m = Math.ceil(ms / 60000);
@@ -1669,9 +1788,8 @@ function farmPlotPhase(p, now, picked) {
   const state = plotState(p, now);
   if (state === 'empty') return picked && now < picked.until ? 'picked' : 'empty';
   if (state !== 'grow') return state;
-  const elapsed = now - p.t0;
-  if (elapsed < Math.min(1600, p.dur * 0.15)) return 'watering';
-  return elapsed < p.dur / 2 ? 'sprout' : 'half';
+  if (now - p.t0 < Math.min(1600, p.dur * 0.15)) return 'watering';
+  return effElapsed(p, now) < p.dur / 2 ? 'sprout' : 'half';
 }
 const farmCanArt = k => `<img class="farm-can-art" src="assets/farm-watering-can.webp" data-can-style="${CANS[k] ? k : 'basic'}" alt="" draggable="false">`;
 const canMax = F => ({ basic: 5, drop: 7, flower: 8, star: 10 })[F.can] || 5;
@@ -1693,7 +1811,7 @@ function farmStageArt(phase, crop = 'carrot', can = 'basic', pouring = false) {
 }
 const TUT = ['點「🌱 播種」，再點一格空地，種下胡蘿蔔！', '很好！點「澆水」，再點剛播種的田格。水用完可以到水井補充。', '第一批會在 12 秒內成長。看它發芽、半熟，顯示成熟後再摘取。', '打開「倉庫」，把胡蘿蔔賣掉換金幣吧！', ''];
 function goFarm() {
-  const F = farmData(); save(); FMODE = null;
+  const F = farmData(); save(); FMODE = null; FTUTSEL = -1;
   farmPicked.clear(); farmWaterFocus = null;
   const L = FLV[F.lv], N = FLV[F.lv + 1];
   setScreen(`<div class="farm farm-refresh">
@@ -1701,20 +1819,38 @@ function goFarm() {
       <div class="farm-resources" aria-label="農場資源"><span class="fstat">🍃 <b id="fCoins">${ST.leaves}</b> 金幣</span><span class="fstat">⭐ 經驗 <b>${F.xp}</b></span><span class="fstat">🌿 肥料 <b>${(ST.items && ST.items.fert) || 0}</b></span><span class="fstat" id="fWater">💧 水 <b>${F.water}</b>／${canMax(F)}</span></div>
       <div class="ftop"><button class="btn sm" id="fBarn">倉庫</button><button class="btn sm" id="fQuiz">農場小任務</button><button class="btn sm" id="fShop">農場用品</button>${N ? `<button class="btn sm main" id="fUp">擴建 <small>經驗 ${Math.min(F.xp, N.xp)}／${N.xp} · 金幣 ${Math.min(ST.leaves, N.cost).toLocaleString()}／${N.cost.toLocaleString()}</small></button>` : '<span class="fstat">已是最高等級</span>'}</div>
     </header>
-    <div class="farm-workbench"><div class="ftools" role="group" aria-label="耕作工具">${[['seed', '🌱', '播種'], ['water', '💧', '澆水'], ['harv', '🧺', '摘取'], ['fert', '✨', '施肥'], ['deco', '🪴', '布置']].map(([k, i, n]) => `<button class="ftool" data-ft="${k}"><span aria-hidden="true">${k === 'fert' ? `<svg viewBox="0 0 ${SC_DIM.fert.join(' ')}"><use href="#sc-fert"/></svg>` : k === 'water' ? farmCanArt(F.can) : i}</span>${n}</button>`).join('')}</div><div class="fguide" id="fGuide" aria-live="polite"></div></div>
-    <ol class="farm-cycle" aria-label="種植順序">${Object.entries(FARM_STAGES).map(([phase, stage]) => `<li>
-      <span class="farm-stage-picture" aria-hidden="true">${farmStageArt(phase, 'carrot', F.can)}</span>
-      <b>${stage.replace(/^已/, '')}</b></li>`).join('')}</ol>
+    <div class="farm-workbench"><div class="ftools" role="group" aria-label="耕作工具">${[['seed', '🌱', '播種'], ['water', '💧', '澆水'], ['harv', '🧺', '摘取'], ['fert', '✨', '施肥'], ['boost', '⏩', '加速'], ['deco', '🪴', '布置']].map(([k, i, n]) => `<button class="ftool" data-ft="${k}"><span aria-hidden="true">${k === 'fert' ? `<svg viewBox="0 0 ${SC_DIM.fert.join(' ')}"><use href="#sc-fert"/></svg>` : k === 'water' ? farmCanArt(F.can) : i}</span>${n}</button>`).join('')}</div><div class="fguide" id="fGuide" aria-live="polite"></div></div>
+    <div class="farm-tut"><p class="ftut-hint">👆 點一下圖示，看看怎麼種植</p>
+    <div class="farm-cycle" role="group" aria-label="種植教學">${Object.keys(FARM_STAGES).map((phase, si) => `<button type="button" class="fcard" data-fstep="${si}"><span class="farm-stage-picture" aria-hidden="true">${farmStageArt(phase, 'carrot', F.can)}</span><b>${FARM_STAGES[phase].replace(/^已/, '')}</b></button>`).join('')}</div>
+    <div class="ftut-desc" id="fTutDesc" aria-live="polite"></div></div>
     <div class="fyard"><div class="fyhead"><button class="fwell" id="fWell"><svg viewBox="0 0 ${SC_DIM.well.join(' ')}" aria-hidden="true"><use href="#sc-well"/></svg><small>水井取水</small></button><button class="fstall" id="fStall"><svg viewBox="0 0 ${SC_DIM.seedstall.join(' ')}" aria-hidden="true"><use href="#sc-seedstall"/></svg><small>種子商店</small></button></div>
       <div class="fland" id="fLand" aria-label="耕作區"></div>
-      <div class="fdecos">${farmDecoHTML(F, 'l')}${farmDecoHTML(F, 'r')}${animal(ST.avatar || 'bunny', 0, 0, 0.5, { cls: '' }).replace('<g transform="translate(0 0) scale(0.5)">', '<svg class="fme" viewBox="-70 -140 140 150"><g>') + '</svg>'}</div>
+      <div class="fdecos">${farmDecoHTML(F, 'l')}${farmDecoHTML(F, 'r')}<span class="mepack">${packImg('front', 'pk-fme')}${animal(ST.avatar || 'bunny', 0, 0, 0.5, { cls: '' }).replace('<g transform="translate(0 0) scale(0.5)">', '<svg class="fme" viewBox="-70 -140 140 150"><g>') + '</svg>'}</span></div>
     </div></div>`, 'farm');
   $('#fBack').onclick = () => { sfx('tap'); goWorld(); };
   $('#fBarn').onclick = openBarn; $('#fShop').onclick = () => openShop('FARM'); $('#fQuiz').onclick = () => startTask('farmq');
   if ($('#fUp')) $('#fUp').onclick = farmUpgrade;
   document.querySelectorAll('[data-ft]').forEach(b => b.onclick = () => { sfx('tap'); const k = b.dataset.ft; if (k === 'deco') return openFarmDeco(); FMODE = FMODE === k ? null : k; farmTools(); });
+  document.querySelectorAll('[data-fstep]').forEach(b => b.onclick = () => { sfx('tap'); farmTutStep(+b.dataset.fstep); });
   drawLand(); farmTools();
   clearInterval(FTIMER); FTIMER = setInterval(() => { if (SCREEN !== 'farm') return clearInterval(FTIMER); drawLand(); }, 500);
+}
+/* ---------- 種植教學（流程列卡片＋說明區） ---------- */
+const FTUT = [
+  '先點一塊空地，再選擇種子，把種子種下去。',
+  '點剛種下的田格澆水（或先選「💧 澆水」再點田格）。澆完後可在田格看到生長倒數。',
+  '種子會長出小芽。點田格可以查看目前階段和距離成熟的時間。',
+  '作物正在長大，還需要等一等。想提早收成，可以點田格用「⏩ 加速」，選道具、看效果，再確認使用。',
+  '田格變成金色外框、顯示「成熟」時，就可以收成了。',
+  '點成熟的作物（或先選「🧺 摘取」再點）就能採收，收成會放進倉庫。',
+];
+let FTUTSEL = -1;
+function farmTutStep(i) {
+  const box = $('#fTutDesc'); if (!box) return;
+  FTUTSEL = FTUTSEL === i ? -1 : i;
+  document.querySelectorAll('[data-fstep]').forEach(b => b.classList.toggle('on', +b.dataset.fstep === FTUTSEL));
+  box.classList.toggle('on', FTUTSEL >= 0);
+  if (FTUTSEL >= 0) box.innerHTML = `<p><b>${Object.values(FARM_STAGES)[i].replace(/^已/, '')}</b>｜${FTUT[i]}</p>`;
 }
 function farmDecoHTML(F, side) {
   const items = Object.entries(FDECO).filter(([k, d]) => F.deco[k] && F.show[k] !== false && !d.tile && (side === 'l' ? d.slot % 2 === 0 : d.slot % 2 === 1));
@@ -1731,7 +1867,7 @@ function farmTools() {
     if (b.dataset.ft !== 'deco') b.setAttribute('aria-pressed', String(active));
   });
   const g = $('#fGuide'); if (!g) return;
-  g.innerHTML = F.tut < 4 ? `<span class="fbun">${scI('pet_bunny')}</span><b>兔兔管理員：</b>${TUT[F.tut]}` : FMODE ? { seed: '🌱 點一格空地播種', water: '💧 點剛播種的土地澆水', harv: '🧺 點成熟的作物採收', fert: '✨ 點成長中的作物施肥（縮短 20% 時間）' }[FMODE] : '👆 點土地：空地會播種、剛種下會澆水、成熟會採收。也可以先選耕作工具。';
+  g.innerHTML = F.tut < 4 ? `<span class="fbun">${scI('pet_bunny')}</span><b>兔兔管理員：</b>${TUT[F.tut]}` : FMODE ? { seed: '🌱 點一格空地播種', water: '💧 點剛播種的土地澆水', harv: '🧺 點成熟的作物採收', fert: '✨ 點成長中的作物施肥（縮短 20% 時間）', boost: '⏩ 點成長中或剛種下的作物，選加速道具' }[FMODE] : '👆 點土地：空地會播種、剛種下會澆水、成熟會採收。也可以先選耕作工具。';
   if ($('#fStall')) $('#fStall').onclick = () => openShop('FARM');
   if ($('#fWell')) $('#fWell').onclick = fetchWater;
 }
@@ -1752,15 +1888,16 @@ function drawLand() {
     const phase = farmPlotPhase(plot, now, picked), crop = plot.c || picked?.crop;
     const label = FARM_STAGES[phase] || '空地';
     const pouring = phase === 'watering' && index === farmWaterFocus;
-    const signature = [phase, crop, phase === 'watering' ? F.can : '', pouring].join(':');
+    const sunny = plot.sun && plot.sun.until > now;
+    const signature = [phase, crop, phase === 'watering' ? F.can : '', pouring, sunny ? '☀' : ''].join(':');
     if (button.dataset.phase !== signature) {
       button.dataset.phase = signature;
       button.className = `plot ${phase === 'ripe' ? 'ripe ' : ''}farm-phase-${phase}${plot.water ? ' wet' : ''}`;
       const art = farmStageArt(phase, crop, F.can, pouring);
-      button.innerHTML = `<span class="farm-plot-art" aria-hidden="true">${art}</span>`;
+      button.innerHTML = `<span class="farm-plot-art" aria-hidden="true">${art}</span>${sunny ? '<i class="fsun" aria-hidden="true">☀️</i>' : ''}`;
     }
     const timer = phase === 'watering' || phase === 'sprout' || phase === 'half'
-      ? ` · 還要 ${fmtLeft(plot.t0 + plot.dur - now)}成熟` : phase === 'planted' ? ' · 等待澆水' : '';
+      ? ` · 還要 ${fmtLeft(growLeft(plot, now))}成熟${sunny ? '（☀️加速中）' : ''}` : phase === 'planted' ? ' · 等待澆水' : '';
     const tip = (crop && phase !== 'empty' ? CROPS[crop].n + ' · ' : '') + label + timer;
     if (button.title !== tip) {
       button.title = tip;
@@ -1780,36 +1917,50 @@ function plotTap(i) {
     const first = F.tut === 1, now = Date.now();
     farmWaterFocus = i;
     F.water--;
-    p.t0 = now; p.water = true; p.dur = first ? FARM_FIRST_GROW : CROPS[p.c].h * 3600000;
+    p.t0 = now; p.water = true; p.dur = first ? FARM_FIRST_GROW : CROPS[p.c].h * 3600000; delete p.sun;
     if (first) F.tut = 2;
+    /* 每日澆水任務：今天第一次澆水送 1 瓶晨露滴瓶 */
+    const wd = twDate(); let dewGot = false;
+    if (!F.dewDay || F.dewDay !== wd) { F.dewDay = wd; boostGive('dew', 1); dewGot = true; }
     save(); sfx('ok'); drawLand(); farmTools();
-    toast(`💧 ${CROPS[p.c].n}澆好水了（用掉 1 次水）。${first ? '第一批 12 秒後成熟！' : ''}`);
+    toast(`💧 ${CROPS[p.c].n}澆好水了（用掉 1 次水）。${first ? '第一批 12 秒後成熟！' : ''}${dewGot ? '　💧 每日澆水任務：獲得 1 瓶晨露滴瓶！' : ''}`);
     return;
   }
-  if (m === 'harv') { if (st !== 'ripe') return toast(st === 'grow' ? `還沒成熟，再等 ${fmtLeft(p.t0 + p.dur - Date.now())}` : '這格沒有成熟的作物'); return bedIdx(bedOf(i)).filter(j => plotState(F.plots[j]) === 'ripe').forEach(j => harvest(j, true)) || harvestDone(i); }
+  if (m === 'harv') { if (st !== 'ripe') return toast(st === 'grow' ? `還沒成熟，再等 ${fmtLeft(growLeft(p))}` : '這格沒有成熟的作物'); return bedIdx(bedOf(i)).filter(j => plotState(F.plots[j]) === 'ripe').forEach(j => harvest(j, true)) || harvestDone(i); }
   if (m === 'fert') return fertPlot(i);
-  if (st === 'grow') toast(`${CROPS[p.c].n}還要 ${fmtLeft(p.t0 + p.dur - Date.now())} 成熟`);
+  if (m === 'boost') return boostPick(i);
+  if (st === 'grow') toast(`${CROPS[p.c].n}還要 ${fmtLeft(growLeft(p))} 成熟`);
 }
 function seedPicker(i) {
   const F = farmData(), have = Object.keys(CROPS).filter(k => F.seeds[k] > 0);
-  modal(`<h2>🌱 選擇種子</h2>${have.length ? `<div class="seedl">${have.map(k => `<button class="seedi" data-sd="${k}">${cropIcon(k, 44)}<b>${CROPS[k].n}</b><small>種子 ${F.seeds[k]} 包・${CROPS[k].h} 小時成熟・收 ${CROPS[k].y || 1} ${CROPS[k].u || '份'}</small></button>`).join('')}</div>` : '<p class="mnote">背包裡沒有種子了，到種子小攤或商城「農場用品」買吧！</p>'}<div class="row center"><button class="btn" id="sdShop">🛍️ 買種子</button></div>`);
+  modal(`<h2>🌱 選擇種子</h2>${have.length ? `<div class="seedl">${have.map(k => `<button class="seedi" data-sd="${k}">${seedIcon(k, 44)}<b>${CROPS[k].n}</b><small>種子 ${F.seeds[k]} 包・${CROPS[k].h} 小時成熟・收 ${CROPS[k].y || 1} ${CROPS[k].u || '份'}</small></button>`).join('')}</div>` : '<p class="mnote">背包裡沒有種子了，到種子小攤或商城「農場用品」買吧！</p>'}<div class="row center"><button class="btn" id="sdShop">🛍️ 買種子</button></div>`);
   $('#sdShop').onclick = () => openShop('FARM');
   document.querySelectorAll('[data-sd]').forEach(b => b.onclick = () => { const k = b.dataset.sd;
     const F0 = farmData(), empt = bedIdx(bedOf(i)).filter(j => !F0.plots[j].c), nAll = Math.min(empt.length, F0.seeds[k]);
     $('#mbox').querySelector('.row').innerHTML = `<p class="mnote">要種下 <b>${CROPS[k].n}</b> 嗎？（1 包種子種 1 株）</p><button class="btn" id="sdNo">取消</button>${nAll > 1 ? `<button class="btn main" id="sdAll">🌱 種滿這一區（${nAll} 株）</button>` : ''}<button class="btn main" id="sdOk">✔ 只種這一格</button>`;
     $('#sdNo').onclick = () => seedPicker(i);
-    if ($('#sdAll')) $('#sdAll').onclick = () => { const F = farmData(); let n = 0; bedIdx(bedOf(i)).forEach(j => { if (!F.plots[j].c && F.seeds[k] > 0) { F.seeds[k]--; F.plots[j] = { c: k, t0: null, dur: 0, water: false, fert: false }; n++; } }); if (F.tut === 0) F.tut = 1; save(); sfx('tap'); closeModal(); toast(`種下 ${n} 株${CROPS[k].n}！記得澆水 💧`); FMODE = null; drawLand(); farmTools(); };
-    $('#sdOk').onclick = () => { const F = farmData(), p = F.plots[i]; if (p.c || !(F.seeds[k] > 0)) return closeModal(); F.seeds[k]--; Object.assign(p, { c: k, t0: null, dur: 0, water: false, fert: false }); if (F.tut === 0) F.tut = 1; save(); sfx('tap'); closeModal(); toast(`種下${CROPS[k].n}了！記得澆水 💧`); FMODE = null; drawLand(); farmTools(); }; });
+    if ($('#sdAll')) $('#sdAll').onclick = () => { const F = farmData(); let n = 0; bedIdx(bedOf(i)).forEach(j => { if (!F.plots[j].c && F.seeds[k] > 0) { F.seeds[k]--; F.plots[j] = { c: k, t0: null, dur: 0, water: false, fert: false }; n++; } }); if (F.tut === 0) F.tut = 1; const got = farmSeedGrant(n); save(); sfx('tap'); closeModal(); toast(`種下 ${n} 株${CROPS[k].n}！記得澆水 💧${got}`); FMODE = null; drawLand(); farmTools(); };
+    $('#sdOk').onclick = () => { const F = farmData(), p = F.plots[i]; if (p.c || !(F.seeds[k] > 0)) return closeModal(); F.seeds[k]--; Object.assign(p, { c: k, t0: null, dur: 0, water: false, fert: false }); if (F.tut === 0) F.tut = 1; const got = farmSeedGrant(1); save(); sfx('tap'); closeModal(); toast(`種下${CROPS[k].n}了！記得澆水 💧${got}`); FMODE = null; drawLand(); farmTools(); }; });
 }
 function harvestDone(i) { save(); sfx('coin'); drawLand(); farmTools(); const msgs = HV.m; toast(`🧺 第 ${bedOf(i) + 1} 區採收 ${HV.u} 份收成！農場經驗 +${HV.n * 10}${msgs.length ? '　' + msgs.join('　') : ''}`); HV = { n: 0, u: 0, m: [] }; }
 let HV = { n: 0, u: 0, m: [] };
+/* 種植獎勵：首次種植送冒芽膠囊、每累積種滿 10 株送綠葉木牌組 */
+function farmSeedGrant(n) {
+  const F = farmData(); let msg = '';
+  if (!F.seeded) { boostGive('capsule', 1); msg += '　🌱 首次種植獎勵：獲得 1 顆冒芽膠囊！'; }
+  const before = Math.floor((F.seeded || 0) / 10); F.seeded = (F.seeded || 0) + n;
+  if (Math.floor(F.seeded / 10) > before) { boostGive('planks', 1); msg += '　🪵 種植任務達成：獲得 1 組綠葉木牌組！'; }
+  return msg;
+}
 function harvest(i, batch) {
   const F = farmData(), p = F.plots[i], k = p.c; if (plotState(p) !== 'ripe') return;
   F.barn[k] = (F.barn[k] || 0) + (CROPS[k].y || 1); F.xp += 10; F.harvests = (F.harvests || 0) + 1; F.plots[i] = { c: null }; if (F.tut === 2) F.tut = 3;
   farmPicked.set(i, { crop:k, until:Date.now() + 1000 });
   const y = CROPS[k].y || 1, msgs = [`🧺 採收 ${y} ${CROPS[k].u || '份'}${CROPS[k].n}！農場經驗 +10`];
   if (F.harvests >= 20 && typeof ZCAT !== 'undefined' && !mHas('z11')) { ST.md = ST.md || {}; ST.md.z11 = Date.now(); msgs.push('🏅 獲得「小小農夫」徽章！'); }
+  if (F.harvests % 25 === 0) { boostGive('compost', 1); msgs.push('🌿 收成任務達成：獲得 1 份森林堆肥！'); }
   if (F.harvests >= 100 && !F.deco.harvest) { F.deco.harvest = 1; msgs.push('🎃 獲得「豐收南瓜擺設」！'); }
+  if (F.harvests === 100 || F.harvests === 500) { boostGive('flower', 1); msgs.push('🌸 農田成就：獲得 1 顆盛放花晶！'); }
   if (batch) { HV.n++; HV.u += y; HV.m.push(...msgs.slice(1)); return; }
   save(); sfx('coin'); toast(msgs.join('　')); drawLand(); farmTools();
 }
@@ -1824,10 +1975,88 @@ function fertPlot(i) {
   $('#fNo').onclick = closeModal;
   $('#fOk').onclick = () => { const q = farmData().plots[i]; if (q !== p || q.fert || plotState(q) !== 'grow' || !(ST.items.fert > 0)) return closeModal(); q.dur -= cut; q.fert = true; ST.items.fert--; save(); sfx('ok'); closeModal(); toast(`✨ 施肥成功！縮短 ${cutLabel}`); drawLand(); farmTools(); };
 }
+/* ---------- 加速道具 ---------- */
+function boostApply(b, p, now = Date.now()) {
+  const init = () => { p.t0 = now; p.dur = CROPS[p.c].h * 3600000; p.water = true; };
+  if (!p.t0) {
+    if (b.kind === 'sprout' || b.kind === 'next') { init(); p.t0 = now - Math.min(1600, p.dur * 0.15) - 100; return; }
+    if (b.kind === 'ripen') { init(); p.dur = 0; return; }
+    return;
+  }
+  const past = now - p.t0 + sunBonus(p, now);
+  switch (b.kind) {
+    case 'minus': case 'group': p.dur = past + Math.max(0, p.dur - past - b.min * 60000); break;
+    case 'pct': p.dur = past + Math.max(0, p.dur - past) * (1 - b.pct); break;
+    case 'sun': p.sun = { s: now, until: now + b.min * 60000, x: 2 }; break;
+    case 'next': farmPlotPhase(p, now) === 'half' || farmPlotPhase(p, now) === 'ripe' ? p.dur = past : p.t0 -= (p.dur / 2 + 100 - past); break;
+    case 'ripen': p.dur = past; break;
+  }
+}
+/* 預覽：用了這個道具後還要多久成熟（不改動真實資料） */
+function boostEta(b, p, now = Date.now()) {
+  const q = { ...p, sun: p.sun ? { ...p.sun } : undefined };
+  boostApply(b, q, now);
+  return growLeft(q, now);
+}
+function boostNo(b, p, st, now) {
+  if (!(ST.items[b.id] > 0)) return `還沒有（${b.get}）`;
+  if (b.kind === 'sprout') return st === 'planted' ? '' : '只對剛播下的種子有效';
+  if (st === 'planted') return (b.kind === 'next' || b.kind === 'ripen') ? '' : '要先澆水開始生長';
+  if (b.kind === 'sun' && p.sun && p.sun.until > now) return '這株已有日光精華效果';
+  return '';
+}
+function boostPick(i) {
+  const F = farmData(), p = F.plots[i], st = plotState(p), now = Date.now();
+  if (st === 'empty') return toast('這格是空地，先播種吧！');
+  if (st === 'ripe') return toast('已經成熟了，點「摘取」收成吧！');
+  const left = p.t0 ? `・約還要 <b>${fmtLeft(growLeft(p, now))}</b> 成熟` : '・等待澆水';
+  modal(`<h2>⏩ 植物加速</h2><p class="mnote">${cropIcon(p.c, 42)} ${CROPS[p.c].n}｜${FARM_STAGES[farmPlotPhase(p, now)]}${left}</p>
+    <div class="blist">${BOOSTS.map(b => { const why = boostNo(b, p, st, now), have = ST.items[b.id] || 0;
+      return `<button class="brow r${b.r}" data-bst="${b.id}" ${why ? 'disabled' : ''}><span class="be">${b.e}</span><span class="bi"><b>${b.n} × ${have}</b><small>${why || boostDesc(b)}</small></span></button>`; }).join('')}</div>
+    <div class="row center"><button class="btn" id="bstNo">取消</button></div>`);
+  $('#bstNo').onclick = closeModal;
+  document.querySelectorAll('[data-bst]').forEach(el => el.onclick = () => { sfx('tap'); boostPreview(BST[el.dataset.bst], i); });
+}
+function boostPreview(b, i) {
+  if (b.kind === 'group') return boostGroupPick(b, i);
+  const p = farmData().plots[i], now = Date.now(), have = ST.items[b.id] || 0;
+  const cur = p.t0 ? `剩餘 <b>${fmtLeft(growLeft(p, now))}</b>` : '還沒開始生長';
+  const nxt = b.kind === 'sun' ? `<b>☀️ 接下來 ${b.min} 分鐘 ×2 速度</b>` : (a => a <= 0 ? '<b>立刻可以收成！</b>' : `→ <b>${fmtLeft(a)}</b>`)(boostEta(b, p, now));
+  modal(`<h2>${b.e} ${b.n}</h2><p class="mnote">${cropIcon(p.c, 44)} ${CROPS[p.c].n}｜${boostDesc(b)}</p><p class="bprev">${cur} ${nxt}</p><p class="mnote">你有 ${have} 個（${b.get}）</p>
+    <div class="row center"><button class="btn" id="bpNo">返回</button><button class="btn main" id="bpOk">✔ 確認使用</button></div>`);
+  $('#bpNo').onclick = () => boostPick(i);
+  $('#bpOk').onclick = () => { const F = farmData(), q = F.plots[i]; if (!(ST.items[b.id] > 0) || boostNo(b, q, plotState(q), Date.now())) return closeModal();
+    boostApply(b, q); ST.items[b.id]--; save(); closeModal(); boostDone([i], b); };
+}
+function boostGroupPick(b, i) {
+  const F = farmData(), now = Date.now();
+  const elig = F.plots.map((q, j) => j).filter(j => plotState(F.plots[j]) === 'grow');
+  const sel = new Set([i]);
+  const render = () => {
+    modal(`<h2>${b.e} ${b.n}</h2><p class="mnote">${boostDesc(b)}｜點選要加速的植物（最多 ${b.max} 株）</p>
+      <div class="bpick">${elig.map(j => { const q = F.plots[j], on = sel.has(j);
+        return `<button class="bcell ${on ? 'on' : ''}" data-bcell="${j}">${cropIcon(q.c, 34)}<b>${CROPS[q.c].n}</b><small>${fmtLeft(growLeft(q, now))} → ${fmtLeft(boostEta(b, q, now))}</small></button>`; }).join('')}</div>
+      <p class="mnote">已選 <b>${sel.size}</b>／${b.max} 株・你有 ${ST.items[b.id] || 0} 個</p>
+      <div class="row center"><button class="btn" id="bpNo">返回</button><button class="btn main" id="bpOk">✔ 確認使用</button></div>`);
+    $('#bpNo').onclick = () => boostPick(i);
+    document.querySelectorAll('[data-bcell]').forEach(el => el.onclick = () => { const j = +el.dataset.bcell; sel.has(j) && j !== i ? sel.delete(j) : sel.size < b.max && sel.add(j); sfx('tap'); render(); });
+    $('#bpOk').onclick = () => { const F2 = farmData(), idxs = [...sel].filter(j => plotState(F2.plots[j]) === 'grow'); if (!idxs.length || !(ST.items[b.id] > 0)) return closeModal();
+      idxs.forEach(j => boostApply(b, F2.plots[j])); ST.items[b.id]--; save(); closeModal(); boostDone(idxs, b); };
+  };
+  render();
+}
+function boostDone(idxs, b) {
+  sfx('win'); drawLand(); farmTools();
+  idxs.forEach(j => { const el = document.querySelector(`[data-pl="${j}"]`); if (el) { el.classList.add('boosted'); setTimeout(() => el.classList.remove('boosted'), 1100); } });
+  const done = idxs.map(j => { const q = farmData().plots[j]; return plotState(q) === 'ripe' ? '可收成' : fmtLeft(growLeft(q)); });
+  toast(`${b.e} ${b.n}生效！${idxs.length > 1 ? `${idxs.length} 株各剩 ${done.join('、')}` : done[0] === '可收成' ? '作物立刻成熟了！' : `剩餘 ${done[0]}`}`);
+}
 function openBarn() {
   const F = farmData(), ks = Object.keys(CROPS).filter(k => F.barn[k] > 0), sks = Object.keys(CROPS).filter(k => F.seeds[k] > 0), q = {};
-  const seedl = `<h3>🌱 種子包</h3>${sks.length ? `<div class="barnl">${sks.map(k => `<div class="barni">${cropIcon(k, 42)}<div><b>${CROPS[k].n}種子 × ${F.seeds[k]}</b><small>回農場點「播種」使用</small></div></div>`).join('')}</div>` : '<p class="mnote">沒有種子，到種子商店買吧！</p>'}`;
-  const render = () => modal(`<h2>🏠 倉庫</h2>${ks.length ? `<h3>🧺 收成</h3><div class="barnl">${ks.map(k => { const U = CROPS[k].u || '份'; q[k] = Math.min(q[k] || F.barn[k], F.barn[k]); return `<div class="barni">${cropIcon(k, 48)}<div><b>${CROPS[k].n} × ${F.barn[k]}</b><small>每${U} ${CROPS[k].sell} 金幣</small></div><div class="wst"><button class="btn sm" data-bq="${k}" data-d="-1">－</button><span class="wsv">${q[k]}</span><button class="btn sm main" data-bq="${k}" data-d="1">＋</button></div><button class="btn main" data-sell="${k}">販售</button></div>`; }).join('')}</div>` : '<p class="mnote">倉庫空空的，去採收作物吧！</p>'}<div id="sellCf"></div>${seedl}`);
+  const seedl = `<h3>🌱 種子包</h3>${sks.length ? `<div class="barnl">${sks.map(k => `<div class="barni">${seedIcon(k, 42)}<div><b>${CROPS[k].n}種子 × ${F.seeds[k]}</b><small>回農場點「播種」使用</small></div></div>`).join('')}</div>` : '<p class="mnote">沒有種子，到種子商店買吧！</p>'}`;
+  const bks = BOOSTS.filter(b => ST.items[b.id] > 0);
+  const bl = `<h3>⏩ 加速道具</h3>${bks.length ? `<div class="barnl">${bks.map(b => `<div class="barni r${b.r}"><span class="bico">${BAGIC[b.id] ? `<img src="assets/items/${BAGIC[b.id]}.png" style="width:26px;height:26px;object-fit:contain" alt="">` : b.e}</span><div><b>${b.n} × ${ST.items[b.id]}</b><small>${boostDesc(b)}</small></div></div>`).join('')}</div>` : '<p class="mnote">還沒有加速道具，種子商店或數學關卡可以拿到！</p>'}`;
+  const render = () => modal(`<h2>🏠 倉庫</h2>${ks.length ? `<h3>🧺 收成</h3><div class="barnl">${ks.map(k => { const U = CROPS[k].u || '份'; q[k] = Math.min(q[k] || F.barn[k], F.barn[k]); return `<div class="barni">${cropIcon(k, 48)}<div><b>${CROPS[k].n} × ${F.barn[k]}</b><small>每${U} ${CROPS[k].sell} 金幣</small></div><div class="wst"><button class="btn sm" data-bq="${k}" data-d="-1">－</button><span class="wsv">${q[k]}</span><button class="btn sm main" data-bq="${k}" data-d="1">＋</button></div><button class="btn main" data-sell="${k}">販售</button></div>`; }).join('')}</div>` : '<p class="mnote">倉庫空空的，去採收作物吧！</p>'}<div id="sellCf"></div>${seedl}${bl}`);
   render();
   const bind = () => {
     document.querySelectorAll('[data-bq]').forEach(b => b.onclick = () => { const k = b.dataset.bq; q[k] = Math.max(1, Math.min(F.barn[k], q[k] + +b.dataset.d)); sfx('tap'); render(); bind(); });
@@ -1854,12 +2083,14 @@ const SQTY = {};
 function farmShopHTML() {
   const F = farmData();
   const seed = Object.entries(CROPS).map(([k, C]) => { const lock = F.lv < C.lv, q = SQTY[k] || 1, can = ST.leaves >= C.seed;
-    return `<div class="si ${lock ? 'own' : ''}">${cropIcon(k, 64)}<b>${C.n}種子</b><div class="smeta"><span>🌱 每包 ${C.seed} 🍃</span><span>🧺 成熟收 ${C.y || 1} ${C.u || '份'}</span><span>💰 每${C.u || '份'}賣 ${C.sell} 🍃</span><span>⏱ ${C.h} 小時・背包 ${F.seeds[k] || 0}</span></div><div class="sfoot">${lock ? `<span class="tagown">🔒 農場 LV${C.lv} 開放</span>` : `<div class="sqty"><button class="btn sm" data-sq="${k}" data-d="-1" aria-label="減少數量">－</button><input class="sqn" type="number" inputmode="numeric" min="1" max="99" value="${q}" data-sqn="${k}" aria-label="購買包數"><button class="btn sm" data-sq="${k}" data-d="1" aria-label="增加數量">＋</button></div><button class="btn sm main" data-fbuy="seed:${k}" ${can ? '' : 'disabled'}>買 <b data-sqc="${k}">${q}</b> 包・<b data-sqp="${k}">${C.seed * q}</b> 🍃</button>${can ? '' : '<span class="lack">金幣不夠</span>'}`}</div></div>`; }).join('');
+    return `<div class="si ${lock ? 'own' : ''}">${seedIcon(k, 64)}<b>${C.n}種子</b><div class="smeta"><span>🌱 每包 ${C.seed} 🍃</span><span>🧺 成熟收 ${C.y || 1} ${C.u || '份'}</span><span>💰 每${C.u || '份'}賣 ${C.sell} 🍃</span><span>⏱ ${C.h} 小時・背包 ${F.seeds[k] || 0}</span></div><div class="sfoot">${lock ? `<span class="tagown">🔒 農場 LV${C.lv} 開放</span>` : `<div class="sqty"><button class="btn sm" data-sq="${k}" data-d="-1" aria-label="減少數量">－</button><input class="sqn" type="number" inputmode="numeric" min="1" max="99" value="${q}" data-sqn="${k}" aria-label="購買包數"><button class="btn sm" data-sq="${k}" data-d="1" aria-label="增加數量">＋</button></div><button class="btn sm main" data-fbuy="seed:${k}" ${can ? '' : 'disabled'}>買 <b data-sqc="${k}">${q}</b> 包・<b data-sqp="${k}">${C.seed * q}</b> 🍃</button>${can ? '' : '<span class="lack">金幣不夠</span>'}`}</div></div>`; }).join('');
   const deco = Object.entries(FDECO).filter(([k, d]) => d.price).map(([k, d]) => { const own = F.deco[k], lock = d.lv && F.lv < d.lv, can = ST.leaves >= d.price;
     return `<div class="si ${own ? 'own' : ''}"><svg viewBox="0 0 120 125">${scImg(d.img, 60, 118, d.tile ? 110 : 100)}</svg><b>${d.n}</b>${own ? '<span class="tagown">已擁有</span>' : lock ? `<span class="tagown">🔒 農場 LV${d.lv} 開放</span>` : can ? `<button class="btn sm main" data-fbuy="deco:${k}">${d.price.toLocaleString()} 🍃</button>` : `<button class="btn sm" disabled>${d.price.toLocaleString()} 🍃</button><span class="lack">還差 ${(d.price - ST.leaves).toLocaleString()} 幣</span>`}</div>`; }).join('');
   const cans = Object.entries(CANS).filter(([k, c]) => c[2]).map(([k, c]) => { const own = F.cans[k], can = ST.leaves >= c[2];
     return `<div class="si ${own ? 'own' : ''}">${farmCanArt(k)}<b>${c[1]}</b>${own ? '<span class="tagown">已擁有</span>' : can ? `<button class="btn sm main" data-fbuy="can:${k}">${c[2].toLocaleString()} 🍃</button>` : `<button class="btn sm" disabled>${c[2].toLocaleString()} 🍃</button><span class="lack">還差 ${(c[2] - ST.leaves).toLocaleString()} 幣</span>`}</div>`; }).join('');
-  return `<h3>🌱 作物種子</h3><div class="shopgrid shop-seed">${seed}</div><h3>🪴 柵欄、步道與擺設</h3><div class="shopgrid">${deco}</div><h3>💧 澆水壺造型</h3><div class="shopgrid">${cans}</div>`;
+  const boost = BOOSTS.map(b => { const have = ST.items[b.id] || 0, can = ST.leaves >= b.price;
+    return `<div class="si bsi r${b.r}">${BAGIC[b.id] ? `<img class="bicoimg" src="assets/items/${BAGIC[b.id]}.png" alt="" draggable="false">` : `<span class="bico">${b.e}</span>`}<b>${b.n}</b>${rchip(b.r)}<div class="smeta"><span>${boostDesc(b)}</span><span>取得：${b.get}・背包 ${have}</span></div><div class="sfoot">${can ? `<button class="btn sm main" data-fbuy="boost:${b.id}">${b.price.toLocaleString()} 🍃</button>` : `<button class="btn sm" disabled>${b.price.toLocaleString()} 🍃</button><span class="lack">還差 ${(b.price - ST.leaves).toLocaleString()} 幣</span>`}</div></div>`; }).join('');
+  return `<h3>⏩ 植物加速道具</h3><div class="shopgrid">${boost}</div><h3>🌱 作物種子</h3><div class="shopgrid shop-seed">${seed}</div><h3>🪴 柵欄、步道與擺設</h3><div class="shopgrid">${deco}</div><h3>💧 澆水壺造型</h3><div class="shopgrid">${cans}</div>`;
 }
 function updSeedQty(k, q) {
   q = Math.max(1, Math.min(99, q | 0 || 1)); SQTY[k] = q;
@@ -1877,6 +2108,8 @@ function farmShopBind(rerender) {
       const q = Math.min(aff, SQTY[k] || 1), cost = CROPS[k].seed * q;
       ST.leaves -= cost; F.seeds[k] = (F.seeds[k] || 0) + q; save(); hud(); sfx('buy');
       toast(`買到 ${q} 包${CROPS[k].n}種子（${cost.toLocaleString()} 🍃）！`); return rerender(); }
+    if (t === 'boost') { const price = BST[k].price; if (ST.leaves < price) { sfx('bad'); return toast('金幣不夠！'); }
+      ST.leaves -= price; boostGive(k, 1); save(); hud(); sfx('buy'); toast(`買到「${BST[k].e}${BST[k].n}」了！`); return rerender(); }
     const price = t === 'deco' ? FDECO[k].price : CANS[k][2]; if (ST.leaves < price) return;
     ST.leaves -= price; if (t === 'deco') F.deco[k] = 1; if (t === 'can') F.cans[k] = 1;
     save(); hud(); sfx('buy'); toast(`買到「${t === 'deco' ? FDECO[k].n : CANS[k][1]}」了！`); rerender(); if (SCREEN === 'farm') { const m = $('#mbox').innerHTML; } });
@@ -1885,6 +2118,19 @@ function farmShopBind(rerender) {
 function farmFert(id, stars) {
   if (stars < 1 || id === 'farmq') return 0; const d = twDate(), FD = ST.fertDay && ST.fertDay.d === d ? ST.fertDay : (ST.fertDay = { d, ids: [] });
   if (FD.ids.length >= 3 || FD.ids.includes(id)) return 0; FD.ids.push(id); ST.items = ST.items || {}; ST.items.fert = (ST.items.fert || 0) + 1; save(); return FD.ids.length;
+}
+/* ---------- 關卡／任務送加速道具（每類每天 1 個） ---------- */
+function farmBoostGrant(id, stars) {
+  const got = []; if (stars < 1) return got;
+  const d = twDate(); ST.boostDay = ST.boostDay || {};
+  const once = (key, k) => { if (ST.boostDay[key] === d) return; ST.boostDay[key] = d; boostGive(k); got.push(k); };
+  const B = BANK_BY[id] || {};
+  if (id === 'farmq') once('cloud', 'cloud');           // 農田任務 → 雲朵灑水壺
+  else if (B.mode === 'fin') once('glass', 'hourglass'); // 挑戰關卡寶箱 → 星砂沙漏
+  else once('sun', 'sun');                               // 一般數學關卡 → 日光精華
+  if (typeof mHas === 'function' && mHas('fish_moon')) once('moon', 'moon'); // 月潭守望者 → 月露藥瓶
+  if (got.length) save();
+  return got;
 }
 /* ---------- 農場小任務（互動在上、答案在下） ---------- */
 BANK_BY.farmq = { id: 'farmq', grade: 2, group: '開心農場・小任務', title: '農場小任務', game: true, ws: true, theme: ['farm', 'bunny', '兔兔管理員'], gen: () => {
@@ -2913,6 +3159,7 @@ function welcomeGate() {
         <button class="wgcard" id="wgSign"><b>${signed ? '✅ 已簽到' : '📅 今日簽到'}</b><span>${S.streak || 0} 天</span><small>連續簽到</small></button>
         <button class="wgcard ${joined ? 'ok' : ''}" id="wgClass"><b>🏫 班級雲端</b><span>${joined ? '已連結' : '未加入'}</span><small>${joined ? '學習紀錄自動回報老師' : '輸入老師給的邀請碼'}</small></button>
         <button class="wgcard" id="wgExam"><b>📝 我的考試</b><span>雲端考卷</span><small>老師派的線上考試、訂正在這裡</small></button>
+        <button class="wgcard mb" id="wgBall" aria-label="月光森林舞會活動">${typeof mbGateArt === 'function' ? mbGateArt() : '<span class="mb-anim" aria-hidden="true"></span>'}<b>🌙 月光森林舞會</b><small>${typeof mbEntryLabel === 'function' ? mbEntryLabel() : '首頁裝扮活動'}</small></button>
       </div>
       <p class="wgsync" id="wgSync">${gasUrl() ? (pend ? `📦 有 ${pend} 項學習紀錄等待上傳，同步中…` : '☁️ 學習紀錄會自動上傳到雲端。') + ' <button class="btn sm" id="wgUp">☁️ 立即上傳</button>' : '📱 還沒設定雲端服務，學習紀錄只保存在這台裝置。'}</p>
       ${ST.lbCode ? '' : '<p class="wgsync">🔑 你還沒領取森林金鑰，領取後換裝置也能找回進度。<button class="btn sm" id="wgKey">領取金鑰</button></p>'}
@@ -2928,6 +3175,7 @@ function welcomeGate() {
   $('#wgSign').onclick = () => { sfx('tap'); openSign(); };
   $('#wgClass').onclick = () => { sfx('tap'); if (typeof loadMod === 'function') loadMod('exam-formal').then(() => classroomSetup()).catch(() => classroomSetup()); else classroomSetup(); };
   $('#wgExam').onclick = () => { sfx('ok'); if (typeof fmOpen === 'function') return fmOpen('cloud'); toast('☁️ 載入中…'); loadMod('exam-formal').then(() => fmOpen('cloud')).catch(() => toast('網路不穩，請再點一次')); };
+  $('#wgBall').onclick = () => { sfx('tap'); if (typeof mbOpen === 'function' && mbOpen()) mballPage(); else if (typeof mbIntro === 'function') mbIntro(); };
   $('#wgSwitch').onclick = () => { sfx('tap'); openProfile(false); };
   $('#wgAcc').onclick = () => { sfx('tap'); lbAccount(); };
   $('#wgTch').onclick = () => { sfx('tap'); teacherZone(); };
@@ -3173,7 +3421,7 @@ function syPush(pid = PL.cur, why = 'auto') {
 /* 檢查目前玩家：有變更才連線 */
 let SY_T = 0;
 /* 重要操作：換角色、換裝／寵物、商城購買、使用道具、改名、過關、檢測、升級、徽章 → 立即同步；其他每 30 分鐘 */
-const SY_IMP = ['name', 'nameLocked', 'avatar', 'grade', 'best', 'badges', 'owned', 'house', 'placed', 'xpDone', 'xpTest', 'exam', 'weekly', 'lastWeek', 'guard', 'nonMath', 'pageLay', 'homePos', 'fish', 'gacha'];
+const SY_IMP = ['name', 'nameLocked', 'avatar', 'grade', 'best', 'badges', 'owned', 'house', 'placed', 'xpDone', 'xpTest', 'exam', 'weekly', 'lastWeek', 'guard', 'nonMath', 'pageLay', 'homePos', 'fish', 'gacha', 'items', 'equip', 'farm', 'mball'];
 const SY_FORCE = ['manual', 'login', 'focus', 'logout', 'hide', 'online', 'lb', 'rename', 'home'];
 const SY_GEN_EVERY = 30 * 60000;
 /* 遊戲設定（音樂、動畫、工具箱設定…）也放進存檔 */
@@ -3813,8 +4061,23 @@ PAGE_FIXED.world_L = {
   ],
   "add:mwsli4i8": {"s":0.32,"dx":-200,"dy":34},
   "K:ava": {"del":1},
-  "K:nm.0": {"dx":522,"dy":236,"s":0.66},
+  "K:nm.0": {"dx":186,"dy":194,"s":0.66},
   "K:g8.0": {"dx":43,"dy":-22},
+  "K:g5.0": {"dx":64,"dy":-1},
+  "K:g2.0": {"dx":87,"dy":-56},
+  "K:g1.0": {"dx":116,"dy":-75},
+};
+PAGE_FIXED.homeGlade_L = {
+  "0.0": {"dx":-8,"dy":-7},
+  "__add": [
+    {"k":"pet_sheep","id":"mx1xfmt2","x":608,"y":273,"w":140},
+  ],
+  "add:mx1xfmt2": {"s":0.5,"dx":562,"dy":45},
+  "0.1.0.1.0.0": {"dx":17,"dy":-11,"del":1},
+  "0.1.0.2.0.0": {"del":1},
+  "0.1.0.0.0.0": {"del":1},
+  "0.1.0.3.0.0": {"del":1},
+  "0.0.12.0": {"dx":-292,"dy":132},
 };
 
 const GSYNC = ['home', 'house', 'farm', 'market'];
@@ -3924,6 +4187,16 @@ function gLay(make) {
       ST.pageLay[page] = JSON.parse(JSON.stringify(PAGE_FIXED[page]));
     }
     ST.pageLay.__fixSharedPageLayout20261127 = 1;
+  }
+  if (!ST.pageLay.__fixPageLayout20261129d) { // 套用管理員最新的大地圖＋森林廣場版面
+    for (const page of ['world_L', 'homeGlade_L']) {
+      ST.pageLay[page] = JSON.parse(JSON.stringify(PAGE_FIXED[page] || {}));
+    }
+    ST.pageLay.__fixPageLayout20261129d = 1;
+  }
+  if (!ST.pageLay.__fixPageLayout20261129e) { // 森林廣場版面微調（小綿羊位置＋元件刪除）
+    ST.pageLay.homeGlade_L = JSON.parse(JSON.stringify(PAGE_FIXED.homeGlade_L || {}));
+    ST.pageLay.__fixPageLayout20261129e = 1;
   }
   if (!ST.pageLay.__fixSharedPagePositions20261127) {
     const home = ST.pageLay.home_L;
@@ -4475,7 +4748,7 @@ setInterval(() => { if (typeof SCREEN === 'undefined' || SCREEN !== 'house' || A
   /* 走路：位置改變就播走路，往左走就轉向 */
   document.querySelectorAll('.pet').forEach(p => { const b = p.querySelector('.petb'), r = b && AM.wm.get(b); if (!r) return; const m = (p.style.transform || '').match(/translate\(([-\d.]+)px/); const x = m ? +m[1] : 0; if (r.lx != null && Math.abs(x - r.lx) > 2) { r.dir = x < r.lx ? -1 : 1; b.classList.toggle('am-flip', r.dir < 0); AM.play(r, x - r.lx > 60 || r.lx - x > 60 ? 'run' : 'walk', { pri: AM_PRI.move, dur: 1500 }); } r.lx = x; }); }, 400);
 setInterval(() => { try { if (SCREEN !== 'house' || AM.level !== 'full' || hdrag) return; const ks = petsHere(); if (!ks.length || Math.random() < .35) return; const k = ks[Math.floor(Math.random() * ks.length)], P = PETPOS[k]; if (!P) return;
-    const g = RG(roomKey()), spots = curList().map(it => { const f = FURN[it.id], nm = f && (f.name || f.n) || ''; const hit = AM_FURN.find(([re]) => re.test(nm)); if (!hit || kindOf(f) === 'wall') return null; const [fw, fd] = foot(f, g); return { u: Math.min(.92, Math.max(.08, (it.c + fw / 2) / g.c)), v: Math.min(.95, Math.max(.25, (it.r + fd + .3) / g.r)), st: hit[1], nm }; }).filter(Boolean);
+    const g = RG(roomKey()), spots = curList().map(it => { const f = FURN[it.id], nm = f && (f.name || f.n) || ''; const hit = AM_FURN.find(([re]) => re.test(nm)); if (!hit || kindOf(f) === 'wall') return null; const [fw, fd] = foot(f, g, it.rot); return { u: Math.min(.92, Math.max(.08, (it.c + fw / 2) / g.c)), v: Math.min(.95, Math.max(.25, (it.r + fd + .3) / g.r)), st: hit[1], nm }; }).filter(Boolean);
     if (!spots.length) return; const s = spots[Math.floor(Math.random() * spots.length)]; P.u = s.u; P.v = s.v; P.hold = Date.now() + 9000; const el = document.querySelector(`.pet[data-p="${k}"]`); if (!el) return; const [x, y] = g.P(P.u, P.v); el.style.transform = `translate(${x}px,${y}px)`;
     setTimeout(() => { const b = el.querySelector('.petb'), r = b && AM.wm.get(b); if (r) AM.play(r, s.st, { pri: AM_PRI.react, dur: s.st === 'sleep' ? 2600 : 3200 }); }, 1700); } catch (e) { } }, 6500);
 /* ---------- 數學遊戲同步 ---------- */

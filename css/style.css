@@ -3347,21 +3347,28 @@ svg .grade-node:hover { transform:scale(1.08); }
   .sign-refresh .sgc,.sign-refresh .sgc.today { min-height:66px; }
 }
 
+.farm-tut { display:flex; flex-direction:column; gap:5px; }
+.ftut-hint { margin:0; font-size:12px; font-weight:700; color:#8a7250; text-align:center; }
 .farm-refresh .farm-cycle {
-  display:flex; flex-wrap:wrap; justify-content:center; align-items:center;
-  list-style:none; gap:4px; padding:5px 8px; border-radius:10px;
+  display:flex; flex-wrap:nowrap; align-items:stretch; overflow-x:auto; scrollbar-width:thin;
+  gap:4px; padding:5px 8px; border-radius:10px;
   background:#fcfaeb; border:1px solid #c8d6b4; color:#355841;
+}
+.fcard {
+  flex:1 0 78px; min-width:78px; position:relative; cursor:pointer; font:inherit; color:inherit;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
+  padding:5px 4px 6px; border-radius:9px; background:#eef1dd; border:2px solid transparent;
   font-size:13px; font-weight:800;
 }
-.farm-cycle li { display:flex; align-items:center; gap:4px; }
-.farm-cycle li:not(:last-child)::after { content:'›'; color:#58835d; }
-.farm-refresh .farm-cycle { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); }
-.farm-cycle li {
-  position:relative; flex-direction:column; justify-content:center; min-width:0;
-  padding:4px; border-radius:7px; background:#eef1dd;
-}
-.farm-cycle li:not(:last-child)::after { position:absolute; right:-5px; top:37%; z-index:1; }
-.farm-stage-picture { display:grid; place-items:center; position:relative; width:66px; max-width:100%; height:46px; }
+.fcard:hover { background:#e7f0d5; }
+.fcard.on { border-color:#57a05a; background:#e9f6dd; box-shadow:0 0 0 2px #cde8c4; }
+.fcard b { font-size:12px; line-height:1.1; }
+.fcard:not(:last-child)::after { content:'›'; position:absolute; right:-4px; top:36%; z-index:1; color:#58835d; pointer-events:none; }
+.ftut-desc { display:none; }
+.ftut-desc.on { display:block; }
+.ftut-desc p { margin:0; padding:8px 11px; border-radius:9px; background:#f4f9e8; border:2px solid #8fbf76; color:#355841; font-size:13px; font-weight:700; line-height:1.5; }
+.ftut-desc p b { color:#3f7a3a; }
+.farm-stage-picture { display:flex; align-items:center; justify-content:center; position:relative; width:66px; max-width:100%; height:46px; }
 .farm-stage-picture > svg { height:100%; max-width:100%; }
 .farm-stage-picture .farm-can-art {
   position:absolute; width:56%; height:82%; inset:0 0 auto auto; rotate:-16deg;
@@ -3373,20 +3380,39 @@ svg .grade-node:hover { transform:scale(1.08); }
 .farm-can-art[data-can-style="flower"] { filter:hue-rotate(190deg) saturate(.87); }
 .farm-can-art[data-can-style="star"] { filter:hue-rotate(294deg) saturate(1.3); }
 .farm-refresh .bed .plot {
-  display:grid; place-items:center; min-height:56px; max-height:none; width:100%;
-  aspect-ratio:auto; padding:2px; line-height:1;
+  position:relative; display:grid; place-items:center; min-height:56px; max-height:none; width:100%;
+  aspect-ratio:auto; padding:2px; line-height:1; overflow:visible;
 }
 .farm-plot-art {
-  display:grid; place-items:center; position:relative; width:100%; height:100%; min-height:32px;
+  display:grid; place-items:center; position:relative; width:100%; height:100%; min-height:32px; overflow:visible; z-index:1;
 }
 .farm-plot-art > svg { display:block; width:92%; height:100%; max-height:55px; }
-.farm-plot-art > img { display:block; max-width:96%; max-height:100%; object-fit:contain; }
+.farm-plot-art > img { display:block; max-width:96%; max-height:100%; object-fit:contain; transform:scale(1.32); transform-origin:center 66%; }
 .farm-plot-art > img.chalf { filter:saturate(.5) brightness(1.14); }
 .farm-ripe-fx { position:absolute; inset:0; pointer-events:none; }
 .farm-ripe-fx i { position:absolute; font-style:normal; font-size:13px; color:#ffe27a; text-shadow:0 0 5px #fff3b0, 0 1px 2px #8a5a1e; animation:farm-twinkle 1.1s ease-in-out infinite alternate; }
 .farm-ripe-fx i:first-child { top:5%; right:12%; }
 .farm-ripe-fx i:last-child { bottom:20%; left:10%; font-size:10px; animation-delay:.55s; }
 @keyframes farm-twinkle { from { transform:scale(.55); opacity:.3; } to { transform:scale(1.15); opacity:1; } }
+.plot .fsun { position:absolute; top:-5px; right:-5px; font-style:normal; font-size:15px; z-index:2; filter:drop-shadow(0 0 3px #fff); animation:farm-twinkle 1.2s ease-in-out infinite alternate; }
+.plot.boosted { animation:boost-pop 1s ease; }
+@keyframes boost-pop { 0% { transform:scale(1); } 30% { transform:scale(1.14); filter:brightness(1.35) saturate(1.3); } 100% { transform:scale(1); } }
+.blist { display:flex; flex-direction:column; gap:6px; margin:10px 0; max-height:46vh; overflow-y:auto; }
+.brow { display:flex; align-items:center; gap:9px; padding:7px 9px; border-radius:10px; border:2px solid #cfe0b8; background:#f7f9ee; text-align:left; cursor:pointer; font:inherit; color:#355841; }
+.brow .be { font-size:26px; line-height:1; }
+.brow .bi { flex:1; display:flex; flex-direction:column; gap:1px; }
+.brow .bi b { font-size:14px; }
+.brow .bi small { font-size:12px; color:#6c7a5e; font-weight:700; }
+.brow:disabled { opacity:.55; cursor:not-allowed; }
+.brow:not(:disabled):hover { border-color:#7cb56c; background:#eef7e2; }
+.bprev { text-align:center; font-size:16px; font-weight:800; color:#355841; margin:8px 0; }
+.bpick { display:grid; grid-template-columns:repeat(auto-fill, minmax(96px, 1fr)); gap:6px; margin:8px 0; }
+.bcell { display:flex; flex-direction:column; align-items:center; gap:2px; padding:8px 4px; border-radius:10px; border:2px solid #cfe0b8; background:#f7f9ee; cursor:pointer; font:inherit; font-size:12px; font-weight:800; color:#355841; }
+.bcell.on { border-color:#57a05a; background:#e9f6dd; box-shadow:0 0 0 2px #cde8c4; }
+.bcell small { font-weight:700; color:#6c7a5e; font-size:11px; }
+.bico { font-size:30px; line-height:1; }
+.barni .bico { font-size:26px; margin-right:8px; }
+.si.bsi b { text-align:center; }
 .farm-stage-picture > img { height:100%; max-width:100%; object-fit:contain; }
 .si .cimg { width:90px; height:94px; object-fit:contain; }
 .smeta { display:grid; grid-template-columns:auto auto; gap:1px 12px; font-size:12px; font-weight:700; color:#8a7560; line-height:1.5; }
@@ -3972,3 +3998,197 @@ em.ubg{font-style:normal;color:#d9c8a0;font-weight:900;text-align:center}
 .ubl{font-size:12px;color:#5a6a8a}
 .ubarr{align-self:center;font-size:26px;color:#8a7a6a;font-weight:900}
 .mxbox.sm b{font-size:12px}
+
+/* ---------- 森林背包 forest_backpack ---------- */
+.pkon { position:absolute; pointer-events:none; user-select:none; }
+#meAvatar { position:relative; }
+#meAvatar svg { position:relative; z-index:1; }
+.pk-av { left:calc(50% + 7px); bottom:-4px; width:36px; transform:translateX(-50%); z-index:0; }
+.mepack { position:relative; display:inline-flex; align-items:flex-end; }
+.mepack svg { position:relative; z-index:1; }
+.pk-fme { left:calc(50% + 13px); bottom:-6px; width:52px; transform:translateX(-50%); z-index:0; }
+.pk-mir { left:calc(50% + 30px); bottom:-8px; width:110px; transform:translateX(-50%); z-index:0; }
+.bagtop { display:flex; gap:8px; margin:4px 0 8px; }
+.bagq { flex:1; padding:7px 11px; border-radius:9px; border:2px solid #cfe0b8; font:inherit; font-weight:700; min-width:0; }
+.bagcats { display:flex; gap:5px; flex-wrap:wrap; margin-bottom:9px; }
+.bagcat { padding:4px 10px; border-radius:999px; border:2px solid #cfe0b8; background:#f7f9ee; font:inherit; font-size:12.5px; font-weight:800; color:#4c6046; cursor:pointer; }
+.bagcat.on { background:#57a05a; border-color:#57a05a; color:#fff; }
+.bagl { display:grid; grid-template-columns:1fr 1fr; gap:7px; max-height:52vh; overflow-y:auto; padding:2px; }
+.bagi { align-items:center; gap:9px; padding:7px 9px; border-radius:11px; border-width:2px; border-color:#dce8cc; background:#fbfdf4; }
+.bagi .bagic { width:44px; height:44px; object-fit:contain; flex:0 0 auto; }
+.bagi .hhouse { width:44px; height:44px; }
+.bagi .itic { font-size:30px; flex:0 0 44px; text-align:center; }
+.bagi .binfo { flex:1; min-width:0; gap:1px; }
+.bagi .binfo b { font-size:13.5px; color:#355841; }
+.bagi .binfo small { font-size:11.5px; color:#6c7a5e; font-weight:700; }
+.bagst { flex:0 0 auto; font-size:11px; font-weight:800; color:#57a05a; background:#e9f6dd; border-radius:999px; padding:2px 7px; }
+@media (max-width:560px) { .bagl { grid-template-columns:1fr; } }
+
+/* ---------- 加速道具商店卡 ---------- */
+.bsi .smeta { grid-template-columns:1fr; text-align:center; }
+.bsi .smeta span { white-space:normal; }
+.si .bicoimg { width:58px; height:58px; object-fit:contain; }
+
+/* ---------- 月光森林舞會（歡迎卡 4 格動畫） ---------- */
+@keyframes mbDance {
+  0% { background-position:0% 0%; }
+  25% { background-position:100% 0%; }
+  50% { background-position:0% 100%; }
+  75% { background-position:100% 100%; }
+  100% { background-position:0% 0%; }
+}
+.wgcard.mb { padding:0 0 8px; overflow:hidden; }
+.wgcard.mb .mb-anim { display:block; width:calc(100% + 4px); margin:-2px -2px 6px; aspect-ratio:16/9; background:url("../assets/moonball-sheet.jpg") 0 0/200% 200% no-repeat; animation:mbDance .72s steps(1,end) infinite; }
+.wgcard.mb b, .wgcard.mb small { padding:0 8px; }
+html.am-off .wgcard.mb .mb-anim { animation:none; }
+
+/* ---------- 月光森林舞會（活動頁與首頁裝扮） ---------- */
+.mbcard { position:relative; aspect-ratio:16/9; border-radius:14px; overflow:hidden; border:3px solid #46598c; background:#1a2340; box-shadow:0 6px 18px rgba(20,30,60,.3); }
+.mbcard>.mb-anim { position:absolute; inset:0; display:block; background:url("../assets/moonball-sheet.jpg") 0 0/200% 200% no-repeat; animation:mbDance .72s steps(1,end) infinite; }
+.mbslot { position:absolute; border:0; background:none; padding:0; z-index:3; }
+.ms-tl { left:1.5%; top:0; } .ms-tr { right:1.5%; top:0; }
+.ms-tt { left:50%; top:.5%; transform:translateX(-50%); width:46%; text-align:center; }
+.ms-trt { right:11%; top:30%; }
+.ms-bl { left:2%; bottom:1%; } .ms-br { right:2%; bottom:1%; }
+.mbslot .mbplace { display:block; width:62px; filter:drop-shadow(0 3px 4px rgba(0,0,0,.4)); }
+.ms-tt .mbplace { width:100%; } .ms-trt .mbplace { width:50px; }
+.ms-bl .mbplace, .ms-br .mbplace { width:72px; }
+.mbedit .mbslot { cursor:pointer; }
+.mbedit .mbslot.editable { outline:2px dashed rgba(255,255,255,.7); outline-offset:2px; border-radius:8px; background:rgba(20,30,60,.3); min-width:44px; min-height:44px; }
+.msplus { display:inline-block; width:44px; height:44px; line-height:44px; color:#fff; font-size:24px; font-weight:900; text-shadow:0 1px 5px rgba(0,0,0,.7); }
+.mbchar { position:absolute; bottom:1%; height:34%; z-index:2; filter:drop-shadow(0 2px 4px rgba(0,0,0,.45)); }
+.mbchar.fox { left:20%; } .mbchar.bun { right:20%; }
+.mbwrap { display:flex; flex-direction:column; gap:8px; }
+.mbbar { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+.mbstar { font-weight:800; color:#8a6d2f; background:#fdf3d3; border-radius:999px; padding:4px 12px; }
+.mbslots { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; }
+.mbanim { font-weight:700; color:var(--muted); display:inline-flex; align-items:center; gap:5px; }
+.mbit { width:40px; height:40px; object-fit:contain; }
+.mbit.big { width:84px; height:84px; }
+.mb-hue { filter:hue-rotate(150deg) saturate(1.3); }
+.mbintro .mbi-anim { display:block; width:100%; aspect-ratio:16/9; border-radius:12px; background:url("../assets/moonball-sheet.jpg") 0 0/200% 200% no-repeat; animation:mbDance .72s steps(1,end) infinite; }
+html.am-off .mbintro .mbi-anim, html.am-off .mbcard .mb-anim { animation:none; }
+.mbpick { display:grid; grid-template-columns:repeat(auto-fill,minmax(112px,1fr)); gap:8px; margin:8px 0; }
+.mbpi { display:flex; flex-direction:column; align-items:center; gap:3px; border:2px solid #e3cfa8; border-radius:10px; background:#fffaf0; padding:7px 5px; cursor:pointer; font:inherit; }
+.mbpi:hover { border-color:#8fc26b; background:#f4faee; }
+.mbpi small { color:var(--muted); font-weight:700; }
+.mbtaskl { display:flex; flex-direction:column; gap:8px; }
+.mbtask { display:flex; gap:10px; align-items:center; text-align:left; border:2px solid #e3cfa8; border-radius:12px; background:#fffaf0; padding:9px 10px; cursor:pointer; font:inherit; }
+.mbtask:hover { border-color:#8fc26b; }
+.mbtask.done { border-color:#9ecf8a; background:#f2f9ec; }
+.mbtask .mbe { font-size:30px; }
+.mbtask .binfo small { display:block; color:var(--muted); font-weight:700; }
+.mbtask .mbrew { color:#8a6d2f; }
+.mbwire { display:flex; gap:9px; justify-content:center; align-items:center; margin:10px 0; padding:12px 8px; background:#22304f; border-radius:12px; }
+.mbbulb { width:38px; height:38px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:22px; border:0; background:rgba(255,255,255,.07); }
+.mbbulb.hole { border:2px dashed #8fa2c9; color:#8fa2c9; cursor:pointer; font-size:16px; }
+.mbbulb.put { cursor:pointer; outline:2px solid #ffd76a; }
+.mbpool { text-align:center; font-weight:800; margin:8px 0; font-size:17px; color:#6b4a33; }
+.mbboxes { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:8px 0; }
+.mboxx { border:2px solid #e3cfa8; border-radius:10px; background:#fffaf0; min-height:66px; padding:6px; cursor:pointer; font:inherit; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; }
+.mboxx:hover { border-color:#8fc26b; }
+.mboxx .bxc { min-height:22px; font-size:15px; word-break:break-all; }
+.mbtl { padding:4px 10px; }
+.mbtl input[type=range] { width:100%; accent-color:#8fc26b; }
+.mbtlv { display:flex; justify-content:space-between; font-weight:800; color:#6b4a33; }
+@media (max-width:560px) { .mbslot .mbplace { width:46px; } .ms-bl .mbplace, .ms-br .mbplace { width:54px; } .ms-trt .mbplace { width:38px; } .mbboxes { grid-template-columns:repeat(2,1fr); } }
+
+/* ---------- 舞會冬季素材（入口/計數器/任務板/獎章/金框） ---------- */
+.wgcard.mb .mb-portal, .wgcard.mb .mb-poster { display:block; width:calc(100% + 4px); margin:-2px -2px 6px; aspect-ratio:16/9; background:linear-gradient(#26355c,#48598c); border-radius:12px 12px 0 0; overflow:hidden; }
+.wgcard.mb .mb-portal img, .wgcard.mb .mb-poster img { width:100%; height:100%; object-fit:cover; }
+.mb-portalbig { display:block; max-height:230px; max-width:78%; width:auto; margin:0 auto; }
+.mbtitle { display:block; width:min(80%,340px); margin:-4px auto 2px; }
+.mbstaric { width:20px; height:20px; object-fit:contain; vertical-align:-4px; margin-right:3px; }
+.mbstar { background:url("../assets/mb/mb_plaque.png") center/100% 100% no-repeat; color:#fff; text-shadow:0 1px 2px rgba(60,10,10,.55); padding:9px 34px; font-weight:800; }
+.mbboard { position:relative; width:min(100%,400px); margin:0 auto; aspect-ratio:639/664; background:url("../assets/mb/mb_board.png") center/contain no-repeat; }
+.mbboard .mbtaskl { position:absolute; left:25%; top:29.5%; width:50%; height:30%; gap:5px; overflow:hidden; }
+.mbboard .mbtask { padding:3px 6px; gap:6px; border-width:1.5px; background:rgba(255,250,240,.94); border-radius:9px; min-height:0; }
+.mbboard .mbtask .mbe { font-size:19px; }
+.mbboard .mbtask .binfo b { font-size:12.5px; }
+.mbboard .mbtask .binfo small { font-size:10px; line-height:1.25; }
+.mbframe { display:inline-block; position:relative; width:118px; height:138px; background:url("../assets/mb/mb_frame.png") center/contain no-repeat; }
+.mbframe .mbit.big { position:absolute; inset:0; margin:auto; width:54px; height:54px; }
+.mbmedalbox { display:flex; align-items:center; gap:10px; text-align:left; }
+.mbmedal { width:58px; height:auto; flex:0 0 auto; }
+.mbpop { max-height:120px; width:auto; max-width:38%; }
+.mbnote { display:inline-block; background:url("../assets/mb/mb_gbanner.png") center/100% 100% no-repeat; color:#2e4a2e; font-weight:800; font-size:13px; padding:9px 42px; }
+
+/* ---------- 首頁聖誕主題（12/18–12/26）與平安夜煙花（12/24） ---------- */
+.mbx-layer { position:absolute; inset:0; pointer-events:none; z-index:25; overflow:hidden; }
+.mbmc { position:absolute; top:6.5%; left:50%; transform:translateX(-50%); font-size:clamp(26px,4.6vw,46px); font-weight:900; color:#ffe9a8; text-shadow:0 0 16px rgba(255,205,90,.9),0 2px 6px rgba(90,40,10,.55); letter-spacing:2px; white-space:nowrap; }
+.mbprev { position:absolute; top:2.5%; left:50%; transform:translateX(-50%); z-index:28; display:flex; align-items:center; gap:8px; padding:4px 10px; border-radius:20px; background:rgba(43,61,90,.88); color:#ffe9a8; font-size:13px; font-weight:700; pointer-events:auto; box-shadow:0 2px 8px rgba(0,0,0,.35); white-space:nowrap; }
+.mbprev .btn { padding:2px 10px; font-size:12px; }
+.mbpv { display:flex; align-items:center; gap:8px; margin:10px auto 0; max-width:460px; padding:8px 10px; border:1px dashed #b9a05a; border-radius:10px; background:#fdf6e0; font-size:13px; }
+.mbpv input { flex:1; min-width:0; border:1px solid #cbb87e; border-radius:8px; padding:5px 8px; font-size:13px; }
+.mbpv small { color:#a4553d; }
+.mbfw { position:absolute; left:0; top:0; width:100%; height:58%; pointer-events:none; }
+.mbfwbtn { position:absolute; top:15%; left:50%; transform:translateX(-50%); pointer-events:auto; z-index:26; }
+.mbsnow { position:absolute; inset:0; }
+.mbsnow i { position:absolute; top:-4%; width:7px; height:7px; border-radius:50%; background:#fff; opacity:.85; box-shadow:0 0 6px #fff; animation:mbsnow-fall linear infinite; }
+@keyframes mbsnow-fall { to { transform:translate(26px,120vh); } }
+/* 大地圖裝飾：顯示時穿透不擋地標點擊；編輯模式才可點 */
+.mbmap-box { position:absolute; pointer-events:none; }
+.mbx-layer .mbslot.mbmap { pointer-events:none; }
+.mbx-layer.mbedit .mbslot.mbmap { pointer-events:auto; }
+.mbmap-box .ms-bl, .mbmap-box .ms-br { bottom:12%; } /* 避開底部捷徑按鈕列 */
+.mbmap-box .ms-trt { right:5%; top:26%; }
+.mbmap-box .mbslot .mbplace { width:76px; }
+.mbmap-box .ms-tt { width:52%; }
+.mbmap-box .ms-tt .mbplace { width:100%; }
+.mbmap-box .ms-bl .mbplace, .mbmap-box .ms-br .mbplace { width:88px; }
+.mbeditbar { position:absolute; left:0; right:0; bottom:0; z-index:30; display:flex; flex-wrap:wrap; gap:6px; justify-content:center; align-items:center; padding:10px 8px; background:linear-gradient(rgba(15,25,50,0),rgba(15,25,50,.88) 40%); pointer-events:auto; }
+.mbx-layer.mbedit .mbslot.editable { outline:2px dashed rgba(255,255,255,.85); outline-offset:3px; border-radius:10px; background:rgba(20,30,60,.28); min-width:48px; min-height:48px; }
+.mbtwk { position:absolute; top:14%; left:50%; transform:translateX(-50%); display:flex; gap:44px; font-size:20px; color:#ffe9a8; text-shadow:0 0 10px rgba(255,205,90,.75); }
+.mbx .village-glade-map { filter:saturate(.62) brightness(1.09) hue-rotate(-16deg); }
+.mbx::before { content:''; position:absolute; inset:0; z-index:2; pointer-events:none; background:linear-gradient(rgba(190,215,255,.24),rgba(235,245,255,.10) 45%,rgba(255,255,255,.20)); }
+body[data-scr="home"] .village-glade-wide.mbx { background:#2b3d5a url('../assets/mb/mb_scene.jpg') center center / cover no-repeat; }
+/* ---------- 聖誕狗狗逐格動畫（1×10 橫條影格，steps 播放） ---------- */
+.xpet { display:inline-block; overflow:hidden; vertical-align:middle; }
+.xpet>img { display:block; height:100%; animation:xpetGo 1.6s steps(10) infinite; }
+.xpet.dogx { aspect-ratio:189/208; height:120px; }
+.xpet.dogy { aspect-ratio:204/242; height:120px; }
+@keyframes xpetGo { to { transform:translateX(-100%); } }
+html.am-off .xpet>img { animation:none; }
+/* ---------- 聖誕森林居民（大地圖上的居民＋圖鑑聖誕系列） ---------- */
+.mbres { position:absolute; width:11.5%; transform:translate(-50%,-92%); border:0; background:none; padding:0; pointer-events:auto; cursor:pointer; z-index:2; }
+.mbres img, .mbres svg { display:block; width:100%; height:auto; filter:drop-shadow(0 3px 3px rgba(30,50,40,.35)); }
+.mr-owl { left:35%; top:30.5%; }
+.mr-fox { left:89%; top:30.5%; }
+.mr-hedge { left:35%; top:45.5%; }
+.mr-bun { left:35%; top:60.5%; }
+.village-glade-wide .mbres { width:5.8%; }
+.village-glade-wide .mr-owl { left:29%; top:55%; }
+.village-glade-wide .mr-fox { left:73.5%; top:55%; }
+.village-glade-wide .mr-hedge { left:8%; top:55%; }
+.village-glade-wide .mr-bun { left:82.5%; top:62%; }
+.mbres-big { max-height:180px; }
+.mbvc img { height:82px; }
+.mbvc.lock img { filter:grayscale(.9); opacity:.5; }
+.mbvc .btn { margin-top:4px; }
+.mbvill-t { margin:14px 0 6px; }
+/* ---------- 三張連動地圖：市集入口＋活動場景 ---------- */
+.mbto { position:absolute; transform:translate(-50%,-50%); border:0; background:none; padding:0; pointer-events:auto; cursor:pointer; z-index:3; }
+.mbto-t { display:inline-block; background:linear-gradient(#fff8ec,#ffe9c9); color:#7a4a20; font-weight:700; font-size:12px; border:2px solid #d9a05e; border-radius:999px; padding:4px 10px; box-shadow:0 2px 6px rgba(60,30,10,.3); white-space:nowrap; }
+.mbt-market { left:48%; top:60%; width:20%; height:12%; }
+.mbt-market .mbto-t { position:absolute; bottom:104%; left:50%; transform:translateX(-50%); }
+.village-glade-wide .mbt-market { left:86%; top:62%; width:13%; height:16%; }
+.village-glade-wide .mbt-market .mbto-t { left:auto; right:-6%; transform:none; }
+.mbscene { padding:0; overflow:hidden; }
+.mbsc-bg { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
+.mbsc-box { position:absolute; left:0; top:0; }
+.mbsc-name { position:absolute; top:8px; left:50%; transform:translateX(-50%); z-index:4; background:rgba(255,250,240,.92); border:2px solid #d9a05e; color:#7a4a20; font-weight:700; border-radius:999px; padding:5px 16px; box-shadow:0 2px 6px rgba(60,30,10,.3); }
+.mbback { position:absolute; left:10px; bottom:12px; z-index:5; }
+.mbscene .mbres { width:13%; z-index:3; }
+.m2-bun { left:42%; top:74%; }
+.m2-hedge { left:66%; top:50%; }
+.mbt-plaza { left:90%; top:64%; width:16%; height:20%; }
+.mbt-plaza .mbto-t { position:absolute; top:50%; right:102%; transform:translateY(-50%); }
+.m3-owl { left:81%; top:76%; }
+.mbsc-dancer { position:absolute; width:10%; transform:translate(-50%,-92%); animation:mbdance 1.1s ease-in-out infinite alternate; z-index:3; pointer-events:none; }
+.mxd-fox { left:44%; top:60%; }
+.mxd-bun { left:57%; top:60%; animation-delay:.35s; }
+@keyframes mbdance { from { transform:translate(-50%,-92%) rotate(-5deg); } to { transform:translate(-50%,-106%) rotate(5deg); } }
+.mbsc-tw { position:absolute; inset:0; pointer-events:none; z-index:2; }
+.mbsc-tw i { position:absolute; color:#ffe9a8; text-shadow:0 0 8px #ffca55; animation:mbtw 1.6s ease-in-out infinite; font-style:normal; }
+@keyframes mbtw { 0%,100% { opacity:.25; transform:scale(.8); } 50% { opacity:1; transform:scale(1.15); } }
+html.am-off .mbsc-dancer, html.am-off .mbsc-tw i { animation:none; }

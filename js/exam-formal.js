@@ -166,7 +166,12 @@ const fmStu = () => ({ name: ST.name || '同學', uid: typeof lbUid === 'functio
 /* ================= 入口與列表 ================= */
 async function fmOpen(tab) {
   if ((tab || FMT) !== 'tch' && (!ST.name || !ST.nameLocked)) { toast('先建立遊戲帳號，才能進入正式檢測區喔！'); return openProfile(true); }
-  if (tab) FMT = tab; await fmSiteLoad(); fmUpFlush(); CLASSROOM.flush();
+  if (tab) FMT = tab;
+  /* 已登入老師專區 → 用老師 token 向雲端換檢測區密碼，直接進教師管理（換不到就照舊顯示密碼閘） */
+  if (FMT === 'tch' && !FM_TEACH && typeof tchKey === 'function' && typeof TCH !== 'undefined' && TCH.get().tok) {
+    const k = await tchKey(); if (k) { FM_TEACH = true; FM_TPW = k; }
+  }
+  await fmSiteLoad(); fmUpFlush(); CLASSROOM.flush();
   const E = (await fmAll('exams')).sort((a, b) => (a.title || '').localeCompare(b.title || '', 'zh-Hant') || b.ver - a.ver);
   const R = await fmAll('results');
   const tabs = [['list', '📄 檢測卷'], ['cloud', '☁️ 雲端考試卷'], ['rec', '📒 我的成績'], ['tch', '🎓 教師管理']];
@@ -1075,6 +1080,16 @@ async function fmCx(action, p) {
 }
 const fmCxErr = j => ({ nourl: '還沒設定雲端服務網址', boxed: '這個版本不能連到 Google，請到老師的 GitHub 遊戲網站使用雲端功能', net: '連不上雲端，請檢查網路', key: '教師密碼和雲端設定不一致（請確認 Apps Script 的 TEACHER_PASSWORD）', nokey: 'Apps Script 還沒設定教師密碼', auth: '帳號驗證失敗', closed: '這份卷子已經關閉', state: '這份作答目前不能修改', 'bad action': '雲端程式還是舊版，請老師更新 Apps Script', drive: '雲端硬碟存取失敗', late: '已經超過截止時間，不能再交卷', noexam: '找不到這份卷子' }[j && j.err] || ('雲端錯誤：' + ((j && (j.msg || j.err)) || '未知')));
 const fmCxMe = () => ({ u: typeof lbUid === 'function' ? lbUid() : '', k: ST.lbKey || '' });
+/* 雲端回報「密碼不一致」：讓老師直接輸入 Apps Script 設定的 TEACHER_PASSWORD 重試（只放記憶體，不用回頭改部署） */
+function fmCxGate(j, title, retry) {
+  if (j.err !== 'key') { modal(`<h2>${title}</h2><p class="mnote">⚠️ ${fmEsc(fmCxErr(j))}</p><div class="row"><button class="btn" id="cxBk">◀ 回教師管理</button></div>`, 'wide'); $('#cxBk').onclick = () => fmOpen('tch'); return; }
+  modal(`<h2>${title}</h2><p class="mnote">⚠️ 教師密碼和雲端設定不一致。請輸入 Apps Script 裡設定的 TEACHER_PASSWORD 再試：</p>
+    <div class="row center"><input id="cxPw" type="password" autocomplete="current-password" placeholder="雲端教師密碼" style="font-size:16px;padding:8px;width:220px"><button class="btn main" id="cxPwGo">重試</button></div>
+    <div class="row"><button class="btn" id="cxBk">◀ 回教師管理</button></div>`, 'wide');
+  $('#cxBk').onclick = () => fmOpen('tch');
+  const go = () => { const v = $('#cxPw').value.trim(); if (!v) return; FM_TPW = v; retry(); };
+  $('#cxPwGo').onclick = go; $('#cxPw').onkeydown = e => e.key === 'Enter' && go(); setTimeout(() => { try { $('#cxPw').focus(); } catch (e) {} }, 50);
+}
 async function fmCxExam(id, teacher) {
   if (FM_CXE[id]) return FM_CXE[id];
   const j = await fmCx(teacher ? 'tcxExam' : 'cxExam', teacher ? { id } : Object.assign({ id }, fmCxMe())); if (!j.ok) throw new Error(fmCxErr(j));
@@ -1280,7 +1295,7 @@ function fmCxUploadDlg() {
 async function fmCxExams() {
   modal('<h2>📚 雲端檢測卷</h2><p class="dim">讀取中…</p>', 'wide exm fmm');
   const j = await fmCx('tcxExams', {}); if (!gModalOn()) return;
-  if (!j.ok) return modal(`<h2>📚 雲端檢測卷</h2><p class="mnote">⚠️ ${fmEsc(fmCxErr(j))}</p><div class="row"><button class="btn" id="cxBk">◀ 回教師管理</button></div>`, 'wide'), $('#cxBk').onclick = () => fmOpen('tch');
+  if (!j.ok) return fmCxGate(j, '📚 雲端檢測卷', fmCxExams);
   modal(`<h2>📚 雲端檢測卷</h2><div class="exlist">${(j.exams || []).map(e => `<div class="excard ${e.status === 'open' ? '' : 'fmarch'}"><div class="exct">${e.status === 'open' ? '🟢' : '⏸'} ${fmEsc(fmTitle(e))}</div><div class="excm">${e.kind === 'pages' ? `卷面書寫・${e.pages} 頁` : `${e.items} 題`}・總分 ${e.total}${fmCxWhen(e.meta || {})}｜👥 ${e.assign === 'all' || !e.assign ? '全部同學' : `指定 ${e.assign.length} 位`}｜作答 ${e.subs} 份｜${e.status === 'open' ? '開放中' : '已關閉'}</div>
       <button class="btn sm main" data-ed="${fmEsc(e.id)}">⚙️ 編輯設定</button>
       <button class="btn sm" data-st="${fmEsc(e.id)}" data-v="${e.status === 'open' ? 'closed' : 'open'}">${e.status === 'open' ? '⏸ 關閉作答' : '▶️ 開放作答'}</button><button class="btn sm" data-sb="${fmEsc(e.id)}">📥 看作答</button>${e.folder ? `<a class="btn sm" href="${fmEsc(e.folder)}" target="_blank" rel="noopener">📁 雲端資料夾</a>` : ''}</div>`).join('') || '<p class="dim">還沒有雲端檢測卷。</p>'}</div>
@@ -1294,7 +1309,7 @@ let CX_FILTER = 'todo';
 async function fmCxSubs(examId) {
   modal('<h2>📥 學生作答與訂正</h2><p class="dim">讀取中…</p>', 'wide exm fmm');
   const j = await fmCx('tcxSubs', { examId: examId || '' }); if (!gModalOn()) return;
-  if (!j.ok) return modal(`<h2>📥 學生作答</h2><p class="mnote">⚠️ ${fmEsc(fmCxErr(j))}</p><div class="row"><button class="btn" id="cxBk">◀ 回教師管理</button></div>`, 'wide'), $('#cxBk').onclick = () => fmOpen('tch');
+  if (!j.ok) return fmCxGate(j, '📥 學生作答', () => fmCxSubs(examId));
   const S = (j.subs || []).sort((a, b) => b.upd - a.upd), todo = s => s.status === 'submitted' || s.status === 'resubmitted';
   const L = S.filter(s => CX_FILTER === 'all' || (CX_FILTER === 'todo' ? todo(s) : s.status === CX_FILTER));
   const tab = (k, t) => `<button class="tab ${CX_FILTER === k ? 'on' : ''}" data-cf="${k}">${t}（${k === 'all' ? S.length : k === 'todo' ? S.filter(todo).length : S.filter(s => s.status === k).length}）</button>`;

@@ -37,6 +37,10 @@
 
 /* ★ 老師密碼：部署時換回你自己的密碼（repo 裡刻意留佔位字，避免密碼外流）★ */
 const TEACHER_PASSWORD = '請改成你的密碼';
+/* 《月光森林舞會》活動預覽口令：只存在伺服器端，前端程式碼不含口令。
+ * 管理員（老師專區 token + admin）輸入口令 → action 'mbpreview' 比對後回傳預覽模式。 */
+const MBPREV_PW_1218 = 'sindy16872000'; // 12/18 開幕版預覽
+const MBPREV_PW_1225 = 'sweetlove1024'; // 12/25 聖誕節版預覽
 
 /* ★ 雲端硬碟資料夾：玩家存檔、排行榜、正式檢測成績都放在這裡 ★ */
 const ROOT_FOLDER_ID = '19infYF3BZmZylnm-qgnRkPrSp-aJ20ol';
@@ -675,7 +679,7 @@ function route_(action, d) {
     if (action === 'list') return { ok: true, v: 2, list: list_(), now: Date.now() };
     if (action === 'tsynclog') return tlog_(d);
     if (action === 'tlogin') return tLogin_(d);
-    if (['tstudents', 'tstu', 'tlist', 'tmake', 'treset', 'tdrop', 'tadm', 'tlogout', 'tdelstu', 'tkey', 'tsubs', 'tsub'].indexOf(action) >= 0) return tDash_(action, d);
+    if (['tstudents', 'tstu', 'tlist', 'tmake', 'treset', 'tdrop', 'tadm', 'tlogout', 'tdelstu', 'tkey', 'tsubs', 'tsub', 'mbpreview'].indexOf(action) >= 0) return tDash_(action, d);
     if (['acreg', 'acpw', 'aclogin', 'tacreset', 'tplayers'].indexOf(action) >= 0) return acct6_(action, d);
     if (['bklist', 'bkmake', 'bkrestore'].indexOf(action) >= 0) return backup6_(action, d);
     if (action === 'ping') return { ok: true, v: SY_V, storage: 'drive', now: Date.now() };
@@ -778,6 +782,14 @@ function tDash_(action, d) {
       return { ok: true, u: u, n: e.n, code: e.code || '', acc: e.acc || '', nt: e.nt || 0,
         data: data, led: o._server.L ? ledgerOut_(o._server.L) : null, ver: o._server.ver || 0, updatedAt: o.updatedAt || '',
         rec: B.rows[u] ? pubRow_(B.rows[u]) : null, ops: (o._server.opslog || []).slice(-40) };
+    }
+    /* 活動預覽：管理員輸入口令，伺服器端比對後回傳預覽模式（口令不進公開的前端程式碼） */
+    if (action === 'mbpreview') {
+      if (!me.admin) return { ok: false, err: 'admin' };
+      const pvw = String(d.pw || '');
+      const mode = pvw === MBPREV_PW_1218 ? '1218' : pvw === MBPREV_PW_1225 ? '1225' : '';
+      if (!mode) { Utilities.sleep(600); return { ok: false, err: 'pw' }; }
+      return { ok: true, mode: mode };
     }
     /* 老師 token 換檢測區密碼：登入老師專區後，出卷／派卷／指派都不需要再打密碼 */
     if (action === 'tkey') {

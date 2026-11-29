@@ -185,7 +185,7 @@ function worldSVG(st, compact) {
     ['node7', 117], ['node9', 118], ['node2', 113]
   ];
   let s = `<svg viewBox="0 0 ${W} ${H}" class="scene-svg world-picker-map">${DEFS}
-    <image class="world-picker-art" href="assets/map-meadow.webp" width="${W}" height="${H}" preserveAspectRatio="xMidYMid slice" pointer-events="none"/>
+    <image class="world-picker-art" href="${typeof mbOpen === 'function' && mbOpen() ? 'assets/mb/mb_plaza.jpg' : 'assets/map-meadow.webp'}" width="${W}" height="${H}" preserveAspectRatio="xMidYMid slice" pointer-events="none"/>
     <rect class="world-picker-art" width="${W}" height="${H}" fill="#284b2e" opacity=".16" pointer-events="none"/>`;
   for (const [i, grade] of WORLD9.entries()) {
     const x = firstX + i % columns * spacing, y = 97 + Math.floor(i / columns) * 181;
