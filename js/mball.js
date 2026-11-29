@@ -138,6 +138,7 @@ function mballPage(edit) {
           <button class="btn main" id="mbEdit">🎀 裝扮首頁</button>
           <button class="btn" id="mbTasks">🎯 舞會任務 ${doneN}/3</button>
           <button class="btn" id="mbShop">🛍️ 活動商店</button>
+          <button class="btn" id="mbXq">⭐ ${(m.xq && m.xq.done) ? '聖誕星之旅 ✓' : '尋找聖誕星'}</button>
           ${m.gift ? '' : '<button class="btn" id="mbGift">🎁 領迎賓禮</button>'}
         </div>
         <div class="row center wrap"><label class="mbanim"><input type="checkbox" id="mbAnim" ${m.anim ? 'checked' : ''}> 首頁動畫</label></div>`}
@@ -146,6 +147,7 @@ function mballPage(edit) {
     $('#mbEdit').onclick = () => { sfx('tap'); mbEditHome(); };
     $('#mbTasks').onclick = () => { sfx('tap'); mbTasksPage(); };
     $('#mbShop').onclick = () => { sfx('tap'); mbShopPage(); };
+    $('#mbXq').onclick = () => { sfx('page'); xqGo('village'); };
     if ($('#mbGift')) $('#mbGift').onclick = () => { const mm = mbData(); mm.gift = 1; mbAdd('light'); mbAdd('gift'); save(); hud(); sfx('win'); mbVillGrant('fox');
       modal(`<h2>🎁 迎賓禮領到了！</h2><div class="center"><img class="mbpop" src="assets/mb/mb_popper.webp" alt=""></div>
         <p class="mnote center">獲得「暖金燈串 ×1」和「紅蝴蝶結禮盒 ×1」，已放進背包。點「裝扮首頁」把它們掛上去吧！</p>
@@ -438,7 +440,7 @@ function mbTick() {
     const sm = document.querySelector('#wgBall small'); if (sm) sm.textContent = mbEntryLabel();
     const art = document.querySelector('#wgBall .mb-anim, #wgBall .mb-portal, #wgBall .mb-poster'); if (art) art.outerHTML = mbGateArt();
     if (SCREEN === 'home' && typeof goHome === 'function') goHome(); // 跨午夜在首頁時即時換主題
-    if (!o && /^mb(market|plaza)$/.test(SCREEN) && typeof goHome === 'function') goHome(); // 活動關閉時人在市集/廣場 → 帶回村莊
+    if (!o && /^(mb(market|plaza)|xq(village|tree|port))$/.test(SCREEN) && typeof goHome === 'function') goHome(); // 活動關閉時人在市集/廣場/聖誕星地圖 → 帶回村莊
     if (typeof music !== 'undefined' && music && typeof bgmPlay === 'function') bgmPlay(); // 活動窗翻轉：換背景音樂
   }
 }
@@ -478,3 +480,148 @@ function mbPreviewExit() {
 /* 預覽期間暫停寫檔與雲端同步：存檔保留進入前的樣子，退出時整份還原 */
 save = (o => function () { if (MB_PREV) return; return o.apply(this, arguments); })(save);
 if (typeof syTick === 'function') syTick = (o => function (w) { if (MB_PREV) return 'preview'; return o.apply(this, arguments); })(syTick);
+
+/* ---------- 支線「失蹤的聖誕星」：三張地圖線索任務（舞會期間限定） ---------- */
+const XQ_MAPS = { village: '森林村', tree: '星空古樹', port: '月光港口' };
+const XQ_NPCMAP = { fox: 'village', bunny: 'village', deer: 'tree', owl: 'tree', otter: 'port', santa: 'port' };
+const XQ_NPCS = { // 線索 NPC（img 在 assets/mb/xq_*.webp）
+  fox:   { n: '狐狸郵差・阿楓',   img: 'xq_fox'   },
+  bunny: { n: '白兔工匠・雪米',   img: 'xq_bunny' },
+  deer:  { n: '麋鹿・鈴鈴',      img: 'xq_deer'  },
+  owl:   { n: '貓頭鷹老師・奧奧', img: 'xq_owl'   },
+  otter: { n: '水獺燈夫・波波',   img: 'xq_otter' },
+  santa: { n: '聖誕老人',        img: 'xq_santa' },
+};
+const XQ_MAPNPC = { village: ['fox', 'bunny'], tree: ['deer', 'owl'], port: ['otter', 'santa'] };
+const XQ_CLUES = [ // [key, icon, 線索簿內容]——依進度收集
+  ['mark',   '✉️', '信封上壓著小松枝印，阿楓請你去找認得印記的雪米'],
+  ['tree',   '🌲', '雪米：松枝印是「星空古樹」的印記，金鈴也在那裡撿的'],
+  ['bridge', '🌉', '鈴鈴：金鈴是雪橇上的！木箱被送過一座橋'],
+  ['port',   '🗺️', '奧奧：這附近只有「月光港口」有橋，藍燈找燈夫波波'],
+  ['lamp',   '💡', '波波：雪橇從古樹來，要從古樹那端數「第三盞藍燈」'],
+];
+function xqSt() { const m = mbData(); m.xq = m.xq || {}; m.xq.c = m.xq.c || {}; return m.xq; }
+const xqGot = q => XQ_CLUES.filter(([k]) => q.c[k]).length;
+function xqGo(name) {
+  if (!mbOpen()) { toast('🌙 聖誕活動已結束，聖誕星之旅休息中'); return goHome(); }
+  const q = xqSt();
+  setScreen(`<div class="full-scene mbscene xqsc xqsc-${name}">
+    <img class="mbsc-bg" src="assets/mb/xq_map_${name}.webp" alt="${XQ_MAPS[name]}">
+    <div class="mbsc-box">${xqInner(name, q)}</div>
+    <div class="mbsc-name">⭐ ${XQ_MAPS[name]}・失蹤的聖誕星</div>
+    <div class="xqnav">${Object.keys(XQ_MAPS).map(m => `<button class="btn sm ${m === name ? 'main' : ''}" data-xqgo="${m}">${XQ_MAPS[m]}</button>`).join('')}</div>
+    <button class="btn sm xqbookb" id="xqBookB">📖 線索 ${q.done ? '✅' : xqGot(q) + '/5'}</button>
+    <button class="btn sm mbback" id="xqBack">🌙 回舞會</button>
+  </div>`, 'xq' + name);
+  xqBind(name);
+}
+function xqInner(name, q) {
+  let s = XQ_MAPNPC[name].map(k => {
+    if (k === 'santa' && !q.out) return '';
+    return `<button class="xqnpc xqp-${k}" data-xq="${k}" aria-label="${XQ_NPCS[k].n}"><img src="assets/mb/${XQ_NPCS[k].img}.webp" alt=""></button>`;
+  }).join('');
+  if (name === 'port') s += xqPortInner(q);
+  return s;
+}
+function xqPortInner(q) { // 橋上五盞藍燈＋小木屋＋按鈴
+  const lamps = [1, 2, 3, 4, 5].map(i => `<button class="xqlamp ${q.end ? 'n' : ''} ${q.lit && i === 3 ? 'lit' : ''}" data-xl="${i}" aria-label="第${i}盞藍燈">💡${q.end ? `<b>${i}</b>` : ''}</button>`).join('');
+  return `<div class="xqlamps">${lamps}</div><div class="xqcabin ${q.out ? 'open' : ''}">🏠</div>
+    ${q.lit && !q.out ? `<button class="xqbell" id="xqBell" aria-label="按鈴">🔔<span>${3 - (q.ring || 0)}</span></button>` : ''}`;
+}
+function xqBind(name) {
+  const img = document.querySelector('.mbsc-bg'), box = document.querySelector('.mbsc-box');
+  const fit = () => { // 按鈕層對齊背景圖實際顯示框（contain letterbox），同 mbSceneBind
+    if (!img || !box) return; const iw = img.naturalWidth || 16, ih = img.naturalHeight || 9;
+    const r = img.getBoundingClientRect(), c = img.parentElement.getBoundingClientRect();
+    const sc = Math.min(r.width / iw, r.height / ih), w = iw * sc, h = ih * sc;
+    box.style.cssText = `left:${r.left - c.left + (r.width - w) / 2}px;top:${r.top - c.top + (r.height - h) / 2}px;width:${w}px;height:${h}px;`;
+  };
+  fit(); if (img && !img.complete) img.addEventListener('load', fit);
+  document.querySelectorAll('.xqsc [data-xq]').forEach(b => b.onclick = () => { sfx('tap'); xqTalk(b.dataset.xq); });
+  document.querySelectorAll('.xqsc [data-xqgo]').forEach(b => b.onclick = () => { sfx('page'); xqGo(b.dataset.xqgo); });
+  document.querySelectorAll('.xqsc [data-xl]').forEach(b => b.onclick = () => { sfx('tap'); xqLamp(+b.dataset.xl); });
+  const bell = $('#xqBell'); if (bell) bell.onclick = () => { sfx('coin'); xqRing(); };
+  $('#xqBookB').onclick = () => { sfx('tap'); xqBook(); };
+  $('#xqBack').onclick = () => { sfx('tap'); mballPage(); };
+}
+function xqSay(k, lines, extra) { // NPC 對話卡
+  const N = XQ_NPCS[k];
+  modal(`<h2>${N.n}</h2><div class="center"><img class="mbres-big" src="assets/mb/${N.img}.webp" alt=""></div>
+    <div class="xqsay">${lines}</div>${extra || ''}
+    <div class="row center"><button class="btn" id="xqT">← 回去</button></div>`);
+  $('#xqT').onclick = () => xqGo(XQ_NPCMAP[k]);
+}
+function xqClue(k) { // 記一條線索
+  const q = xqSt(); if (q.c[k]) return false;
+  q.c[k] = 1; save();
+  setTimeout(() => toast(`📖 線索記進線索簿了（${xqGot(q)}/5）`), 350);
+  return true;
+}
+function xqTalk(k) {
+  const q = xqSt(), c = q.c;
+  if (k === 'fox') {
+    if (c.mark) return xqSay(k, '「雪米就在村子裡做吊飾，把信封上的松枝印拿給她看吧！」');
+    return xqSay(k, '「平安夜前舞會樹頂的星星不見了！我在雪地撿到一封沒寫地址的信，上面只留了一句話：<b>『請把星星帶到第三盞藍燈下。等鐘響三聲，再打開木箱。』</b>信封上壓著一個小松枝印——去問做吊飾的<b>雪米</b>，她認得村裡每一種印記。」', `<button class="btn main xqget" id="xqGM">📖 記下線索：松枝印</button>`), void ($('#xqGM').onclick = () => { xqClue('mark'); xqTalk('fox'); });
+  }
+  if (k === 'bunny') {
+    if (!c.mark) return xqSay(k, '「哎呀，你在找東西嗎？阿楓剛撿到一封奇怪的信，先去問問他吧！」');
+    if (!c.tree) return xqSay(k, '「讓我看看……這是<b>星空古樹</b>的印記！我也在樹下撿到一顆<b>金鈴</b>，你帶去問那裡的麋鹿吧！」', `<button class="btn main xqget" id="xqGT">📖 記下線索：星空古樹＋拿到金鈴 🔔</button>`), void ($('#xqGT').onclick = () => { xqClue('tree'); q.bell = 1; save(); sfx('coin'); xqTalk('bunny'); });
+    return xqSay(k, '「帶著金鈴去<b>星空古樹</b>找鈴鈴吧，那是牠雪橇上的東西。」');
+  }
+  if (k === 'deer') {
+    if (!q.bell) return xqSay(k, '「（麋鹿正在整理雪橇，埋頭數著鈴鐺，還沒注意到你——也許先去找找其他線索？）」');
+    if (!c.bridge) return xqSay(k, '「這是我雪橇上的鈴鐺！我想起來了——我把木箱送過<b>一座橋</b>，可是大雪把車痕全蓋住了……<b>貓頭鷹老師奧奧</b>手上有那一帶的地圖。」', `<button class="btn main xqget" id="xqGB">📖 記下線索：送過一座橋</button>`), void ($('#xqGB').onclick = () => { xqClue('bridge'); xqTalk('deer'); });
+    return xqSay(k, '「貓頭鷹老師就在古樹旁邊看地圖，問問牠橋在哪裡。」');
+  }
+  if (k === 'owl') {
+    if (!c.bridge) return xqSay(k, '「嗯……我在研究這一帶的地圖。鈴鈴的雪橇路線，牠自己最清楚，先去問問牠吧。」');
+    if (!c.port) return xqSay(k, '「過橋啊——讓我翻翻地圖……這附近只有<b>月光港口</b>有橋！信上提到藍燈，你去找負責點燈的<b>波波</b>。」', `<button class="btn main xqget" id="xqGP">📖 記下線索：月光港口</button>`), void ($('#xqGP').onclick = () => { xqClue('port'); xqTalk('owl'); });
+    return xqSay(k, '「月光港口找燈夫波波，橋上的藍燈都是牠點的。」');
+  }
+  if (k === 'otter') {
+    if (!c.port) return xqSay(k, '「我在點燈～你在找聖誕老人嗎？他好像躲在橋附近喔……對了，<b>貓頭鷹老師</b>的地圖寫得最清楚，去古樹問問牠吧！」');
+    if (!c.lamp) return xqSay(k, '「橋兩頭都有藍燈。雪橇從<b>古樹那邊</b>來，所以要<b>從古樹那一端開始數</b>。」', `<button class="btn main xqget" id="xqGL">📖 記下線索：從古樹端數</button>`), void ($('#xqGL').onclick = () => { xqClue('lamp'); xqTalk('otter'); });
+    return xqSay(k, '「從古樹那端數<b>第三盞藍燈</b>，然後到小木屋按鈴三次，箱子就能打開囉！」');
+  }
+  if (k === 'santa') return xqSay(k, '「平安夜快樂！木箱就在這裡，來看看吧。」', `<button class="btn main xqget" id="xqSO">📦 打開木箱</button>`), void ($('#xqSO').onclick = () => { sfx('win'); xqEnding(); });
+}
+function xqLamp(i) { // 點藍燈：先選從哪端數，再點第三盞
+  const q = xqSt();
+  if (q.done) return toast('聖誕星已經掛回舞會樹頂囉！');
+  if (!q.c.lamp) return toast('這排藍燈好漂亮……先問問波波怎麼數吧');
+  if (!q.end) {
+    modal(`<h2>💡 藍燈下的約定</h2><p class="mnote">信上說「第三盞藍燈」……雪橇是從橋的<b>哪一端</b>來的？</p>
+      <div class="row center"><button class="btn main" id="xqET">🌲 古樹那端</button><button class="btn" id="xqEP">⚓ 港口這端</button></div>`);
+    $('#xqET').onclick = () => { q.end = 'tree'; save(); sfx('win'); xqGo('port'); setTimeout(() => toast('對！雪橇從古樹來，從這端開始數第三盞！'), 350); };
+    $('#xqEP').onclick = () => { closeModal(); toast('波波：「想想雪橇是從哪張地圖來的？」'); };
+    return;
+  }
+  if (q.lit) return;
+  if (i === 3) { q.lit = 1; save(); sfx('win'); xqGo('port'); setTimeout(() => toast('第三盞藍燈亮了！去小木屋按鈴三次吧'), 350); }
+  else toast('這不是第三盞燈喔——從古樹端數：一、二、三……');
+}
+function xqRing() {
+  const q = xqSt(); q.ring = (q.ring || 0) + 1; save();
+  if (q.ring >= 3) { q.out = 1; save(); sfx('win'); xqGo('port'); setTimeout(() => toast('吱呀——小木屋的門開了，聖誕老人走出來了！'), 500); }
+  else { const b = document.querySelector('#xqBell span'); if (b) b.textContent = 3 - q.ring; toast('鐘響 ' + q.ring + ' 聲……'); }
+}
+function xqEnding() {
+  const q = xqSt(); q.done = 1;
+  ST.owned = ST.owned || {}; ST.owned.xqstar = 1; save();
+  modal(`<h2>⭐ 聖誕星回來了！</h2>
+    <div class="xqtree"><img src="assets/mb/xq_star.webp" alt="月光聖誕星">${[0, 1, 2, 3, 4, 5, 6].map(i => `<i style="left:${[18, 30, 42, 58, 70, 82, 50][i]}%;top:${[62, 50, 66, 56, 66, 50, 20][i]}%;animation-delay:${i * .22}s">✦</i>`).join('')}</div>
+    <div class="xqsay">木箱打開——聖誕星在裡面發光！你把星星掛回舞會樹頂，樹上的燈從下往上一盞盞亮起。<br><b>聖誕老人</b>：「本來想給大家一個驚喜，結果是大家一起把驚喜找回來了。」</div>
+    <div class="badge new mbmedalbox"><svg viewBox="0 0 120 125">${FURN.xqstar ? FURN.xqstar.draw() : ''}</svg><span>獲得小屋裝飾「月光聖誕星」！</span></div>
+    <div class="row center"><button class="btn main" id="xqFin">🌲 回森林村</button></div>`);
+  try { mbFireworks(2600); } catch (e) {}
+  $('#xqFin').onclick = () => xqGo('village');
+}
+function xqBook() {
+  const q = xqSt();
+  const hint = q.done ? '任務完成！聖誕星已經掛回樹頂。' : !q.c.mark ? '先去森林村找狐狸郵差阿楓。' : !q.c.tree ? '把松枝印拿給做吊飾的雪米看。' : !q.c.bridge ? '帶著金鈴去星空古樹找麋鹿鈴鈴。' : !q.c.port ? '問問貓頭鷹老師奧奧的地圖。' : !q.c.lamp ? '去月光港口找燈夫波波。' : !q.out ? '從古樹端數第三盞藍燈，再按鈴三次！' : '找聖誕老人打開木箱！';
+  modal(`<h2>📖 線索簿・失蹤的聖誕星</h2><div class="xqclues">
+    ${XQ_CLUES.map(([k, e, t]) => `<div class="xqclue ${q.c[k] ? '' : 'lock'}"><i>${e}</i><p>${q.c[k] ? t : '？？？'}</p></div>`).join('')}</div>
+    <p class="mnote">${hint}</p>
+    <div class="row center"><button class="btn" id="xqBB">關上</button></div>`);
+  $('#xqBB').onclick = () => closeModal();
+}

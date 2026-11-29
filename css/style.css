@@ -4222,3 +4222,40 @@ html.am-off .mbsc-dancer, html.am-off .mbsc-tw i { animation:none; }
 .plot.can-plant { outline:3px dashed #ffd964; outline-offset:-3px; animation:fplpulse 1s ease-in-out infinite; }
 @keyframes fplpulse { 50% { outline-color:#fff6cf; } }
 html.am-off .plot.can-plant { animation:none; }
+
+/* ---------- 聖誕星支線（xq_*） ---------- */
+.xqnpc{position:absolute;width:17%;z-index:3;border:0;background:none;padding:0;cursor:pointer;transition:transform .15s;filter:drop-shadow(0 4px 8px rgba(0,0,0,.35))}
+.xqnpc:hover{transform:scale(1.07)}
+.xqnpc img{width:100%;display:block}
+.xqp-fox{left:7%;bottom:6%}
+.xqp-bunny{right:9%;bottom:12%}
+.xqp-deer{left:9%;bottom:14%}
+.xqp-owl{right:10%;bottom:8%}
+.xqp-otter{left:8%;bottom:10%}
+.xqp-santa{right:8%;bottom:16%;animation:xqin .7s}
+@keyframes xqin{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+.xqnav{position:absolute;top:8px;left:8px;display:flex;gap:6px;z-index:5}
+.xqbookb{position:absolute;top:8px;right:8px;z-index:5}
+.xqlamps{position:absolute;left:48%;top:34%;width:46%;display:flex;justify-content:space-between;z-index:3;pointer-events:none}
+.xqlamp{border:0;background:none;font-size:clamp(18px,4.2vw,32px);cursor:pointer;opacity:.7;position:relative;pointer-events:auto;padding:0;transition:transform .15s,opacity .15s}
+.xqlamp:hover{transform:scale(1.15)}
+.xqlamp.n{opacity:.9}
+.xqlamp.lit{opacity:1;filter:drop-shadow(0 0 10px #9fd4ff) saturate(1.5)}
+.xqlamp b{position:absolute;left:50%;top:-15px;transform:translateX(-50%);font-size:11px;color:#fff;text-shadow:0 1px 3px #000;font-weight:700}
+.xqbell{position:absolute;right:12%;bottom:36%;border:0;background:rgba(255,255,255,.9);border-radius:50%;width:56px;height:56px;font-size:28px;cursor:pointer;z-index:4;box-shadow:0 0 16px #ffd76a;animation:xqpulse 1.2s infinite}
+@keyframes xqpulse{0%,100%{box-shadow:0 0 10px #ffd76a}50%{box-shadow:0 0 22px #ffd76a}}
+.xqbell span{position:absolute;top:-6px;right:-6px;background:#e05050;color:#fff;border-radius:50%;width:20px;height:20px;font-size:12px;line-height:20px;font-weight:700}
+.xqcabin{position:absolute;right:10%;bottom:24%;font-size:44px;z-index:2;opacity:.9;filter:drop-shadow(0 4px 6px rgba(0,0,0,.4))}
+.xqcabin.open{filter:drop-shadow(0 0 14px #ffd76a)}
+.xqsay{font-size:15px;line-height:1.7;background:#fff8ee;border-radius:12px;padding:10px 14px;margin:8px 0}
+.xqget{display:block;margin:4px auto 8px}
+.xqclues{display:flex;flex-direction:column;gap:6px;margin:8px 0}
+.xqclue{display:flex;gap:8px;align-items:center;background:#f4f9ff;border-radius:10px;padding:6px 10px}
+.xqclue.lock{opacity:.45;filter:grayscale(.8)}
+.xqclue i{font-style:normal;font-size:20px}
+.xqclue p{margin:0;font-size:13px;line-height:1.45}
+.xqtree{position:relative;text-align:center;padding:10px 0 2px}
+.xqtree img{width:110px;filter:drop-shadow(0 0 18px #ffd76a);animation:xqstar 2s infinite}
+@keyframes xqstar{0%,100%{filter:drop-shadow(0 0 10px #ffd76a)}50%{filter:drop-shadow(0 0 24px #ffe9a8)}}
+.xqtree i{position:absolute;font-style:normal;color:#ffd76a;opacity:0;animation:xqtw 1.5s infinite}
+@keyframes xqtw{0%,100%{opacity:0;transform:scale(.5)}50%{opacity:1;transform:scale(1.1)}}
