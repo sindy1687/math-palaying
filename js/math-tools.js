@@ -4613,4 +4613,193 @@ const unitList = (U, first, L, n) => { const out = []; const add = k => { if (k 
 { const QA = qAnalyze; qAnalyze = function (q, A) { const d = QA(q, A); try { const U = unitOf(A || TB.A); if (!U) return d; const cur = TB.q === q && TB.k ? [TB.k] : []; d.preferredGames = unitList(U, cur.concat(d.preferredGames || []), tbAllowed(), 3).filter(k => lvOf(k) !== 'E' && k !== 'scratch').slice(0, 4); } catch (e) { } return d; }; }
 { const RC = tbRec; tbRec = function () { const out = RC(); try { if (TBSET.mode === 'custom') return out; const U = unitOf(TB.A); if (!U) return out; const L = unitList(U, [TB.sug].concat(out), tbAllowed(), 4); TB.tier = TB.tier || {}; L.forEach(k => { if (!TB.tier[k]) TB.tier[k] = 'A'; }); return L.length ? L : out; } catch (e) { return out; } }; }
 
+
+/* ================= 單位教具（量尺彩帶／量杯水壺／積木分層＋共用單位直式板）：孩子操作後自己填算式、答案、單位 ================= */
+const UB_FAM = {
+  time: { uB: '小時', uS: '分鐘', base: 60, rel: '1 小時＝60 分鐘', bor: '借 1 小時＝60 分鐘' },
+  time2: { uB: '分鐘', uS: '秒', base: 60, rel: '1 分鐘＝60 秒', bor: '借 1 分鐘＝60 秒' },
+  len: { uB: '公尺', uS: '公分', base: 100, rel: '1 公尺＝100 公分', bor: '借 1 公尺＝100 公分' },
+  vol: { uB: '公升', uS: '毫升', base: 1000, rel: '1 公升＝1,000 毫升', bor: '借 1 公升＝1,000 毫升' },
+  wt: { uB: '公斤', uS: '公克', base: 1000, rel: '1 公斤＝1,000 公克', bor: '借 1 公斤＝1,000 公克' }
+};
+/* 掃題目裡同一單位家族的兩個量：回傳 { fam, a:[大,小], b:[大,小], op } */
+function ubScan(q) {
+  const t = ((q && q.text) || '').replace(/<[^>]+>/g, ' ');
+  const grab = (bR, sR) => {
+    const re = new RegExp(`(\\d+(?:\\.\\d+)?)\\s*(${bR}|${sR})`, 'g'), big = new RegExp(`^(?:${bR})$`); let m, prevEnd = -9, wasBig = false; const out = [];
+    while ((m = re.exec(t))) { const v = +m[1], isB = big.test(m[2]);
+      if (isB) out.push([v, 0]);
+      else if (wasBig && /^\s*$/.test(t.slice(prevEnd, m.index))) out[out.length - 1][1] = v;
+      else out.push([0, v]);
+      prevEnd = m.index + m[0].length; wasBig = isB; }
+    return out.filter(x => x[0] || x[1]);
+  };
+  let fam = null, qs = null;
+  for (const [f, bR, sR] of [['time2', '分鐘|分', '秒'], ['vol', '公升', '毫升'], ['wt', '公斤', '公克'], ['len', '公尺', '公分'], ['time', '小時|時', '分鐘|分']]) {
+    if (f === 'time2' && !/秒/.test(t)) continue;
+    const list = grab(bR, sR); if (list.length >= 2) { fam = f; qs = list; break; }
+  }
+  if (!fam) return null;
+  let op = null;
+  if (/[＋+]|相加|加起來|合起來|一共|總共|共有|接起來|又倒|又買|增加|合併/.test(t)) op = '+';
+  if (/[－−]|減去|倒出|用掉|剩下|還剩|相差|差多少|多多少|少多少|多幾|少幾|長幾|短幾|拿走|經過|多久|花了|用了|比.{0,4}(多|少|長|短|重|輕|高|低)/.test(t)) op = '-';
+  if (/[＋+]/.test(t)) op = '+'; if (/[－−]/.test(t)) op = '-';
+  if (!op) op = /剩|多|少|差|倒出|拿走/.test(t) ? '-' : '+';
+  return { fam, a: qs[0], b: qs[1] || [0, 0], op, more: qs.slice(2) };
+}
+const ubV = (p, fam) => p[0] * UB_FAM[fam].base + p[1];
+const ubTxt = (p, fam) => { const F = UB_FAM[fam]; return `${p[0] ? `${p[0]} ${F.uB}` : ''}${p[0] && p[1] ? ' ' : ''}${p[1] || !p[0] ? `${p[1]} ${F.uS}` : ''}`; };
+const ubHas2 = P => P && P.b && (P.b[0] || P.b[1]);
+/* 共用作答區：算式＋答案＋單位 */
+const ubForm = (S, units) => `<div class="ubform"><span class="ublab">算式</span><input class="ubin" data-uf="eq" value="${S.eq || ''}" placeholder="例如 45－28"><span class="ublab">答案</span><input class="ubin ubn" data-uf="an" value="${S.an || ''}" inputmode="decimal"><select class="ubin ubs" data-uf="un">${units.map(u => `<option ${S.un === u ? 'selected' : ''}>${u}</option>`).join('')}</select></div>`;
+const ubBind = S => { document.querySelectorAll('#tbx .ubin').forEach(x => { if (x._b) return; x._b = 1; x.addEventListener('input', () => { S[x.dataset.uf] = x.value; }); x.addEventListener('change', () => { S[x.dataset.uf] = x.value; }); x.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); tbAct('chk', 1); } }); }); };
+const ubEqOk = (eq, a, b, op, R) => { const e = String(eq || '').replace(/[＋]/g, '+').replace(/[－−—–]/g, '-').replace(/[\s,，]/g, ''); const m = e.match(/^(\d+(?:\.\d+)?)([+\-])(\d+(?:\.\d+)?)(=?(\d+(?:\.\d+)?)?)$/);
+  if (!m) return '算式寫法再看一下，例如「45－28」';
+  if (Math.abs(+m[1] - a) > 1e-9 || Math.abs(+m[3] - b) > 1e-9) return '算式裡的數字要跟題目一樣';
+  if (m[2] !== op) return `這題是${op === '+' ? '加' : '減'}法，算式的符號再看一下`;
+  if (Math.abs((op === '+' ? +m[1] + +m[3] : +m[1] - +m[3]) - R) > 1e-9) return '算式的結果再算算看'; return true; };
+const ubChk = (S, R, units, F) => { const an = parseFloat(String(S.an || '').replace(/[,，\s]/g, ''));
+  if (!S.eq || !String(S.eq).trim()) return '先寫算式，再填答案';
+  const er = ubEqOk(S.eq, F.a, F.b, F.op, R); if (er !== true) return er;
+  if (S.an === '' || S.an == null || isNaN(an)) return '還沒填答案：操作完把答案和單位寫在下面';
+  const good = Object.entries(units).some(([u, v]) => Math.abs(v - an) < 1e-9 && S.un === u);
+  const anyU = Object.values(units).some(v => Math.abs(v - an) < 1e-9);
+  if (anyU && !good) return '數字對了，但單位不對：換算後看看要用哪一個單位';
+  if (!anyU) return `再讀一次${F.hint || '教具的讀數'}，答案好像不太對`;
+  return `✔ 答對了！${F.eqs}`; };
+
+/* ---------- ① 彩帶量尺（長度加減：首尾接起來／左端對齊量差） ---------- */
+TOOLS.rlen = { n: '彩帶量尺', ic: '🎀', tip: '加法：把兩條彩帶「首尾接起來」，讀尺上右端的刻度。減法：兩條彩帶「左端對齊」，量長彩帶多出來的那段。先把彩帶的一端對準尺上的 0，讀完刻度自己寫算式和答案。',
+  init(q) { const P = ubScan(q); const ok = ubHas2(P) && P.fam === 'len'; return { P: ok ? { a: ubV(P.a, 'len'), b: ubV(P.b, 'len'), op: P.op } : { a: 45, b: 28, op: '-' }, done: false, eq: '', an: '', un: '公分' }; },
+  html(S) { const P = S.P, max = P.op === '+' ? P.a + P.b : Math.max(P.a, P.b), W = 620, k = W / Math.max(max, 1), x0 = 20;
+    const band = (x, y, len, col, img) => `<rect x="${x}" y="${y}" width="${Math.max(6, len * k)}" height="16" rx="8" fill="${col}" stroke="#8a4a5a" stroke-width="1.5"/><image href="assets/tool/${img}" x="${x + len * k - 16}" y="${y - 15}" width="42" height="42"/>`;
+    let g = `<svg viewBox="0 0 ${W + 90} 210" style="width:100%;max-width:680px;height:auto">`;
+    if (P.op === '+') { const gap = S.done ? 0 : 26;
+      g += band(x0, 60, P.a, '#f08aa8', 'ribbon-r.webp') + band(x0 + P.a * k + gap, 60, P.b, '#7ab5e8', 'ribbon-b.webp');
+      g += `<text x="${x0 + P.a * k / 2}" y="52" font-size="13" text-anchor="middle" font-weight="900" fill="#c0406a">${P.a} 公分</text><text x="${x0 + P.a * k + gap + P.b * k / 2}" y="52" font-size="13" text-anchor="middle" font-weight="900" fill="#3a6ab0">${P.b} 公分</text>`;
+      if (S.done) { const ex = x0 + (P.a + P.b) * k; g += `<path d="M${ex} 96v62" stroke="#e05a3a" stroke-width="2.5" stroke-dasharray="5 3"/><text x="${ex}" y="110" font-size="13" text-anchor="middle" font-weight="900" fill="#e05a3a">右端對到這裡</text>`; }
+    } else { const hi = Math.max(P.a, P.b), lo = Math.min(P.a, P.b), aLong = P.a >= P.b;
+      g += band(x0, 44, P.a, '#f08aa8', 'ribbon-r.webp') + `<text x="${x0 + P.a * k / 2}" y="38" font-size="13" text-anchor="middle" font-weight="900" fill="#c0406a">紅彩帶 ${P.a} 公分</text>`;
+      g += band(x0, 92, P.b, '#7ab5e8', 'ribbon-b.webp') + `<text x="${x0 + P.b * k / 2}" y="88" font-size="13" text-anchor="middle" font-weight="900" fill="#3a6ab0">藍彩帶 ${P.b} 公分</text>`;
+      if (S.done) { const dx = x0 + lo * k, ex = x0 + hi * k, y = aLong ? 44 : 92; g += `<rect x="${dx}" y="${y}" width="${(hi - lo) * k}" height="16" fill="#ffe9a8" fill-opacity=".55"/><path d="M${dx} 36v110M${ex} 36v110" stroke="#e05a3a" stroke-width="2" stroke-dasharray="5 3"/><text x="${(dx + ex) / 2}" y="146" font-size="13" text-anchor="middle" font-weight="900" fill="#e05a3a">多出的這段</text>`; }
+    }
+    g += TOOLS.cut._ruler({ P: { unit: '公分', askU: '公分' } }, 158, x0, k, max + Math.ceil(10 / k));
+    g += `<text x="18" y="200" font-size="11" fill="#8a7a6a">先把彩帶一端對準尺上的 0，再讀另一端的刻度（公分）</text></svg>`;
+    return `<div class="mxinfo">🎀 ${P.op === '+' ? `紅彩帶 ${P.a} 公分＋藍彩帶 ${P.b} 公分：首尾接起來，看右端對到哪一格` : `紅彩帶 ${P.a} 公分、藍彩帶 ${P.b} 公分：左端對齊，量量長彩帶多出來的一段`}（100 公分＝1 公尺）</div>${g}${S.done ? ubForm(S, ['公分', '公尺']) : `<div class="tbrow">${tbBtn('go', 0, P.op === '+' ? '🔗 首尾接起來' : '📏 左端對齊量一量')}</div>`}`; },
+  read(S) { return S.done ? '看看尺上的刻度，把算式、答案和單位填在下面' : `先把彩帶${S.P.op === '+' ? '接起來' : '對齊'}`; },
+  act(S, a) { if (a === 'go') { if (S.done) return false; S.done = true; return; } return false; },
+  check(S) { if (!S.done) return `先按「${S.P.op === '+' ? '首尾接起來' : '左端對齊'}」操作教具，再寫算式和答案`; const R = S.P.op === '+' ? S.P.a + S.P.b : Math.abs(S.P.a - S.P.b); return ubChk(S, R, { '公分': R, '公尺': +(R / 100).toFixed(2) }, { a: S.P.a, b: S.P.b, op: S.P.op, hint: '尺上的刻度', eqs: `${S.P.a}${S.P.op === '+' ? '＋' : '－'}${S.P.b}＝${R} 公分` }); },
+  after(S) { ubBind(S); } };
+
+/* ---------- ② 量杯果汁壺（容積加減：倒進壺裡／從壺裡倒出） ---------- */
+TOOLS.jugmix = { n: '量杯果汁壺', ic: '🧃', tip: '加法：把兩杯果汁都倒進壺裡，看水位到哪一格。減法：從壺裡倒出要的量，看剩下的水位。先確認量杯的單位（毫升），再看水面對到哪一格。1 公升＝1,000 毫升。',
+  init(q) { const P = ubScan(q); const ok = ubHas2(P) && P.fam === 'vol'; const p = ok ? { a: ubV(P.a, 'vol'), b: ubV(P.b, 'vol'), op: P.op } : { a: 1000, b: 350, op: '-' }; return { P: p, cur: p.op === '+' ? 0 : p.a, prev: p.op === '+' ? 0 : p.a, step: 0, eq: '', an: '', un: '毫升' }; },
+  _gauge(S, v, cap, col, lab) { const pct = x => Math.min(100, x / cap * 100), mk = cap / 5; let ms = ''; for (let x = mk; x <= cap + 1e-9; x += mk) ms += `<i style="bottom:${pct(x)}%"><b>${x >= 1000 && x % 1000 === 0 ? x / 1000 + 'L' : Math.round(x)}</b></i>`;
+    return `<div class="mxglass ubgl">${mk > 0 ? `<div class="mxmarks">${ms}</div>` : ''}<div class="mxwater" style="--from:${pct(S.prev)}%;height:${pct(v)}%;background:${col}"></div></div><b class="ubl">${lab}</b>`; },
+  html(S) { const P = S.P, tot = P.op === '+' ? P.a + P.b : P.a, cap = [250, 500, 750, 1000, 1250, 1500, 2000, 2500, 3000, 4000, 5000].find(c => c >= tot * 1.08) || tot * 1.2;
+    const cupCap = Math.max(P.op === '+' ? Math.max(P.a, P.b) : P.b, 1);
+    const cup = (v, col) => `<div class="mxbox sm"><div class="ubcupw"><img src="assets/tool/cup.webp" class="ubcup" alt="量杯"><div class="ubfill" style="height:${Math.min(92, v / cupCap * 92)}%;background:${col}"></div></div><b>${v} 毫升</b></div>`;
+    const jug = `<div class="mxbox"><div class="ubjugw"><img src="assets/tool/jug.webp" class="ubjug" alt="果汁壺">${TOOLS.jugmix._gauge(S, S.cur, cap, 'rgba(247,170,200,.75)', '果汁壺水位')}</div></div>`;
+    const mid = P.op === '+' ? `<div class="mxwbox">${cup(S.step >= 1 ? 0 : P.a, 'rgba(246,169,196,.85)')}${cup(S.step >= 2 ? 0 : P.b, 'rgba(124,196,240,.85)')}<div class="ubarr">➜</div>${jug}</div>` : `<div class="mxwbox">${jug}<div class="ubarr">➜</div>${cup(S.step ? P.b : 0, 'rgba(246,169,196,.85)')}</div>`;
+    const btn = P.op === '+' ? (S.step === 0 ? `🫗 倒入第一杯 ${P.a} 毫升` : `🫗 倒入第二杯 ${P.b} 毫升`) : `🫗 倒出 ${P.b} 毫升`;
+    return `<div class="mxinfo">🧃 ${P.op === '+' ? `兩杯果汁各 ${P.a} 毫升、${P.b} 毫升，都倒進壺裡，看水位` : `壺裡原有 ${P.a} 毫升，倒出 ${P.b} 毫升後還剩多少`}（1 公升＝1,000 毫升）</div>${mid}${S.step >= (P.op === '+' ? 2 : 1) ? ubForm(S, ['毫升', '公升']) : `<div class="tbrow">${tbBtn('pour', 0, btn)}</div>`}`; },
+  read(S) { const need = S.P.op === '+' ? 2 : 1; return S.step >= need ? '看水位對到哪一格，把算式、答案和單位寫在下面' : '按按鈕把水倒一倒'; },
+  act(S, a) { const P = S.P; if (a !== 'pour') return false; const need = P.op === '+' ? 2 : 1; if (S.step >= need) return false; S.prev = S.cur; S.cur = P.op === '+' ? S.cur + (S.step ? P.b : P.a) : Math.max(0, S.cur - P.b); S.step++; return; },
+  check(S) { const P = S.P, need = P.op === '+' ? 2 : 1; if (S.step < need) return '先把水倒完，再看水位填算式和答案'; const R = P.op === '+' ? P.a + P.b : P.a - P.b; return ubChk(S, R, { '毫升': R, '公升': +(R / 1000).toFixed(3) }, { a: P.a, b: P.b, op: P.op, hint: '壺上的水位', eqs: `${P.a}${P.op === '+' ? '＋' : '－'}${P.b}＝${R} 毫升` }); },
+  after(S) { ubBind(S); } };
+
+/* ---------- ③ 立方積木分層板（體積加減：合併／移走，逐層數） ---------- */
+TOOLS.vcube = { n: '積木分層板', ic: '🧊', tip: '加法：把兩堆積木合併，一層一層數出總共有幾顆。減法：從積木堆拿走要的數量，數剩下幾顆。每顆小積木是 1 立方公分；切換「分層看」，檢查底下有沒有被擋住的積木。',
+  init(q) { const t = ((q && q.text) || '').replace(/<[^>]+>/g, ' '), ns = (t.match(/\d+(?:\.\d+)?/g) || []).map(Number).filter(v => v > 0 && v <= 80); let a = 12, b = 4, op = null;
+    if (/合|併|疊|加上|再放|增加|共|＋|\+|總共/.test(t)) op = '+'; if (/拿走|移走|搬走|用掉|剩|－|-|還有/.test(t)) op = '-';
+    if (/立方|積木|方塊|體積|顆|塊/.test(t) && ns.length >= 2) { a = ns[0]; b = ns[1]; }
+    if (!op) op = '-'; return { P: { a, b, op }, pile: null, layer: false, taken: 0, eq: '', an: '', un: '立方公分' }; },
+  _cubes(n, x0, col, st) { let g = ''; for (let i = 0; i < n; i++) { const r = Math.floor(i / 8), c = i % 8, x = x0 + c * 30, y = 168 - r * 30; g += `<rect x="${x}" y="${y}" width="26" height="26" rx="4" fill="${col}" stroke="${st}" stroke-width="1.5"/><path d="M${x} ${y}h26l-5-8h-26z" fill="#fff" fill-opacity=".4" stroke="${st}" stroke-width="1"/>`; } return g; },
+  html(S) { const P = S.P, cur = S.pile == null ? P.a : S.pile;
+    let g;
+    if (S.layer) { const per = 10, L = Math.max(1, Math.ceil(cur / per)); g = `<svg viewBox="0 0 360 ${40 + L * 64}" style="width:100%;max-width:380px;height:auto">`;
+      for (let l = 0; l < L; l++) { const c = Math.min(per, cur - l * per), y = 16 + l * 64; g += `<rect x="8" y="${y}" width="336" height="56" rx="8" fill="#fff8ec" stroke="#e0c89a"/><text x="18" y="${y + 20}" font-size="12" font-weight="900" fill="#8a6a4a">第 ${l + 1} 層・${c} 顆</text>`; for (let i = 0; i < c; i++) g += `<rect x="${18 + i * 32}" y="${y + 26}" width="24" height="24" rx="4" fill="#8fc8ee" stroke="#3a7ab0" stroke-width="1.5"/>`; }
+      g += `<text x="16" y="${30 + L * 64}" font-size="12" font-weight="900" fill="#5a8a3a">共 ${L} 層・每顆 1 立方公分</text></svg>`; }
+    else { g = `<svg viewBox="0 0 660 210" style="width:100%;max-width:660px;height:auto"><image href="assets/tool/cube.webp" x="500" y="10" width="150" height="150" opacity=".3"/>`;
+      g += `<rect x="8" y="14" width="330" height="190" rx="10" fill="#fff8ec" stroke="#e0c89a"/><text x="18" y="38" font-size="13" font-weight="900" fill="#8a6a4a">積木堆${P.op === '+' && S.pile == null ? `（先放 ${P.a} 顆）` : ''}</text>${TOOLS.vcube._cubes(cur, 20, '#8fc8ee', '#3a7ab0')}`;
+      if (P.op === '+' && S.pile == null) { g += `<rect x="360" y="14" width="130" height="190" rx="10" fill="#fdf2f8" stroke="#e8a8c8"/><text x="372" y="38" font-size="13" font-weight="900" fill="#c0406a">另一堆 ${P.b} 顆</text>`; for (let i = 0; i < P.b; i++) { const x = 372 + (i % 4) * 30, y = 166 - Math.floor(i / 4) * 30; g += `<rect x="${x}" y="${y}" width="26" height="26" rx="4" fill="#f6a9c4" stroke="#c0567a" stroke-width="1.5"/><path d="M${x} ${y}h26l-5-8h-26z" fill="#fff" fill-opacity=".4" stroke="#c0567a" stroke-width="1"/>`; } }
+      else if (S.taken) g += `<rect x="360" y="14" width="130" height="64" rx="10" fill="#f4f4f4" stroke="#c9c9c9" stroke-dasharray="5 4"/><text x="372" y="40" font-size="12" font-weight="900" fill="#8a8a8a">拿走了 ${S.taken} 顆</text>`;
+      g += `</svg>`; }
+    const ctl = S.pile == null ? (P.op === '+' ? tbBtn('merge', 0, '🧱 把兩堆合起來') : tbBtn('take', 0, `🧱 拿走 ${P.b} 顆`)) : tbBtn('layer', 0, S.layer ? '📦 合起來看' : '🗂 分層看看', 'sm');
+    return `<div class="mxinfo">🧊 ${P.op === '+' ? `一堆 ${P.a} 顆、另一堆 ${P.b} 顆，合起來一共多少立方公分` : `原有 ${P.a} 顆積木，拿走 ${P.b} 顆後體積是多少`}（每顆＝1 立方公分）</div>${g}<div class="tbrow">${ctl}</div>${S.pile != null ? ubForm(S, ['立方公分']) : ''}`; },
+  read(S) { return S.pile == null ? '先操作積木' : S.layer ? '數一數每層幾顆' : '數數看有幾顆，擋住的可以切「分層看」'; },
+  act(S, a) { const P = S.P; if (a === 'merge') { if (S.pile != null) return false; S.pile = P.a + P.b; return; } if (a === 'take') { if (S.pile != null) return false; S.pile = Math.max(0, P.a - P.b); S.taken = Math.min(P.b, P.a); return; } if (a === 'layer') { S.layer = !S.layer; return; } return false; },
+  check(S) { const P = S.P; if (S.pile == null) return `先${P.op === '+' ? '把兩堆合起來' : '拿走積木'}再數`; const R = P.op === '+' ? P.a + P.b : P.a - P.b; return ubChk(S, R, { '立方公分': R }, { a: P.a, b: P.b, op: P.op, hint: '積木的顆數（可以分層數）', eqs: `${P.a}${P.op === '+' ? '＋' : '－'}${P.b}＝${R} 立方公分` }); },
+  after(S) { ubBind(S); } };
+
+/* ---------- ④ 單位直式計算板（時間 60／長度 100／容積・重量 1000；自己標進位借位） ---------- */
+const UB_ROWS = ['c', 'o1', 'o2', 'an'];
+TOOLS.uboard = { n: '單位直式板', ic: '🧮', tip: '把兩筆數量填進對應的單位欄，從小單位開始算。不夠減時按「借 1」，把借位後的數字寫進借位列；滿了要進位時把 1 標在進位列。方向鍵移動欄位、Enter 檢查。',
+  init(q) { const P = ubScan(q); const ok = ubHas2(P); const d = ok ? P : { fam: 'time', a: [1, 45], b: [0, 35], op: '+' }; return { fam: d.fam, P: { a: d.a, b: d.b, op: d.op }, rows: { c: ['', ''], o1: ['', ''], o2: ['', ''], an: ['', ''] }, sel: [1, 0], bw: 0 }; },
+  _cell(S, r, c) { const v = S.rows[r][c], on = UB_ROWS[S.sel[0]] === r && S.sel[1] === c; return `<button class="ubcell ${on ? 'on' : ''}" data-ta="cell" data-tv="${r}_${c}">${v === '' ? '・' : v}</button>`; },
+  html(S) { const P = S.P, F = UB_FAM[S.fam], T = TOOLS.uboard;
+    const row = (r, lab) => `<div class="ubrow"><i>${lab}</i>${T._cell(S, r, 0)}<em class="ubg"></em>${T._cell(S, r, 1)}</div>`;
+    return `<div class="mxinfo">🧮 ${ubTxt(P.a, S.fam)} ${P.op === '+' ? '＋' : '－'} ${ubTxt(P.b, S.fam)}　<small>（${F.rel}）</small></div>
+      <div class="ubgrid"><div class="ubrow ubhd"><i></i><em>${F.uB}</em><em class="ubg"></em><em>${F.uS}</em></div>
+      ${row('c', P.op === '+' ? '進位' : '借位')}${row('o1', '')}<div class="ubrow"><i class="ubop">${P.op === '+' ? '＋' : '－'}</i>${T._cell(S, 'o2', 0)}<em class="ubg"></em>${T._cell(S, 'o2', 1)}</div><div class="ubline"></div>${row('an', '＝')}</div>
+      <div class="tbrow">${tbBtn('bw', 0, `⇄ ${P.op === '+' ? '標進位' : '借 1'}`, S.bw ? 'on sm' : 'sm')}${S.bw ? `<span class="ubrel">${P.op === '+' ? `${F.uS}滿 ${F.base} 進 1 ${F.uB}` : F.bor}</span>` : ''}</div>
+      <div class="ubpad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(d => tbBtn('d', d, d, 'sm')).join('')}${tbBtn('bk', 0, '⌫', 'sm')}${tbBtn('cl', 0, '清', 'sm')}</div>
+      <small class="ubtip">點格子或用方向鍵移動・填好後按 Enter 或 ✅ 確認</small>`; },
+  read(S) { const F = UB_FAM[S.fam]; return `${F.uB}｜${F.uS} 直式板（${F.rel}）`; },
+  act(S, a, v) {
+    if (a === 'cell') { const p = String(v).split('_'); S.sel = [UB_ROWS.indexOf(p[0]), +p[1]]; return; }
+    if (a === 'mv') { let [r, c] = [S.sel[0], S.sel[1]]; if (v === 'L') c = 0; else if (v === 'R') c = 1; else if (v === 'U') r = Math.max(0, r - 1); else if (v === 'D') r = Math.min(3, r + 1); S.sel = [r, c]; return; }
+    const r = UB_ROWS[S.sel[0]];
+    if (a === 'd') { const cur = S.rows[r][S.sel[1]]; if (String(cur).length >= 4) return false; S.rows[r][S.sel[1]] = String(cur) + String(v); return; }
+    if (a === 'bk') { S.rows[r][S.sel[1]] = String(S.rows[r][S.sel[1]]).slice(0, -1); return; }
+    if (a === 'cl') { S.rows[r][S.sel[1]] = ''; return; }
+    if (a === 'bw') { S.bw = S.bw ? 0 : 1; return; } return false; },
+  check(S) { const P = S.P, F = UB_FAM[S.fam], g = r => S.rows[r].map(x => x === '' ? 0 : +x);
+    const R0 = ubV(P.a, S.fam) + (P.op === '+' ? ubV(P.b, S.fam) : -ubV(P.b, S.fam));
+    if (R0 < 0) return '題目的數量好像放反了，大的要放上面';
+    const n1 = g('o1'), n2 = g('o2'), c = g('c'), an = g('an'), exA = P.a, exB = P.b;
+    if (n1[0] !== exA[0] || n1[1] !== exA[1]) return `第一行要和題目一樣：${ubTxt(exA, S.fam)}，再看看${n1[0] !== exA[0] ? F.uB : F.uS}欄`;
+    if (n2[0] !== exB[0] || n2[1] !== exB[1]) return `第二行要和題目一樣：${ubTxt(exB, S.fam)}，再看看${n2[0] !== exB[0] ? F.uB : F.uS}欄`;
+    const exR = [Math.floor(R0 / F.base), R0 % F.base];
+    if (P.op === '-' && exA[1] < exB[1]) { if (!S.bw) return `${F.uS}欄 ${exA[1]} 不夠減 ${exB[1]}：先按「借 1」，再填借位列`;
+      if (c[1] !== exA[1] + F.base) return `借 1 後 ${F.uS}欄變成 ${exA[1]}＋${F.base}，借位列的${F.uS}欄再寫寫看`;
+      if (c[0] !== exA[0] - 1) return `借走 1 ${F.uB}後，${F.uB}欄還剩多少？看借位列`; }
+    if (P.op === '+' && exA[1] + exB[1] >= F.base) { if (!S.bw) return `${F.uS}欄加起來滿 ${F.base} 了：先按「標進位」`;
+      if (c[0] !== 1) return `滿 ${F.base} 要進 1 到${F.uB}欄，進位列的${F.uB}欄寫 1`; }
+    if (an[0] !== exR[0] || an[1] !== exR[1]) return `答案再看${an[0] !== exR[0] ? F.uB : F.uS}欄${P.op === '+' ? '，有沒有記得進位' : '，有沒有記得借位'}？`;
+    return `✔ 答對了！${ubTxt(P.a, S.fam)} ${P.op === '+' ? '＋' : '－'} ${ubTxt(P.b, S.fam)} ＝ ${ubTxt(exR, S.fam)}`; },
+  after() { if (document._ubk) return; document._ubk = 1; document.addEventListener('keydown', e => {
+    const inMx = typeof MX !== 'undefined' && MX.k === 'uboard' && document.getElementById('mxroot');
+    if (!inMx && TB.k !== 'uboard') return;
+    const tg = e.target; if (tg && /INPUT|TEXTAREA|SELECT/.test(tg.tagName)) return;
+    const mv = { ArrowLeft: 'L', ArrowRight: 'R', ArrowUp: 'U', ArrowDown: 'D' }[e.key];
+    if (!mv && !/^[0-9]$/.test(e.key) && !['Backspace', 'Delete', 'Enter'].includes(e.key)) return;
+    e.preventDefault();
+    const go = () => { if (mv) tbAct('mv', mv); else if (/^[0-9]$/.test(e.key)) tbAct('d', +e.key); else if (e.key === 'Backspace') tbAct('bk', 0); else if (e.key === 'Delete') tbAct('cl', 0); else tbAct('chk', 1); };
+    if (inMx) mxRun(go); else go(); }); } };
+
+/* ---------- 註冊：圖示／分類／年級／暫存匯入／推薦 ---------- */
+Object.assign(TB_IC, {
+  rlen: '<rect x="4" y="32" width="40" height="10" rx="2" fill="#fff3c4" stroke="#c9a020"/><path d="M8 32v4M16 32v3M24 32v4M32 32v3M40 32v4" stroke="#7a5a20"/><rect x="4" y="14" width="20" height="8" rx="4" fill="#f08aa8"/><rect x="22" y="14" width="16" height="8" rx="4" fill="#7ab5e8"/>',
+  jugmix: '<path d="M10 10h24l-3 30H13z" fill="#fff" stroke="#6a8ec8" stroke-width="2"/><path d="M12.5 22h19l-1.5 16H14z" fill="#f7b8d0"/><path d="M30 16h4M30 22h4M30 28h4" stroke="#6a8ec8"/><path d="M36 8l5 8" stroke="#3a7ab0" stroke-width="2.5"/>',
+  vcube: '<rect x="8" y="24" width="14" height="14" rx="2" fill="#8fc8ee" stroke="#3a7ab0" stroke-width="1.8"/><rect x="26" y="24" width="14" height="14" rx="2" fill="#8fc8ee" stroke="#3a7ab0" stroke-width="1.8"/><rect x="17" y="10" width="14" height="14" rx="2" fill="#f6a9c4" stroke="#c0567a" stroke-width="1.8"/>',
+  uboard: '<rect x="6" y="6" width="36" height="36" rx="6" fill="#eaf3ff" stroke="#6a8ec8" stroke-width="2"/><path d="M24 10v32" stroke="#6a8ec8" stroke-width="1.5"/><text x="15" y="20" font-size="9" text-anchor="middle" font-weight="900" fill="#3a5a90">時</text><text x="33" y="20" font-size="9" text-anchor="middle" font-weight="900" fill="#3a5a90">分</text><path d="M12 28h24" stroke="#e06a8a" stroke-width="2.5"/><text x="15" y="38" font-size="10" text-anchor="middle" font-weight="900" fill="#c0406a">1</text><text x="33" y="38" font-size="10" text-anchor="middle" font-weight="900" fill="#c0406a">20</text>' });
+Object.assign(TB_CAT, { rlen: 'meas', jugmix: 'meas', uboard: 'meas', vcube: 'solid' });
+Object.assign(TB_REL, { rlen: ['uboard', 'ruler', 'cut'], jugmix: ['uboard', 'cup', 'water'], vcube: ['cube', 'uboard'], uboard: ['rlen', 'jugmix', 'tcalc', 'clock'] });
+Object.assign(MD_IO, { rlen: { acc: ['int', 'dec'], add: (S, v) => { S.an = String(v.n); } }, jugmix: { acc: ['int', 'dec'], add: (S, v) => { S.an = String(v.n); } }, vcube: { acc: ['int', 'dec'], add: (S, v) => { S.an = String(v.n); } }, uboard: { acc: ['int', 'dec'], add: (S, v) => { S.rows.an[1] = String(v.n); } } });
+LV_OF.A.push('rlen', 'jugmix', 'vcube'); LV_OF.B.push('uboard');
+MX_SCENE.push('rlen', 'jugmix', 'vcube');
+{ const add = (gs, ks) => gs.forEach(g => { if (TB_GRADE[g]) ks.forEach(k => { if (!TB_GRADE[g].includes(k)) TB_GRADE[g].push(k); }); }); add([2, 3, 4], ['rlen', 'jugmix']); add([3, 4, 5], ['vcube']); add([2, 3, 4, 5, 6], ['uboard']); }
+TB_UNIT.unshift([/時間|時刻|時與分|秒|幾點/, [2, 3, 4], ['uboard', 'tcalc', 'clock']], [/長度|公分|公尺|毫米|公里/, [2, 3, 4], ['rlen', 'uboard', 'ruler', 'cut']], [/容量|容積|公升|毫升/, [2, 3, 4], ['jugmix', 'uboard', 'cup', 'water']], [/體積|立方/, [3, 4, 5], ['vcube', 'cube', 'uboard']]);
+/* 題目含兩個同單位量的加減 → 主要玩法改用具象教具，直式板當輔助 */
+{ const MT3 = mdTiers; mdTiers = function (q, A, list, sug) { const T = MT3(q, A, list, sug); try { if (!q || !T || q.pic || q.tool) return T; const P = ubScan(q); if (!ubHas2(P)) return T; const t = (q.text || '').replace(/<[^>]+>/g, ' '); const L = list || tbAllowed(), has = k => TOOLS[k] && (L.includes(k) || MD_TOOLS.includes(k)); T.A = T.A || [];
+    if (/[×÷]|平均|剪成|鋸成|切成|分裝|裝成|可以(剪|切|分|裝)|幾(段|杯|瓶|份|組)|每.{0,3}一(段|杯|瓶|份)/.test(t)) return T;
+    const main = { len: 'rlen', vol: 'jugmix', wt: 'balance' }[P.fam], gen = ['vboard', 'mdcalc', 'nline', 'jline', 'scene', 'tape', 'simplify', 'scratch', 'obj', 'addfac', 'base10'], adds = [], put = k => { if (k && has(k) && T.S !== k && !T.A.includes(k) && !adds.includes(k)) adds.push(k); };
+    if (main) { if (has(main) && (!T.S || gen.includes(T.S))) { if (T.S && !adds.includes(T.S)) T.A.unshift(T.S); T.S = main; } put('uboard'); }
+    else { put('uboard'); put('tcalc'); put('clock'); }
+    T.A = adds.concat(T.A.filter(k => k && !adds.includes(k) && k !== T.S)).filter((x, i, a) => a.indexOf(x) === i).slice(0, 3); } catch (e) { } return T; }; }
+/* 體積題（幾顆積木／立方公分）→ 積木分層板 */
+{ const MT4 = mdTiers; mdTiers = function (q, A, list, sug) { const T = MT4(q, A, list, sug); try { if (!q || !T || q.pic || q.tool) return T; const t = (q.text || '').replace(/<[^>]+>/g, ' '); const L = list || tbAllowed(); T.A = T.A || [];
+    if (/立方公分|體積|積木|方塊/.test(t) && /幾顆|幾塊|拿走|合|併|剩|多少/.test(t) && !/[×÷]|排成|切成|平均|長\s*\d|寬\s*\d|高\s*\d/.test(t) && (L.includes('vcube') || MD_TOOLS.includes('vcube')) && (!T.S || ['obj', 'vboard', 'mdcalc', 'scene', 'tape', 'scratch', 'cube'].includes(T.S))) { if (T.S && T.S !== 'vcube') T.A.unshift(T.S); T.S = 'vcube'; T.A = T.A.filter(Boolean).filter((x, i) => T.A.indexOf(x) === i).slice(0, 3); } } catch (e) { } return T; }; }
+
 window.TOOLS_READY = true;
