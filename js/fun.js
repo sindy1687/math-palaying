@@ -282,7 +282,7 @@ function fishOpen() {
   fpRefreshSide(); fpAmbStart(); fpBgStart(); $('#fcast').onclick = fpAct; fpBtn();
   const lop = f.lastOp; // 上次已結算但還沒處理的結果：釣到未放生→補播領取卡；落空→提示一次
   if (lop && lop.hit && !lop.rel) fishReveal(lop);
-  else if (lop && !lop.hit && !lop.shown) { lop.shown = 1; save(); const q = $('#fq'); if (q) q.innerHTML = `<p class="fphint">上次拋竿沒有釣到魚（次數已結算）。🎣 今日剩餘 <b>${Math.max(0, FISH_LIMIT - f.used)}</b>／${FISH_LIMIT}</p>`; }
+  else if (lop && !lop.hit && !lop.shown) { lop.shown = 1; save(); fpSay('上次拋竿沒有釣到魚，次數已經結算囉！再試一次吧？'); }
   document.querySelectorAll('[data-fpond]').forEach(b => b.onclick = () => {
     sfx('tap'); const f = fishSt();
     if (b.dataset.fpond === 'fantasy' && !fishUnlocked()) { toast(`圖鑑收集滿 10 種就能解鎖奇幻祕池！現在 ${fishKinds()}/10`); return; }
@@ -379,8 +379,7 @@ function fishReveal(op) { /* 動畫只是重播：結果在拋竿時已抽好並
   if (!op || !op.hit) { /* 落空：魚溜走了 */
     FP.state = 'idle'; FP.sp = null; sfx('bad');
     if (spl) { spl.hidden = false; spl.className = 'fp-splash go'; setTimeout(() => { if (spl.isConnected) spl.hidden = true; }, 900); }
-    const q = $('#fq'); if (q) q.innerHTML = `<p class="fphint">這次沒釣到，魚先游走了。🎣 今日剩餘 <b>${Math.max(0, FISH_LIMIT - f.used)}</b>／${FISH_LIMIT}</p>`;
-    fpSay('這次沒釣到，魚先游走了。再拋一竿吧！'); fpBtn();
+    fpSay(`這次沒釣到，魚先游走了。🎣 今日剩餘 ${Math.max(0, FISH_LIMIT - f.used)}／${FISH_LIMIT}，再拋一竿吧！`); fpBtn();
     setTimeout(() => toast('📓 魚溜走了？到「水獺觀察簿」做題吧！'), 1300);
     return;
   }

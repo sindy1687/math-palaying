@@ -1394,7 +1394,7 @@ const HLV = [null,
   { name: '雙層樹屋', rooms: ['lv3a', 'lv3b'], pets: 4, cost: 350, medals: 15 },
   { name: '豪華樹屋', rooms: ['lv4a', 'lv4b', 'lv4c'], pets: 5, cost: 650, medals: 30 },
   { name: '魔法別墅', rooms: ['lv5a', 'lv5b', 'lv5c', 'lv5d', 'lv5e', 'lv5f'], pets: 6, cost: 1000, medals: 50 }];
-const PET_NEED = { bunny: 0, cat: 3, hedgehog: 8, chick: 15, corgi: 25, deer: 40, sheep: 50 };
+const PET_NEED = { bunny: 0, cat: 3, hedgehog: 8, chick: 15, corgi: 25, deer: 40, sheep: 50, xdog: 0 };
 function ensureHouse() {
   if (!ST.house || !ST.house.rooms || Array.isArray(ST.house.rooms)) ST.house = { lv: 1, cur: 0, rooms: {}, pets: (ST.house && ST.house.pets) || {} };
   const H = ST.house; H.lv = Math.min(5, Math.max(1, H.lv | 0));
@@ -1630,7 +1630,8 @@ function petUpdate() {
   box.innerHTML = `<div class="hupt">🐾 我的寵物 <small>${home}/${max}</small></div>` + Object.keys(PETS).map(k => {
     const P = (D.pets && D.pets[k]) || {}, lock = !VIEW && m < PET_NEED[k], love = P.love || 0;
     if (VIEW && !P.home) return '';
-    const pr = HLV[D.lv].rooms.includes(P.room) ? P.room : HLV[D.lv].rooms[0], where = P.home ? `住在${ROOMS[pr] ? ROOMS[pr].name : '小屋'}` : '在森林玩';
+    if (k === 'xdog' && !P.home && !(typeof mbOpen === 'function' && mbOpen())) return '';
+    const pr = HLV[D.lv].rooms.includes(P.room) ? P.room : HLV[D.lv].rooms[0], where = P.home ? `住在${ROOMS[pr] ? ROOMS[pr].name : '小屋'}` : k === 'xdog' ? '🎄 聖誕限定' : '在森林玩';
     return `<div class="hpc ${lock ? 'lock' : ''} ${P.home ? 'home' : ''}">${scImgBox('pet_' + k)}<div class="hpi"><b>${PETS[k]}</b><div class="hheart"><i style="width:${Math.min(100, love * 5)}%"></i></div><small>❤️ ${love}　${lock ? `🔒 需要 ${PET_NEED[k]} 枚徽章` : where}</small></div>${!VIEW && !lock ? `<button class="btn sm ${P.home ? '' : 'main'}" data-pet="${k}">${P.home ? (pr === roomKey() ? '回森林' : '叫來這裡') : '入住'}</button>` : ''}</div>`;
   }).join('') + (VIEW ? '' : '<p class="dim">收集徽章可以解鎖新寵物；點房間裡的寵物摸摸牠，愛心會增加！房間裡有寵物碗會更開心喔。</p>');
   box.querySelectorAll('[data-pet]').forEach(b => b.onclick = () => {
@@ -4721,7 +4722,7 @@ const AM_PROF = {
 /* 角色登錄：名稱 → 物種（新增角色只要加一行） */
 const AM_REG = { bunny: 'hop', pinkbun: 'hop', pet_bunny: 'hop', rabbit: 'hop', cr_rabbit: 'hop', sheep: 'sheep', pet_sheep: 'sheep', frog: 'frog',
   chick: 'bird', pet_chick: 'bird', cr_chick: 'bird', duck: 'bird', owl: 'bird', cat: 'cat', pet_cat: 'cat', whitecat: 'cat', witchcat: 'cat', blackcat: 'cat', pc: 'cat',
-  fox: 'dog', corgi: 'dog', pet_corgi: 'dog', shiba: 'dog', bear: 'bear', panda: 'bear', deer: 'bear', pet_deer: 'bear', honey: 'bear', capy: 'bear',
+  fox: 'dog', corgi: 'dog', pet_corgi: 'dog', xdog: 'dog', shiba: 'dog', bear: 'bear', panda: 'bear', deer: 'bear', pet_deer: 'bear', honey: 'bear', capy: 'bear',
   hedgehog: 'small', pet_hedgehog: 'small', squirrel: 'small', mouse: 'small', fawn: 'deer', octo: 'swim', bee: 'fly', bfly: 'fly', bf: 'fly', butterfly: 'fly', medal: 'kid' };
 const amProfOf = k => { k = String(k || ''); if (AM_REG[k]) return AM_REG[k]; const b = k.replace(/^(pet_|cr_|ch_|sc-)/, '').replace(/\d+$/, '').replace(/_.*$/, ''); return AM_REG[b] || (/^bf/.test(k) ? 'fly' : 'kid'); };
 /* 心情影格對照（姿勢總圖／心情圖／水豚／引導角色） */
@@ -4782,7 +4783,7 @@ function amScan(root) { root = root || document; if (!root.querySelectorAll) ret
   /* 地圖上有表情的花：搖擺 */
   root.querySelectorAll('.full-scene use[href="#sc-flowers"]').forEach(u => { if (!AM.wm.has(u)) AM.add(u, { prof: 'plant', kind: 'flower' }); });
   /* 小屋寵物 */
-  root.querySelectorAll('.pet .petb').forEach(b => { if (AM.wm.has(b)) return; const k = b.closest('.pet').dataset.p; AM.add(b, { prof: amProfOf(k), kind: 'pet:' + k }); });
+  root.querySelectorAll('.pet .petb').forEach(b => { if (AM.wm.has(b)) return; const k = b.closest('.pet').dataset.p; AM.add(b, { prof: amProfOf(k), kind: 'pet:' + k, frames: k !== 'xdog' ? null : st => { const u = b.querySelector('use'); if (!u) return; const i = ({ happy: 4, celebrate: 4, jump: 4, interact: 2, walk: 2, run: 2, work: 3, think: 3, sleep: 5, lieDown: 5 })[st] || 1; u.setAttribute('href', '#sc-pet_xdog' + (i > 1 ? i : '')); } }); });
   /* 數學遊戲裡的角色：青蛙數線、農場動物 */
   root.querySelectorAll('#t9jl text[font-size="26"]').forEach(t => { if (!AM.wm.has(t)) AM.add(t, { prof: 'frog', kind: 'jline' }); });
 }
