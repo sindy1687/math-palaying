@@ -1134,13 +1134,18 @@ function openForestBadge(id, back = () => openBook('m')) {
   const bonus = badge.bonus || (2 + badge.r);
   const rule = (badge.icon || badge.img) ? `${badge.label}達 ${badge.goal}` : mHow(badge);
   const tier = Math.min(3, badge.tier ?? badge.r ?? 0);
-  modal(`<h2 class="bcard-name">${name}</h2><i class="btier t${tier}">${BADGE_TIERS[tier]}</i>
-    <div class="bcard-state">${claimed ? '已收藏' : '尚未收藏'}${equipped ? ' · 已裝備' : ''}</div>
-    <div class="bcard-art${claimed ? '' : ' lock'}">${badge.icon ? `<span>${badge.icon}</span>` : badge.img ? fbStrip(badge.img, 150) : mImg(badge, 150)}</div>
-    <p class="bcard-cap"><b>徽章能力</b>　裝備後，${badge.review ? '取得複習經驗時' : '首次通過一般關卡時'}額外獲得 <b>＋${bonus} XP</b>。一次可裝備一枚森林徽章。</p>
-    <p class="bcard-story">${badge.story || `「${name}」是這段旅程的記號。${MEDAL_STORIES[badge.s]}`}</p>
-    <div class="bcard-goal">🎯 ${rule}</div>
-    <div class="badge-detail-actions"><button class="btn sm" id="badgeDetailBack">← 返回</button>${claimed ? `<button class="btn sm main" id="badgeDetailEquip">${equipped ? '卸下徽章' : '裝備並展示'}</button>` : ''}</div>`, 'bcarddlg');
+  modal(`<div class="bcard t${tier}">
+    <div class="bcard-hero"><i class="btier t${tier}">${BADGE_TIERS[tier]}</i>
+      <i class="bcard-state${claimed ? ' got' : ''}">${claimed ? (equipped ? '已裝備中' : '已收藏') : '尚未收藏'}</i>
+      <div class="bcard-frame badge-detail-art${claimed ? '' : ' lock'}">${badge.icon ? `<span>${badge.icon}</span>` : badge.img ? fbStrip(badge.img, 150) : mImg(badge, 150)}</div>
+    </div>
+    <div class="bcard-body">
+      <h2 class="bcard-name">${name}</h2>
+      <div class="bcard-cap"><i>🎖️</i><p><b>徽章能力</b>　裝備後，${badge.review ? '取得複習經驗時' : '首次通過一般關卡時'}額外獲得 <b>＋${bonus} XP</b><br><small>一次可裝備一枚森林徽章</small></p></div>
+      <p class="bcard-story">${badge.story || `「${name}」是這段旅程的記號。${MEDAL_STORIES[badge.s]}`}</p>
+      <div class="bcard-goal"><i>🎯</i><span>${rule}</span></div>
+      <div class="badge-detail-actions"><button class="btn sm" id="badgeDetailBack">← 返回</button>${claimed ? `<button class="btn sm main" id="badgeDetailEquip">${equipped ? '卸下徽章' : '裝備並展示'}</button>` : ''}</div>
+    </div></div>`, 'bcarddlg');
   $('#badgeDetailBack').onclick = back;
   if ($('#badgeDetailEquip')) $('#badgeDetailEquip').onclick = () => {
     if (toggleForestBadge(id, document.querySelector('.badge-detail-art'))) openForestBadge(id, back);
@@ -5317,6 +5322,7 @@ function qbRender() {
   else if (QB.view === 'list') body = qbListHtml(Us);
   else body = Us.map(qbUnitHtml).join('') + (V ? `<section class="qbvault">${qbSp('node', 9, 'qbvic')}<div><b>👑 ${th[0]}・年級寶庫</b><small>打開這個年級所有的單元寶箱（${V.ok}/${V.need}）就能領取：🍃${QB_GRADE_REW.leaf}・XP+${QB_GRADE_REW.xp}・稀有家具×${QB_GRADE_REW.furn}・種子×${QB_GRADE_REW.seed}</small></div>${qbChestHtml(V, 9, '年級寶庫')}</section>` : '');
   box.innerHTML = `<header class="qbhero">${qbSp('frame', 6, 'qbheroL')}<div class="qbtitle"><h2>森林冒險任務公會</h2><small>選擇任務，展開你的學習冒險</small></div>${qbSp('frame', 9, 'qbheroR')}</header>
+    ${typeof xqBoardCard === 'function' ? xqBoardCard() : ''}
     <div class="qbcats"><button class="qbcat ${cat === 'math' ? 'on' : ''}" data-qbcat="math">⚔️ 數學冒險</button><button class="qbcat ${cat === 'nm' ? 'on' : ''}" data-qbcat="nm">🧭 非數探索</button></div>
     <nav class="qbgrades">${[1, 2, 3, 4, 5, 6].map(x => { const n = qbList(cat, x).length; return `<button class="qbgr ${x === g ? 'on' : ''} ${n ? '' : 'empty'}" data-qbg="${x}">${qbSp('frame', QB_TH[x][2], 'qbgric')}<span><b>${x}年級</b><small>${QB_TH[x][0]}</small></span></button>`; }).join('')}</nav>
     <div class="qbstats"><div class="qbsc"><small>已完成任務</small><b>${done}/${L.length}</b></div><div class="qbsc"><small>冒險星星</small><b>${stars}/${L.length * 3}</b></div><div class="qbsc"><small>滿星任務</small><b>${full}</b></div><div class="qbguide">${gd}<p><b>${qbEsc(gname)}</b>：${tip}</p></div></div>
@@ -5342,6 +5348,7 @@ function qbGo(id, fresh) {
 }
 function qbBind(box) {
   const on = (sel, fn) => box.querySelectorAll(sel).forEach(el => el.addEventListener('click', e => { e.stopPropagation(); if (typeof sfx === 'function') sfx('tap'); fn(el, e); }));
+  const bx = box.querySelector('#bdXq'); if (bx) bx.onclick = () => { sfx('page'); xqCardGo(); };
   on('[data-qbcat]', el => { QB.cat = el.dataset.qbcat; QB.quick = ''; qbRender(); });
   on('[data-qbg]', el => { QB.g = +el.dataset.qbg; QB.quick = ''; const T = qbFirstTodo(QB.cat, QB.g); if (T) QB.open[`${QB.cat}${QB.g}:${T.unit || '★'}`] = 1; qbRender(); });
   on('[data-qbu]', el => { const k = el.dataset.qbu; QB.open[k] = !QB.open[k]; qbRender(); });

@@ -27,7 +27,7 @@ const FMT = A.fmt || 'webp';
   await sleep(2500);
   const b64 = fs.readFileSync(IN).toString('base64');
   const [ow, oh] = String(A.out || '370x320').split('x').map(Number);
-  const opt = { cols: +A.cols || 0, rows: +A.rows || 0, outW: ow, outH: oh, margin: +(A.margin || 8), tol: +(A.tol || 15), removeBg: !A.nobg, trim: !A.notrim, auto: !!A.auto };
+  const opt = { cols: +A.cols || 0, rows: +A.rows || 0, outW: ow, outH: oh, margin: +(A.margin || 8), tol: +(A.tol || 15), removeBg: !A.nobg, trim: !A.notrim, auto: !!A.auto, cellW: +A.cellW || 0, cellH: +A.cellH || 0, offX: +A.offX || 0, offY: +A.offY || 0, gapX: +A.gapX || 0, gapY: +A.gapY || 0 };
   const r = await ev(`(async()=>{
     const $=s=>document.getElementById(s);
     loadImageFromURL('data:image/png;base64,${b64}');
