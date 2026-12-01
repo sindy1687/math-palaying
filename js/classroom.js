@@ -1,5 +1,7 @@
 'use strict';
 
+/* 本班的班級雲端部署網址：加入／登入表單預設帶入（學生貼加入資訊時仍會覆蓋成正確網址） */
+const CLASSROOM_URL = 'https://script.google.com/macros/s/AKfycbyJUhJG_hUe9efEOuk-jp3gcYIvy-Sn-BuZ344xhNr4AkWVQxrmC3qLF5t96ul0Iao50w/exec';
 const CLASSROOM = {
   teacher: '',
   teacherUrl: '',
@@ -104,7 +106,7 @@ function classroomSetup(teacher = false) {
   modal(`<h2>${teacher ? '班級雲端登入' : '加入班級雲端'}</h2><div class="classroom-form">
     ${!teacher && config.student ? '<p class="clok">✅ 已加入班級，學習紀錄同步中。要換班級或重新連結才需要改下面的資料。</p>' : ''}
     ${teacher ? '' : '<label>貼上老師給的加入資訊<textarea id="clPaste" class="clpaste" rows="3" placeholder="把老師傳的整段訊息貼在這裡，會自動填好下面的網址和邀請碼"></textarea></label>'}
-    <label>班級雲端網址 <input id="clUrl" type="url" value="${fmEsc(config.url || '')}" placeholder="https://script.google.com/macros/s/…/exec"></label>
+    <label>班級雲端網址 <input id="clUrl" type="url" value="${fmEsc(config.url || CLASSROOM_URL)}" placeholder="https://script.google.com/macros/s/…/exec"></label>
     <label>${teacher ? '班級教師密碼' : '老師給的邀請碼'} <input id="clCode" type="${teacher ? 'password' : 'text'}" autocomplete="off"></label>
     ${teacher ? '' : '<p class="small">加入後，老師可以看到你送出的檢測卷、平時練習進度和每次送出的答案；你也可以看到老師的評語和訂正通知。</p>'}
     <p id="clStatus" role="status"></p><div class="row wrap"><button class="btn main" id="clJoin">${teacher ? '登入' : '加入班級'}</button>
@@ -178,12 +180,14 @@ function classroomTeacher(tab = 'submissions') {
   modal(`<h2>班級雲端</h2><div class="tabs">
     <button class="tab ${tab === 'submissions' ? 'on' : ''}" id="clSubs">檢測卷與訂正</button>
     <button class="tab ${tab === 'activity' ? 'on' : ''}" id="clLive">平時練習</button>
+    <button class="tab ${tab === 'pupils' ? 'on' : ''}" id="clPupils">學生名單</button>
     <button class="tab" id="clInvite">建立學生邀請碼</button></div>
     <p id="clTeacherStatus" role="status">正在讀取…</p><div class="exlist" id="clTeacherPanel"></div>
     <div class="row wrap"><button class="btn sm" id="clRefresh">重新整理</button><button class="btn sm" id="clBack">回教師管理</button><button class="btn sm" id="clLogout">登出班級</button></div>`, 'wide fmm');
   const panel = $('#clTeacherPanel'), status = $('#clTeacherStatus');
   $('#clSubs').onclick = () => classroomTeacher('submissions');
   $('#clLive').onclick = () => classroomTeacher('activity');
+  $('#clPupils').onclick = () => classroomTeacher('pupils');
   $('#clBack').onclick = () => fmOpen('tch');
   $('#clLogout').onclick = () => { CLASSROOM.logout(); fmOpen('tch'); };
   $('#clInvite').onclick = async () => {
@@ -202,11 +206,43 @@ function classroomTeacher(tab = 'submissions') {
   const refresh = async () => {
     if (requesting) return;
     requesting = true;
-    const result = await CLASSROOM.call(tab === 'activity' ? 'teacher.activity' : 'teacher.list');
+    const result = await CLASSROOM.call(tab === 'activity' ? 'teacher.activity' : tab === 'pupils' ? 'teacher.pupils' : 'teacher.list');
     requesting = false;
     if (!panel.isConnected) return;
     if (!result.ok) { status.textContent = result.error; return; }
     if (!status.dataset.invite) status.textContent = tab === 'activity' ? '最近更新 ' + new Date().toLocaleTimeString('zh-TW') : '';
+    if (tab === 'pupils') {
+      const rows = (result.pupils || []).map(p => `<article class="excard cl-pupil"><div><label><input type="checkbox" class="clpk" value="${fmEsc(p.key)}"> <b>${fmEsc(p.name)}</b> ${fmEsc(p.cls)}</label></div>
+        <span>練習紀錄 ${p.events} 筆・考卷 ${p.submissions} 份</span><button class="btn sm" data-clrn="${fmEsc(p.key)}" data-nm="${fmEsc(p.name)}">✏️ 改名</button></article>`).join('');
+      panel.innerHTML = `<div class="row wrap"><label><input type="checkbox" id="clpAll"> 全選</label><button class="btn sm" id="clpDel" disabled>🗑 刪除勾選的學生</button><span class="dim small">刪除會同時清掉該生的考卷與練習紀錄，不能復原。</span></div>` + (rows || '<p>還沒有學生加入。</p>');
+      const picked = () => Array.from(panel.querySelectorAll('.clpk:checked')).map(c => c.value);
+      const sync = () => { const all = panel.querySelectorAll('.clpk'), on = panel.querySelectorAll('.clpk:checked');
+        const box = panel.querySelector('#clpAll'); if (box) box.checked = all.length > 0 && on.length === all.length;
+        const del = panel.querySelector('#clpDel'); if (del) del.disabled = !on.length; };
+      panel.querySelector('#clpAll').onclick = e => { panel.querySelectorAll('.clpk').forEach(c => c.checked = e.target.checked); sync(); };
+      panel.querySelectorAll('.clpk').forEach(c => c.onchange = sync);
+      panel.querySelectorAll('[data-clrn]').forEach(b => b.onclick = () => {
+        const key = b.dataset.clrn;
+        modal(`<h2>✏️ 修改學生名稱</h2><div class="lgform"><div class="lgfld"><span>學生姓名</span><input id="clrnName" value="${fmEsc(b.dataset.nm)}" maxlength="12"></div></div>
+          <div class="mnote center" id="clrnMsg"></div><div class="row center"><button class="btn main" id="clrnGo">儲存</button><button class="btn" id="clrnX">取消</button></div>`);
+        $('#clrnX').onclick = () => classroomTeacher('pupils');
+        $('#clrnGo').onclick = async () => {
+          const name = $('#clrnName').value.trim(); if (!name) { $('#clrnMsg').textContent = '請填名稱。'; return; }
+          const r = await CLASSROOM.call('teacher.pupil.rename', { key, name });
+          if (r.ok) { toast('已修改名稱'); classroomTeacher('pupils'); } else $('#clrnMsg').textContent = r.error;
+        };
+      });
+      panel.querySelector('#clpDel').onclick = async () => {
+        const keys = picked(); if (!keys.length) return;
+        const names = Array.from(panel.querySelectorAll('.clpk:checked')).map(c => c.closest('article').querySelector('b').textContent);
+        if (!await fmAsk(`確定刪除 ${keys.length} 位學生？\n${names.join('、')}\n他們的考卷與練習紀錄會一起刪除，不能復原。`, '刪除')) return;
+        status.textContent = '刪除中…';
+        const r = await CLASSROOM.call('teacher.pupil.delete', { keys });
+        if (!r.ok) { status.textContent = r.error; return; }
+        toast(`已刪除 ${r.removed.length} 位學生`); classroomTeacher('pupils');
+      };
+      return;
+    }
     if (tab === 'activity') {
       const states = {working:'作答中', correct:'答對', incorrect:'答錯'};
       panel.innerHTML = (result.pupils || []).map(p => {

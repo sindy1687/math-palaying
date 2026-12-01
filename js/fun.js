@@ -1018,7 +1018,7 @@ function furnClock() {
 /* 立鏡：照出今天的自己 */
 function furnMirror() {
   let av = ''; try { av = animal(ST.avatar || 'bear', 60, 118, 1); } catch (e) { av = animal('bear', 60, 118, 1); }
-  modal(`<h2>🪞 照鏡子</h2><div class="center mepack">${packImg('front', 'pk-mir')}<svg viewBox="0 0 120 125" style="width:170px">${av}</svg></div><p class="mnote center">鏡子裡的${(VIEW ? VIEW.n : ST.name) || '你'}，今天也很可愛！✨</p>`);
+  modal(`<h2>🪞 照鏡子</h2><div class="center mepack${PK_LOW[ST.avatar] ? ' pkfront' : ''}">${packImg('front', 'pk-mir')}<svg viewBox="0 0 120 125" style="width:170px">${av}</svg></div><p class="mnote center">鏡子裡的${(VIEW ? VIEW.n : ST.name) || '你'}，今天也很可愛！✨</p>`);
 }
 /* 寶箱：開出亮晶晶的回憶 */
 function furnChest(p, i, f, g, ax, ay) { sfx('coin'); fxBurst(ax, ay - 14, ['✨', '💎', '🪙', '⭐'], 'fxheart', 6); toast('打開寶箱，裡面裝著閃亮亮的回憶 ✨'); }

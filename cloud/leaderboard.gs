@@ -677,9 +677,10 @@ function route_(action, d) {
     if (action === 'login') return acct_('claim', d);
     if (action === 'lb') return lb_v3_(d);
     if (action === 'list') return { ok: true, v: 2, list: list_(), now: Date.now() };
+    if (action === 'theme') return { ok: true, doc: sysRead_('theme.json', null) }; // 主題換裝發布檔（公開讀）
     if (action === 'tsynclog') return tlog_(d);
     if (action === 'tlogin') return tLogin_(d);
-    if (['tstudents', 'tstu', 'tlist', 'tmake', 'treset', 'tdrop', 'tadm', 'tlogout', 'tdelstu', 'tkey', 'tsubs', 'tsub', 'mbpreview'].indexOf(action) >= 0) return tDash_(action, d);
+    if (['tstudents', 'tstu', 'tlist', 'tmake', 'treset', 'tdrop', 'tadm', 'tlogout', 'tdelstu', 'tkey', 'tsubs', 'tsub', 'mbpreview', 'themeset'].indexOf(action) >= 0) return tDash_(action, d);
     if (['acreg', 'acpw', 'aclogin', 'tacreset', 'tplayers'].indexOf(action) >= 0) return acct6_(action, d);
     if (['bklist', 'bkmake', 'bkrestore'].indexOf(action) >= 0) return backup6_(action, d);
     if (action === 'ping') return { ok: true, v: SY_V, storage: 'drive', now: Date.now() };
@@ -816,6 +817,14 @@ function tDash_(action, d) {
     }
     /* ---------- 管理員：老師帳號管理 ---------- */
     if (!me.admin) return { ok: false, err: 'admin' };
+    /* 主題換裝：管理員發布主題檔（版本遞增＋保留上一版可回退） */
+    if (action === 'themeset') {
+      const doc = d.doc && typeof d.doc === 'object' ? d.doc : null;
+      if (!doc || !Array.isArray(doc.themes)) return { ok: false, err: 'bad' };
+      doc.v = 1; doc.ts = now;
+      sysWrite_('theme.json', doc);
+      return { ok: true, ver: doc.ver || 0, ts: now };
+    }
     if (action === 'tlist') {
       return { ok: true, rows: Object.keys(T.accounts).map(a => { const x = T.accounts[a]; return { acc: a, name: x.name || '', ct: x.ct || 0, last: x.last || 0, off: !!x.off, admin: !!x.admin }; }).sort((a, b) => a.acc.localeCompare(b.acc)) };
     }

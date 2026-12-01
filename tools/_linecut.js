@@ -15,7 +15,7 @@ const OUTDIR = path.resolve(A.outdir || path.dirname(IN));
 const PREFIX = A.prefix || path.basename(IN).replace(/\.[^.]+$/, '') + '_';
 const FMT = A.fmt || 'webp';
 (async () => {
-  const p = spawn(CH, ['--headless=new', '--disable-gpu', '--remote-debugging-port=' + PORT, '--user-data-dir=' + path.join(__dirname, 'results', '_lc' + Date.now()), 'about:blank'], { stdio: 'ignore' });
+  const p = spawn(CH, ['--headless=new', '--disable-gpu', '--remote-debugging-port=' + PORT, '--user-data-dir=C:/Temp/_lc' + Date.now(), 'about:blank'], { stdio: 'ignore' });
   let tabs; for (let i = 0; i < 40; i++) { try { tabs = await (await fetch(`http://127.0.0.1:${PORT}/json`)).json(); if (tabs.length) break; } catch (e) {} await sleep(250); }
   const ws = new WebSocket(tabs.find(t => t.type === 'page').webSocketDebuggerUrl); await new Promise(r => ws.onopen = r);
   let id = 0; const pend = {};

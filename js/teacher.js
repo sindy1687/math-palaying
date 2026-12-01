@@ -76,11 +76,32 @@ async function tHome(tab = 'list') {
   if (!j.ok) { p.innerHTML = `<p class="mnote">${tErr(j)}</p>`; if (j.err === 'login') TCH.set(null); return; }
   if (j.admin !== undefined && j.admin !== me.admin) { me.admin = j.admin; TCH.set(me); return tHome(tab); }
   p.innerHTML = `<p class="mnote">共 ${j.total} 位學生，依最後上線排序。點學生可以看詳細學習紀錄。</p>
+    ${me.admin && j.rows.length ? `<div class="row wrap"><label><input type="checkbox" id="tSelAll"> 全選</label><button class="btn sm tdel" id="tSelDel" disabled>🗑️ 刪除勾選的學生</button><small class="dim">刪除會清掉雲端存檔、排行榜、金鑰與帳號綁定，無法復原。</small></div><div class="mnote" id="tSelBox"></div>` : ''}
     ${j.rows.map(r => `<article class="excard trow" data-tstu="${r.u}">
-      <div><b>${tEsc(r.n)}</b> <small class="dim">${String(r.u).slice(-6)}</small>${r.code ? ' <span title="已領取森林金鑰">🔑</span>' : ''}${r.a ? ' ' + tEsc(r.a) : ''}</div>
+      <div>${me.admin ? `<input type="checkbox" class="tsel" value="${tEsc(r.u)}"> ` : ''}<b>${tEsc(r.n)}</b> <small class="dim">${String(r.u).slice(-6)}</small>${r.code ? ' <span title="已領取森林金鑰">🔑</span>' : ''}${r.a ? ' ' + tEsc(r.a) : ''}</div>
       <span>${r.g ? 'G' + r.g + '・' : ''}Lv.${advLv(r.x)}・${r.x} XP｜⭐ ${r.s == null ? '—' : r.s}｜🏅 ${r.b == null ? '—' : r.b}｜過關 ${r.c == null ? '—' : r.c}</span>
       <small>最後同步：${tAgo(r.t)}</small></article>`).join('') || '<p class="dim">還沒有學生同步資料。學生打開遊戲並連上網路後，就會出現在這裡。</p>'}`;
   p.querySelectorAll('[data-tstu]').forEach(el => el.onclick = () => { sfx('tap'); tStu(el.dataset.tstu); });
+  if (me.admin && p.querySelector('#tSelAll')) {
+    const sync = () => { const all = p.querySelectorAll('.tsel'), on = p.querySelectorAll('.tsel:checked');
+      p.querySelector('#tSelAll').checked = on.length > 0 && on.length === all.length;
+      p.querySelector('#tSelDel').disabled = !on.length; };
+    p.querySelector('#tSelAll').onclick = e => { p.querySelectorAll('.tsel').forEach(c => c.checked = e.target.checked); sync(); };
+    p.querySelectorAll('.tsel').forEach(c => { c.onclick = e => e.stopPropagation(); c.onchange = sync; });
+    p.querySelector('#tSelDel').onclick = () => {
+      const us = Array.from(p.querySelectorAll('.tsel:checked')).map(c => c.value); if (!us.length) return;
+      const names = us.map(u => { const el = p.querySelector(`[data-tstu="${u}"] b`); return el ? el.textContent : u; });
+      const box = p.querySelector('#tSelBox');
+      box.innerHTML = `⚠️ 確定刪除 ${us.length} 位學生？（${tEsc(names.slice(0, 8).join('、'))}${names.length > 8 ? ` 等 ${names.length} 位` : ''}）雲端存檔、排行榜、金鑰、帳號綁定都會一併刪除，<b>無法復原</b>。<button class="btn sm tdel" id="tSelYes">確定刪除</button> <button class="btn sm" id="tSelNo">取消</button>`;
+      box.querySelector('#tSelNo').onclick = () => { box.innerHTML = ''; };
+      box.querySelector('#tSelYes').onclick = async ev => {
+        ev.target.disabled = true; ev.target.textContent = '刪除中…';
+        const r = await TCH.call('tdelstu', { us });
+        if (r.ok) { toast(`🗑️ 已刪除 ${(r.removed || []).length || 1} 位學生`); tHome('list'); }
+        else box.innerHTML = tErr(r);
+      };
+    };
+  }
 }
 
 /* ---------- 檢測：出卷、派卷、批改、看學生作答（檢測區的老師功能併進來） ---------- */
@@ -154,14 +175,14 @@ const tBankName = k => { const id = String(k).replace(/^bank:/, ''); const B = t
 const tKeyName = k => /^bank:/.test(k) ? tBankName(k) : tLvName(k);
 const tMdName = id => { const M = (typeof MCAT === 'object' && MCAT[id]) || (typeof ZCAT === 'object' && ZCAT[+String(id).slice(1)]); return M ? M.name : id; };
 const tPct = v => v == null ? '—' : Math.round(v) + '%';
-/* 單筆檢測展開：弱觀念＋錯題明細（學生答 vs 正解） */
+/* 單筆檢測展開：弱觀念＋全部題目明細（學生答 vs 正解，錯題標紅） */
 function tExDet(h) {
-  const items = h.items || [], bad = items.filter(x => !x.ok);
+  const items = h.items || [], badN = items.filter(x => !x.ok).length;
   const tot = h.total || h.n || '—', pass = h.pass != null && h.score != null;
   return `<details class="tex"><summary>${tEsc(h.title || '檢測')}${h.paper ? ' ' + tEsc(h.paper) + ' 卷' : ''}　<b>${h.score != null ? h.score + '／' + tot : '—'}</b>${pass ? (h.score >= h.pass ? ' <span class="tok">達標</span>' : ' <span class="tbad">未達標</span>') : ''}　<small class="dim">${tEsc(h.date || (h.t ? tDay(h.t) : ''))}</small></summary>
     ${h.weak && h.weak.length ? `<p class="mnote">⚠️ 不熟觀念：${h.weak.map(tEsc).join('、')}</p>` : ''}
     ${h.good && h.good.length ? `<p class="mnote dim">✅ 已熟觀念：${h.good.map(tEsc).join('、')}</p>` : ''}
-    ${bad.length ? `<table class="ttab"><tr><th>題目</th><th>學生答</th><th>正解</th></tr>${bad.slice(0, 10).map(x => `<tr class="twarn"><td>${tEsc(x.t)}${x.ex ? `<br><small class="dim">${tEsc(x.ex)}</small>` : ''}</td><td>${tEsc(x.g)}</td><td>${tEsc(x.r)}</td></tr>`).join('')}</table>${bad.length > 10 ? `<p class="dim">…共錯 ${bad.length} 題，只列出前 10 題</p>` : ''}` : '<p class="mnote">全對！</p>'}
+    ${items.length ? `<table class="ttab"><tr><th></th><th>題目</th><th>學生答</th><th>正解</th></tr>${items.map(x => `<tr${x.ok ? '' : ' class="twarn"'}><td>${x.ok ? '⭕' : '❌'}</td><td>${tEsc(x.t)}${x.ex ? `<br><small class="dim">${tEsc(x.ex)}</small>` : ''}</td><td>${tEsc(x.g)}</td><td>${tEsc(x.r)}</td></tr>`).join('')}</table><p class="dim">${badN ? `共 ${items.length} 題，錯 ${badN} 題（紅底）。` : `共 ${items.length} 題，全對！`}</p>` : '<p class="dim">沒有題目明細。</p>'}
   </details>`;
 }
 /* ---------- 雲端考卷：老師專區直接看，不用翻雲端資料夾 ---------- */
@@ -260,7 +281,7 @@ function tStuHtml(j) {
     ${mdRows || '<p class="dim">還沒拿到森林徽章。</p>'}
     <h3>📅 簽到</h3>
     <p class="mnote">${sign.total ? `累計 ${sign.total} 天・連續 ${sign.streak || 0} 天・最後 ${tEsc(sign.last || '')}` : '還沒簽到過。'}${sDays.length ? `<br><small class="dim">最近：${sDays.map(d2 => tEsc(String(d2).slice(5))).join('・')}</small>` : ''}</p>
-    <h3>📝 檢測歷史（點開看錯題）</h3>
+    <h3>📝 檢測歷史（點開看所有題目）</h3>
     ${hist.length ? hist.map(tExDet).join('') : '<p class="dim">還沒有檢測紀錄。</p>'}
     <h3>☁️ 雲端考卷</h3>
     <div id="tSubs"><p class="dim">讀取中…</p></div>
@@ -288,8 +309,9 @@ async function tAccPanel() {
     if (!j.ok) { L.innerHTML = `<p class="mnote">${tErr(j)}</p>`; return; }
     L.innerHTML = j.rows.map(r => `<article class="excard"><div><b>${tEsc(r.name || r.acc)}</b> <small class="dim">${tEsc(r.acc)}</small>${r.admin ? ' <span class="tadm">⭐管理員</span>' : ''}${r.off ? ' <span class="toff">已停用</span>' : ''}</div>
       <small>建立 ${tDay(r.ct)}・最後登入 ${r.last ? tAgo(r.last) : '還沒登入過'}</small>
-      <div class="row wrap"><button class="btn sm" data-tre="${tEsc(r.acc)}">🔑 重設密碼</button><button class="btn sm" data-tadm="${tEsc(r.acc)}" data-on="${r.admin ? 0 : 1}">${r.admin ? '⭐ 取消管理員' : '☆ 設為管理員'}</button><button class="btn sm" data-toff="${tEsc(r.acc)}" data-on="${r.off ? 1 : 0}">${r.off ? '✅ 啟用' : '⛔ 停用'}</button></div></article>`).join('')
+      <div class="row wrap"><button class="btn sm" data-trn="${tEsc(r.acc)}" data-nm="${tEsc(r.name || r.acc)}">✏️ 改名</button><button class="btn sm" data-tre="${tEsc(r.acc)}">🔑 重設密碼</button><button class="btn sm" data-tadm="${tEsc(r.acc)}" data-on="${r.admin ? 0 : 1}">${r.admin ? '⭐ 取消管理員' : '☆ 設為管理員'}</button><button class="btn sm" data-toff="${tEsc(r.acc)}" data-on="${r.off ? 1 : 0}">${r.off ? '✅ 啟用' : '⛔ 停用'}</button></div></article>`).join('')
       || '<p class="dim">還沒有其他老師帳號。</p>';
+    L.querySelectorAll('[data-trn]').forEach(b => b.onclick = () => tRename(b.dataset.trn, b.dataset.nm));
     L.querySelectorAll('[data-tre]').forEach(b => b.onclick = () => tResetPw(b.dataset.tre));
     L.querySelectorAll('[data-tadm]').forEach(b => b.onclick = async () => {
       const j2 = await TCH.call('tadm', { acc: b.dataset.tadm, on: b.dataset.on === '1' });
@@ -309,6 +331,19 @@ async function tAccPanel() {
     else { sfx('bad'); m.textContent = j.err === 'accfmt' ? '⚠️ 帳號格式不對（英文小寫、數字、底線，3-20 字；admin 保留給管理員）' : j.err === 'taken' ? '⚠️ 這個帳號已經有人用了。' : j.err === 'pwlen' ? '⚠️ 密碼要 6-40 碼。' : tErr(j); }
   };
   reload();
+}
+function tRename(acc, old) {
+  modal(`<h2>✏️ 修改「${tEsc(acc)}」的名稱</h2>
+    <div class="lgform"><div class="lgfld"><span>老師姓名</span><input id="tnName" value="${tEsc(old)}" maxlength="12"></div></div>
+    <div class="mnote center" id="tnMsg"></div>
+    <div class="row center"><button class="btn main" id="tnGo">儲存</button><button class="btn" id="tnX">取消</button></div>`);
+  $('#tnX').onclick = () => { sfx('tap'); tHome('acc'); };
+  $('#tnGo').onclick = async () => {
+    const name = $('#tnName').value.trim(); if (!name) { $('#tnMsg').textContent = '請填名稱。'; return; }
+    const j = await TCH.call('trename', { acc: acc, name: name });
+    if (j.ok) { const t = TCH.get(); if (t.acc === acc) { t.name = name; TCH.set(t); } toast('已修改名稱'); tHome('acc'); }
+    else $('#tnMsg').textContent = j.err === 'noacc' ? '找不到這個帳號。' : tErr(j);
+  };
 }
 function tResetPw(acc) {
   modal(`<h2>🔑 重設「${tEsc(acc)}」的密碼</h2>
