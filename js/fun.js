@@ -786,6 +786,7 @@ const FURN_DRAW = {
 };
 /* 使用者提供的家具圖（切片 webp）：底部對齊 y=118 基準線 */
 const FURN_IMG = (k, style = '') => `<image href="assets/fui-${k}.webp" x="0" y="-7" width="120" height="125" preserveAspectRatio="xMidYMax meet"${style ? ` style="${style}"` : ''}/>`;
+const FURN_SET = (set, v) => `<image href="assets/${set}/furn-${set}-${v}.webp" x="0" y="-7" width="120" height="125" preserveAspectRatio="xMidYMax meet"/>`;
 /* 扭蛋五級代表獎品＋生活用品＋收藏展示＋寵物用品 */
 Object.assign(FURN, {
   lilyrug: { name: '荷葉地毯', cat: 'R', r: 0, w: 1.6, price: 120, act: 'rug', use: '鋪在地板上改變配色；寵物踩過會冒幾顆泡泡', draw: FURN_DRAW.lilyrug },
@@ -817,6 +818,13 @@ Object.assign(FURN, {
   partywall: { name: '派對布幕', cat: 'B', r: 0, w: 1.2, wall: true, price: 160, act: 'photo', use: '選站位和背景，拍一張小屋合照', draw: () => FURN_IMG('partywall') },
   shelldeco: { name: '小貝殼擺件', cat: 'S', r: 0, w: 0.6, price: 90, use: '擺在桌面或地板，紀念今天的池塘', draw: FURN_DRAW.shelldeco },
   fishruler: { name: '魚形尺', cat: 'S', r: 1, w: 1.0, price: 0, use: '幫水獺做觀察紀錄換來的魚形木尺，集滿 5 枚觀察章的獎勵', draw: FURN_DRAW.fishruler },
+  woodcrate: { name: '小森木箱', cat: 'S', r: 0, w: 0.9, price: 140, act: 'crate', new: 1, prevs: ['act-01', 'act-02', 'act-03', 'act-04'], use: '點一下打開／蓋上木箱', draw: (p, v) => FURN_SET('wood-crate', v || (p && p.open ? 'act-03' : 'turn-front')) },
+  treasurechest: { name: '愛心寶箱', cat: 'S', r: 1, w: 0.9, price: 220, act: 'crate', new: 1, prevs: ['act-01', 'act-02', 'act-03', 'act-04'], use: '點一下打開／關上寶箱', draw: (p, v) => FURN_SET('treasure-chest', v || (p && p.open ? 'act-03' : 'turn-front')) },
+  stove: { name: '小花暖爐', cat: 'F', r: 1, w: 1.0, price: 260, act: 'crate', new: 1, prevs: ['act-01', 'act-02', 'act-03', 'act-04'], fx: ['🔥', '💨', '✨'], onMsg: '添了柴火，煙囪冒出一圈圈煙 🔥', offMsg: '爐火小下來了，還留著暖暖的餘溫 ♨️', use: '點一下添柴，煙囪冒煙', draw: (p, v) => FURN_SET('stove', v || (p && p.open ? 'act-03' : 'turn-front')) },
+  nightstand: { name: '花園床頭櫃', cat: 'F', r: 0, w: 0.9, price: 180, act: 'crate', new: 1, prevs: ['act-01', 'act-02', 'act-03', 'act-04'], fx: ['📖', '🧸', '✨'], onMsg: '拉開抽屜，看看裡面收著什麼 📖', offMsg: '把抽屜關好了', use: '點一下拉開／關上抽屜', draw: (p, v) => FURN_SET('nightstand', v || (p && p.open ? 'act-03' : 'turn-front')) },
+  mushseat: { name: '花花蘑菇凳', cat: 'F', r: 0, w: 0.8, price: 170, act: 'seat', new: 1, prevs: ['act-01', 'act-02', 'act-03', 'act-04'], use: '點一下，寵物會跑來坐坐休息', draw: (p, v) => FURN_SET('mushroom-seat', v || (p && p.sit ? 'act-02' : 'turn-front')) },
+  lighthouse: { name: '小燈塔', cat: 'L', r: 1, w: 0.9, price: 280, act: 'lamp', new: 1, prevs: ['act-01', 'act-02', 'act-03', 'act-04'], use: '點一下開燈，塔頂亮起暖黃的光', draw: (p, v) => FURN_SET('lighthouse-model', v || ['turn-front', 'act-02', 'act-03'][typeof HFX !== 'undefined' ? HFX.lamp : 0]) },
+  giftbox: { name: '森之禮物盒', cat: 'S', r: 0, w: 0.8, price: 130, act: 'crate', new: 1, prevs: ['act-01', 'act-02', 'act-03', 'act-04'], fx: ['🎁', '✨', '⭐'], onMsg: '禮物閃閃發亮，裡面一定有驚喜 🎁', offMsg: '禮物乖乖等著被打開 🎀', use: '點一下，禮物閃閃發亮', draw: (p, v) => FURN_SET('gift-box', v || (p && p.open ? 'act-03' : 'turn-front')) },
 });
 /* 舊家具依分類＋名稱自動配上互動與用途，讓每件家具點了都有反應 */
 Object.entries(FURN).forEach(([k, f]) => {
@@ -881,11 +889,11 @@ function furnTap(i) {
   sfx('tap');
   const g = RG(roomKey()), [ax, ay] = itemAnchor(p, g);
   const fn = { lamp: furnLamp, win: furnWin, seat: furnSeat, petitem: furnPetItem, petfood: furnPetItem, music: furnMusic, rug: furnRug, aqua: furnAqua, show: furnShow, mail: furnMail, board: furnBoard, photo: furnPhoto, fountain: furnFountain, frame: furnFrame, plant: furnPlant,
-    door: furnDoor, stairs: furnStairs, portal: furnPortal, clock: furnClock, mirror: furnMirror, chest: furnChest, clothes: furnClothes, book: furnBook, desk: furnBoard, vanity: furnVanity, fire: furnFire, tv: furnTv, appliance: furnAppliance, bin: furnBin, table: furnTable, cabinet: furnCabinet, green: furnGreen, shell: furnShell, ruler: furnRuler, crystal: furnCrystal, pretty: furnPretty }[f.act];
+    door: furnDoor, stairs: furnStairs, portal: furnPortal, clock: furnClock, mirror: furnMirror, chest: furnChest, crate: furnCrate, clothes: furnClothes, book: furnBook, desk: furnBoard, vanity: furnVanity, fire: furnFire, tv: furnTv, appliance: furnAppliance, bin: furnBin, table: furnTable, cabinet: furnCabinet, green: furnGreen, shell: furnShell, ruler: furnRuler, crystal: furnCrystal, pretty: furnPretty }[f.act];
   if (fn) fn(p, i, f, g, ax, ay);
 }
 /* 燈具：關→暖光→夜燈→關 */
-function furnLamp() { HFX.lamp = (HFX.lamp + 1) % 3; lampApply(); toast(['燈關掉了', '亮起暖暖的燈光 ✨', '換成柔和的夜燈 🌙'][HFX.lamp]); }
+function furnLamp() { HFX.lamp = (HFX.lamp + 1) % 3; if (typeof drawRoom === 'function') drawRoom(); else lampApply(); toast(['燈關掉了', '亮起暖暖的燈光 ✨', '換成柔和的夜燈 🌙'][HFX.lamp]); }
 function lampApply() {
   const svg = document.getElementById('room'); if (!svg) return;
   const old = svg.querySelector('#fxglow'); if (old) old.remove();
@@ -1018,10 +1026,16 @@ function furnClock() {
 /* 立鏡：照出今天的自己 */
 function furnMirror() {
   let av = ''; try { av = animal(ST.avatar || 'bear', 60, 118, 1); } catch (e) { av = animal('bear', 60, 118, 1); }
-  modal(`<h2>🪞 照鏡子</h2><div class="center mepack${PK_LOW[ST.avatar] ? ' pkfront' : ''}">${packImg('front', 'pk-mir')}<svg viewBox="0 0 120 125" style="width:170px">${av}</svg></div><p class="mnote center">鏡子裡的${(VIEW ? VIEW.n : ST.name) || '你'}，今天也很可愛！✨</p>`);
+  modal(`<h2>🪞 照鏡子</h2><div class="center mepack">${packImg('front', 'pk-mir')}<svg viewBox="0 0 120 125" style="width:170px">${av}</svg></div><p class="mnote center">鏡子裡的${(VIEW ? VIEW.n : ST.name) || '你'}，今天也很可愛！✨</p>`);
 }
 /* 寶箱：開出亮晶晶的回憶 */
 function furnChest(p, i, f, g, ax, ay) { sfx('coin'); fxBurst(ax, ay - 14, ['✨', '💎', '🪙', '⭐'], 'fxheart', 6); toast('打開寶箱，裡面裝著閃亮亮的回憶 ✨'); }
+/* 開闔型家具（木箱、寶箱、抽屜、暖爐…）：點一下切換狀態 */
+function furnCrate(p, i, f, g, ax, ay) {
+  p.open = !p.open; save(); drawRoom();
+  if (p.open) { sfx('coin'); fxBurst(ax, ay - 14, f.fx || ['✨', '🍄', '🌰', '⭐'], 'fxheart', 5); toast(f.onMsg || `打開${f.name}，裡面藏著森林的小寶物 ✨`); }
+  else toast(f.offMsg || `把${f.name}蓋好了 📦`);
+}
 /* 衣櫃衣架：挑衣服 */
 function furnClothes(p, i, f, g, ax, ay) { fxBurst(ax, ay - 14, ['👗', '🎀', '👒', '🧦'], 'fxheart', 6); toast('翻一翻，挑一套好看的衣服 👗'); }
 /* 書櫃書架：抽本書看 */

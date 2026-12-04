@@ -137,7 +137,7 @@ function tExamPanel() {
 /* ---------- 個人明細 ---------- */
 async function tStu(u) {
   modal(`<h2>📖 學生學習紀錄</h2><div id="tPanel"><p class="mnote">讀取中…</p></div>
-    <div class="row center"><button class="btn sm" id="tBack">⬅ 回全班總表</button>${TCH.get().admin ? ' <button class="btn sm tdel" id="tDel">🗑️ 刪除學生</button>' : ''}</div>
+    <div class="row center"><button class="btn sm" id="tBack">⬅ 回全班總表</button>${TCH.get().admin ? ' <button class="btn sm" id="tRen">✏️ 改名</button> <button class="btn sm tdel" id="tDel">🗑️ 刪除學生</button>' : ''}</div>
     <div class="mnote" id="tDelBox"></div>`, 'wide fmm');
   $('#tBack').onclick = () => { sfx('tap'); tHome('list'); };
   const j = await TCH.call('tstu', { u: u });
@@ -146,6 +146,15 @@ async function tStu(u) {
   p.innerHTML = tStuHtml(j);
   tSubLoad(u);
   const db = $('#tDelBox');
+  if ($('#tRen') && db) $('#tRen').onclick = () => {
+    db.innerHTML = `✏️ 修改「${tEsc(j.n || u)}」的名稱：<input id="tRenName" maxlength="12" value="${tEsc(j.n || '')}" style="width:140px"> <button class="btn sm main" id="tRenYes">確定</button> <button class="btn sm" id="tRenNo">取消</button>`;
+    $('#tRenNo').onclick = () => { db.innerHTML = ''; };
+    $('#tRenYes').onclick = async ev => { const name = $('#tRenName').value.trim(); if (!name) return toast('請輸入名稱');
+      ev.target.disabled = true; ev.target.textContent = '修改中…';
+      const r = await TCH.call('trenstu', { u: u, name: name });
+      if (r.ok) { toast(`✏️ 已把「${tEsc(j.n || u)}」改名為「${tEsc(name)}」`); tStu(u); }
+      else { ev.target.disabled = false; ev.target.textContent = '確定'; db.innerHTML = tErr(r); } };
+  };
   if ($('#tDel') && db) $('#tDel').onclick = () => {
     db.innerHTML = `⚠️ 確定刪除「${tEsc(j.n || u)}」？雲端存檔、排行榜、金鑰、帳號綁定都會一併刪除，<b>無法復原</b>。（學生若繼續玩，下次同步會重建一筆全新資料。） <button class="btn sm tdel" id="tDelYes">確定刪除</button> <button class="btn sm" id="tDelNo">取消</button>`;
     $('#tDelNo').onclick = () => { db.innerHTML = ''; };
