@@ -44,12 +44,13 @@ function fmRich(value, it) {
 }
 /* 題目所有附圖（舊版 it.img 單圖＋新版 it.imgs 多圖合併，圖N 指這裡的第 N 張） */
 const fmImgs = it => { const L = []; if (it && it.img) L.push(it.img); ((it && it.imgs) || []).forEach(u => { if (u && !L.includes(u)) L.push(u); }); return L; };
-/* 冊-單元-卷序：sid/id 例 SBY3-3-02 → unit '3-3'、paper 2；沒有 sid 就從標題「01 … 3-3 …」解析 */
+/* 冊-單元-卷序：先看標題「01/02 …檢測卷 X-Y 單元名」（X-Y＝冊-單元、開頭數字＝卷號）；標題沒有才看 sid/id 後備 */
 const fmSeq = e => {
-  const m = String(e && (e.sid || e.id) || '').match(/(\d+)[-－](\d+)(?:[-－](\d+))?/);
-  if (m) return { unit: `${+m[1]}-${+m[2]}`, paper: m[3] ? +m[3] : 1 };
-  const m2 = String((e && e.title) || '').match(/^0*(\d+)\s[\s\S]*?(\d+)[-－](\d+)/);
-  if (m2) return { unit: `${+m2[2]}-${+m2[3]}`, paper: +m2[1] };
+  const t = String((e && (e.title || e.name)) || '');
+  const m = t.match(/(\d+)[-－](\d+)/), p = t.match(/^0*(\d+)[\s　]/);
+  if (m) return { unit: `${+m[1]}-${+m[2]}`, paper: p ? +p[1] : 1 };
+  const m2 = String(e && (e.sid || e.id) || '').match(/[-－](\d+)[-－](\d+)(?:[-－]0*(\d+))?/);
+  if (m2) return { unit: `${+m2[1]}-${+m2[2]}`, paper: m2[3] ? +m2[3] : 1 };
   return null;
 };
 const fmSeqKey = e => { const s = fmSeq(e); if (!s) return 1e12; const [a, b] = s.unit.split('-').map(Number); return a * 1e6 + b * 1e3 + s.paper; };
@@ -70,11 +71,10 @@ function fmTitle(value) {
     .replace(/\s*[-－]?\s*([AB])\s*[(（][\d~～-]+[)）]$/, ' $1')
     .replace(/(1000\s*以內的直式加減)1$/, '$1') || '檢測卷';
 }
-const FM_MATH_KEYS = [['＋','加'],['−','減'],['×','乘'],['÷','除'],['＝','等於'],['（','左括號'],['）','右括號'],['＜','小於'],['＞','大於'],['：','比'],['%','百分比'],['^','次方'],['✓','打勾']];
+const FM_MATH_KEYS = [['＋','加'],['−','減'],['×','乘'],['÷','除'],['／','分數線'],['＝','等於'],['（','左括號'],['）','右括號'],['＜','小於'],['＞','大於'],['：','比'],['%','百分比'],['^','次方'],['✓','打勾']];
 function fmSymbols(it) {
   if (it.draw || !['num','text','manual'].includes(it.type)) return '';
-  const fraction = it.math === 'fraction' || /\d+\s*[/／⁄]\s*\d+/.test((it.answer || '') + ' ' + (it.text || ''));
-  if (!it.math && !fraction && !/列出.{0,4}(?:算式|等式)|[＞＜]\s*[、或]\s*[＞＜]/.test(it.text || '')) return '';
+  const fraction = true;
   return `<div class="fm-symbols">
     ${fraction ? '<button type="button" id="fmFracView" aria-label="編輯作答" hidden></button>' : ''}
     <div class="fm-symbol-keys" role="group" aria-label="數學符號">
@@ -390,7 +390,7 @@ async function fmEditor(e) {
     <section class="fmform"><h3>③ 逐題校對</h3>
       <div class="exform"><label>檢測卷名稱 <input id="fmTitle" value="${fmEsc(e.title)}" placeholder="例：數學基礎級檢測卷"></label><label>原卷標示總分 <input id="fmDecl" type="number" value="${fmEsc(e.declTotal)}" style="width:80px"></label>
         <label style="flex-basis:100%">原卷特殊規則／備註 <input id="fmNote" value="${fmEsc(e.note)}" placeholder="例：第 5 題計算過程給分（請設為人工批改）"></label></div>
-      <div class="fmsum ${decl && decl !== tot ? 'bad' : ''}">共 <b>${e.items.length}</b> 題｜配分合計 <b>${fmR(tot)}</b> 分${decl ? `｜原卷標示 <b>${decl}</b> 分 ${decl === fmR(tot) ? '✅ 一致' : '❌ 不一致，請對照原卷'}` : '｜請填原卷標示總分以便核對'}｜已核對 <b>${okN}/${e.items.length}</b></div>
+      <div class="fmsum ${decl && decl !== tot ? 'bad' : ''}">共 <b>${e.items.length}</b> 題｜配分合計 <b>${fmR(tot)}</b> 分${decl ? `｜原卷標示 <b>${decl}</b> 分 ${decl === fmR(tot) ? '✅ 一致' : '❌ 不一致，請對照原卷'}` : '｜請填原卷標示總分以便核對'}｜已核對 <b>${okN}/${e.items.length}</b> <button class="btn xs" id="fmOkAll">${e.items.length && okN === e.items.length ? '↩️ 取消全部核對' : '☑ 全部標為已核對'}</button></div>
       <div id="fmItems">${e.items.map((it, i) => fmItemHtml(it, i, e.items.length)).join('')}</div>
       <datalist id="fmTasks">${tasks.map(b => `<option value="${b.id}">${fmEsc((b.group || '') + ' ' + (b.title || ''))}</option>`).join('')}</datalist>
       <div class="row wrap"><button class="btn sm" id="fmAdd">➕ 新增一題</button><button class="btn sm main" id="fmShot">📸 用截圖新增題目</button><input type="file" id="fmShotF" accept="image/*" multiple hidden></div>
@@ -406,6 +406,7 @@ async function fmEditor(e) {
 }
 function fmItemHtml(it, i, n) {
   const opt = (it.options || []).map(o => o.t ? `${o.k}. ${o.t}` : o.k).join('\n');
+  const parts = fmParts(it) || [it.answer || ''];
   return `<div class="fmit ${it.ok ? 'ok' : ''}" data-i="${i}"><div class="fmrow"><label>題號 <input data-f="no" value="${fmEsc(it.no)}" style="width:56px"></label>
     <label>題型 <select data-f="type">${Object.entries(FM_TYPES).map(([k, t]) => `<option value="${k}" ${it.type === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
     <label>配分 <input data-f="points" type="number" step="0.5" value="${fmEsc(it.points)}" style="width:64px"> 分</label><span class="grow"></span>
@@ -414,10 +415,12 @@ function fmItemHtml(it, i, n) {
     <div class="fmtool">${['÷','×','−','±','＝','≠','＞','＜','≥','≤','≈','／','□','△','○','◇','∠','°','√','²','³','㎝','㎞','㎏','ℓ','㏄','％','元','「」','（）','：','？','！'].map(s => `<button type="button" class="btn xs" data-ins="${s}">${s}</button>`).join('')}
       <span class="dim small">排版：</span><button type="button" class="btn xs" data-mk="粗"><b>粗</b></button><button type="button" class="btn xs" data-mk="紅" style="color:#c0392b">紅</button><button type="button" class="btn xs" data-mk="藍" style="color:#1a5fc1">藍</button><button type="button" class="btn xs" data-mk="綠" style="color:#14833b">綠</button><button type="button" class="btn xs" data-mk="大" style="font-size:1.15em">大</button><button type="button" class="btn xs" data-mk="小">小</button><button type="button" class="btn xs" data-mk="底線"><u>線</u></button><button type="button" class="btn xs main" data-tbl="1">▦ 表格</button><button type="button" class="btn xs" data-timg="1" title="上傳圖片並插在游標處（〔圖N〕）">🖼 圖</button></div>
     <div class="fmfull fmpic">題目附圖 ${fmImgs(it).length ? fmImgs(it).map((u, pi) => `<span class="fmpicrow"><img class="fmimg" src="${fmEsc(u)}" alt=""><span class="fmpicops"><button class="btn xs" data-pic="pin" data-pi="${pi}" title="在題目文字游標處插入〔圖${pi + 1}〕">📍 圖${pi + 1}</button><button class="btn xs" data-pic="del" data-pi="${pi}" title="移除這張圖">🗑</button></span></span>`).join('') : '<span class="dim small">（沒有圖。選取這題後按 Ctrl+V 可以直接貼上截圖）</span>'}
-      <div class="row wrap"><button class="btn xs" data-pic="paste">📋 貼上截圖</button><button class="btn xs" data-pic="file">📁 選圖片</button><button class="btn xs" data-pic="crop">✂️ 從原卷框選</button><input type="file" accept="image/*" hidden data-picf></div></div>
+      <div class="row wrap"><button class="btn xs" data-pic="paste">📋 貼上截圖</button><button class="btn xs" data-pic="file">📁 選圖片</button><button class="btn xs" data-pic="crop">✂️ 從原卷框選</button><button class="btn xs" data-pic="lib">🗂 站內圖庫</button><input type="file" accept="image/*" hidden data-picf></div></div>
     <label class="fmfull">作答說明（不是原卷內容，只顯示在線上作答，例如「這一格：第 2 格」）<input data-f="tip" value="${fmEsc(it.tip || '')}" style="width:100%"></label>
     ${it.type === 'choice' || it.type === 'multi' ? `<label class="fmfull">選項（一行一個，格式「A. 內容」；只有代號就只寫代號）<textarea data-f="opts" rows="${Math.max(2, (it.options || []).length)}">${fmEsc(opt)}</textarea></label>` : ''}
-    <div class="fmrow"><label>標準答案 <input data-f="answer" value="${fmEsc(it.answer)}" placeholder="${it.type === 'multi' ? 'A,C' : it.type === 'choice' ? 'B' : it.type === 'manual' ? '（參考答案，可不填）' : '多個可接受答案用 | 隔開'}"></label>
+    <div class="fmrow">${it.type === 'choice' || it.type === 'multi' || it.type === 'manual'
+      ? `<label>標準答案 <input data-f="answer" value="${fmEsc(it.answer)}" placeholder="${it.type === 'multi' ? 'A,C' : it.type === 'choice' ? 'B' : '（參考答案，可不填）'}"></label>`
+      : `<span class="fmlab">標準答案</span><span class="fmparts">${parts.map((p, k) => `<span class="fmpart"><input data-fans value="${fmEsc(p)}" placeholder="第${k + 1}格">${k ? `<button type="button" class="btn xs" data-prm title="移除這一格">✕</button>` : ''}</span>`).join('')}<button type="button" class="btn xs" data-padd title="這一題再多一個作答格">＋格</button><span class="dim small">同一格多個可接受答案用 | 隔開</span></span>`}
       ${it.type !== 'manual' ? `<label class="fmck"><input type="checkbox" data-f="hand" ${it.hand ? 'checked' : ''}> 需老師看過程／部分給分（改為人工批改）</label>` : ''}</div>
     <div class="fmrow"><label>對應概念 <input data-f="concept" value="${fmEsc(it.concept)}" placeholder="例：分數除法" style="width:120px"></label><label>錯題練習關卡 <input data-f="practice" list="fmTasks" value="${fmEsc(it.practice)}" placeholder="選擇關卡" style="width:150px"></label>
       <span class="grow"></span><label class="fmck fmokc"><input type="checkbox" data-f="ok" ${it.ok ? 'checked' : ''}> ✅ 已對照原卷核對</label></div></div>`;
@@ -444,6 +447,17 @@ function fmTableDlg(ta, it, saveE) {
   };
   draw();
 }
+/* 站內圖庫：挑 assets/ 裡現成的圖片當題目附圖 */
+function fmLibDlg(onPick) {
+  if (!(window.MF_ASSETS || []).length) return toast('圖庫清單還沒載入（data/asset-index.js）');
+  modal(`<h2>🗂 站內圖庫</h2><input id="fmLibQ" placeholder="搜尋檔名，例如 math、food、ani…" style="width:100%;font-size:16px;padding:6px 10px;border:2px solid var(--line);border-radius:10px"><div id="fmLibG" class="fmlib"></div>`);
+  const G = $('#fmLibG'), Q = $('#fmLibQ');
+  const draw = () => { const q = Q.value.trim().toLowerCase();
+    const L = (window.MF_ASSETS || []).filter(a => !q || a.toLowerCase().includes(q)).slice(0, 60);
+    G.innerHTML = L.map(a => `<button type="button" class="fmlibit" data-a="${fmEsc(a)}" title="${fmEsc(a)}"><img src="assets/${a}" loading="lazy" alt=""><span>${fmEsc(a)}</span></button>`).join('') || '<p class="dim">找不到符合的圖片</p>';
+    G.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { closeModal(); onPick('assets/' + b.dataset.a); }); };
+  Q.oninput = draw; draw(); Q.focus();
+}
 function fmEditorBind(e) {
   const saveE = async (rerender) => { await fmPut('exams', e); if (!rerender) return; const sc = [document.scrollingElement, $('#screen'), document.querySelector('.fmform'), document.querySelector('.fmed')].map(x => x ? x.scrollTop : 0);
     await fmEditor(e); [document.scrollingElement, $('#screen'), document.querySelector('.fmform'), document.querySelector('.fmed')].forEach((x, i) => { if (x) x.scrollTop = sc[i]; }); };
@@ -468,9 +482,12 @@ function fmEditorBind(e) {
   $('#fmShot').onclick = () => $('#fmShotF').click();
   if ($('#fmCropNew')) $('#fmCropNew').onclick = () => fmCropDlg(e, blob => addShots([blob]));
   $('#fmShotF').onchange = ev => addShots([...ev.target.files]);
+  const okAll = $('#fmOkAll'); if (okAll) okAll.onclick = async () => { const mark = !e.items.every(it => it.ok);
+    if (!mark && !await fmAsk('取消全部題目的「已核對」勾選？')) return;
+    e.items.forEach(it => it.ok = mark); saveE(true); };
+  const pushPic = (it2, u) => { if (it2.img) { (it2.imgs = it2.imgs || []).unshift(it2.img); delete it2.img; } (it2.imgs = it2.imgs || []).push(u); };
   const setPic = async (i, blob, taEl) => { const u = await fmPicUrl(blob); if (!u) return toast('這不是圖片');
-    const it2 = e.items[i]; if (it2.img) { (it2.imgs = it2.imgs || []).unshift(it2.img); delete it2.img; }
-    (it2.imgs = it2.imgs || []).push(u); const n = fmImgs(it2).length; it2.ok = false; FM_ACT = null;
+    const it2 = e.items[i]; pushPic(it2, u); const n = fmImgs(it2).length; it2.ok = false; FM_ACT = null;
     if (taEl) { const rep = `〔圖${n}〕`, st = taEl.selectionStart ?? taEl.value.length, en = taEl.selectionEnd ?? taEl.value.length;
       taEl.value = taEl.value.slice(0, st) + rep + taEl.value.slice(en); it2.text = taEl.value; }
     toast(`📸 已放進第 ${it2.no || i + 1} 題`); saveE(true); };
@@ -487,6 +504,15 @@ function fmEditorBind(e) {
       else if (el.type === 'checkbox') it[f] = el.checked; else if (f === 'points') it.points = el.value === '' ? '' : +el.value; else it[f] = el.value;
       if (f !== 'ok' && f !== 'concept' && f !== 'practice' && f !== 'tip') it.ok = false;
       saveE(['type', 'points', 'ok', 'opts', 'hand'].includes(f) || f === 'no' || f === 'text' || f === 'answer' ? true : false); });
+    const partSave = () => { it.answer = [...box.querySelectorAll('[data-fans]')].map(x => x.value.trim()).join('；'); it.ok = false; saveE(true); };
+    const wirePart = sp => { const el = sp.querySelector('[data-fans]'); el.onchange = partSave;
+      const rm = sp.querySelector('[data-prm]'); if (rm) rm.onclick = () => { sp.remove(); partSave(); }; };
+    box.querySelectorAll('.fmpart').forEach(wirePart);
+    const padd = box.querySelector('[data-padd]');
+    if (padd) padd.onclick = () => { const n = box.querySelectorAll('[data-fans]').length;
+      const sp = document.createElement('span'); sp.className = 'fmpart';
+      sp.innerHTML = `<input data-fans placeholder="第${n + 1}格"><button type="button" class="btn xs" data-prm title="移除這一格">✕</button>`;
+      padd.before(sp); wirePart(sp); sp.querySelector('input').focus(); };
     box.addEventListener('pointerdown', () => { FM_ACT = +box.dataset.i; document.querySelectorAll('.fmit.act').forEach(x => x.classList.remove('act')); box.classList.add('act'); });
     box.addEventListener('focusin', () => { FM_ACT = +box.dataset.i; document.querySelectorAll('.fmit.act').forEach(x => x.classList.remove('act')); box.classList.add('act'); });
     const pf = box.querySelector('[data-picf]'); pf.onchange = ev => { if (ev.target.files[0]) setPic(+box.dataset.i, ev.target.files[0], pf._inline ? box.querySelector('textarea[data-f="text"]') : null); pf._inline = 0; pf.value = ''; };
@@ -495,6 +521,7 @@ function fmEditorBind(e) {
       if (t === 'pin') return insAt(`〔圖${+b.dataset.pi + 1}〕`);
       if (t === 'del') { if (!await fmAsk(`移除第 ${it.no} 題的圖 ${+b.dataset.pi + 1}？`)) return; fmImgDel(it, +b.dataset.pi); it.ok = false; return saveE(true); }
       if (t === 'crop') return fmCropDlg(e, blob => setPic(i, blob));
+      if (t === 'lib') return fmLibDlg(u => { pushPic(e.items[i], u); e.items[i].ok = false; FM_ACT = null; saveE(true); });
       try { const L = await navigator.clipboard.read(); for (const c of L) { const ty = c.types.find(x => /^image\//.test(x)); if (ty) return setPic(i, await c.getType(ty)); } toast('剪貼簿裡沒有圖片，請先截圖'); }
       catch (er) { toast('請直接按 Ctrl＋V（Mac：Cmd＋V）貼上截圖'); } });
     box.querySelector('[data-rm]').onclick = async () => { if (!await fmAsk(`刪除第 ${it.no} 題？`)) return; e.items.splice(+box.dataset.i, 1); saveE(true); };
@@ -546,7 +573,7 @@ function fmParse(text) {
     const om = it.text.split(/\s*[（(]\s*([A-DＡ-Ｄ])\s*[)）]\s*|\s+([A-D])[.．、]\s*|\s*([①②③④])\s*/);
     if (om.length >= 5) { const stem = om[0], opts = []; for (let k = 1; k < om.length; k += 4) { const key = om[k] || om[k + 1] || om[k + 2]; if (key) opts.push({ k: fmKey(key), t: (om[k + 3] || '').trim() }); }
       if (opts.length >= 2) { it.options = opts; it.text = stem.trim(); it.type = /[,，、]/.test(it.answer) ? 'multi' : 'choice'; it.answer = it.answer.split(/[,，、\s]+/).filter(Boolean).map(fmKey).join(','); } }
-    if (it.type === 'num' && it.answer && !/^[-+]?[\d０-９.,/\s又]+$/.test(it.answer)) it.type = 'text';
+    if (it.type === 'num' && it.answer && !/^[-+]?[\d０-９.,/\s又;；]+$/.test(it.answer)) it.type = 'text';
     if (it.type === 'num' && !it.answer) it.type = 'manual';
     it.text = it.text.trim(); });
   return out;
@@ -629,11 +656,13 @@ async function fmRun(preview) {
       : it.type === 'multi' ? `<div class="exopts">${it.options.map(o => `<button class="opt ${(a || []).includes(o.k) ? 'picked' : ''}" data-fmm="${fmEsc(o.k)}">${(a || []).includes(o.k) ? '☑' : '☐'} ${fmOptL(o)}</button>`).join('')}</div><p class="mnote small">複選題：可以選不只一個</p>`
       : it.type === 'money' ? fmMoneyHtml(it)
       : it.draw ? fmDrawingHtml(it, a)
+      : it.board ? fmBoardHtml(it, a)
+      : fmParts(it) ? `<div class="fields inline fmbf">${fmParts(it).map((_, k) => `<label class="fld"><span>第${k + 1}格</span><input class="num" data-fmb="${k}" ${it.type === 'num' ? 'inputmode="decimal"' : ''} autocomplete="off" value="${fmEsc((Array.isArray(a) ? a[k] : k ? '' : a) || '')}"></label>`).join('')}</div>`
       : it.type === 'num' && !it.hand ? `<div class="fields"><label class="fld"><span>答</span><input class="num" id="fmA" inputmode="decimal" autocomplete="off" value="${fmEsc(a || '')}"></label></div>`
       : `<textarea id="fmA" class="fmta" aria-label="作答欄" rows="${it.type === 'manual' || it.hand ? 5 : 2}" placeholder="${it.type === 'manual' || it.hand ? '把算式和答案寫在這裡' : '寫下答案'}">${fmEsc(a || '')}</textarea>`;
     const displayTitle = fmTitle(e);
     setScreen(`<div class="exam fmexam fm-answer-screen noic"><div class="exhd"><button class="btn sm" id="fmQuit">⏸ ${C.preview ? '結束預覽' : '先離開（會自動儲存）'}</button><b class="fm-answer-title">🦉 ${fmEsc(displayTitle)}${C.preview ? '（預覽）' : ''}${C.review ? '｜訂正中' : ''}</b>${C.deadline ? '<b id="cxTimer" class="cxtimer"></b>' : ''}<span class="dim small">${fmEsc(e.vid || '')}</span></div>
-      <div class="exdots">${e.items.map((x, i) => `<button class="${i === C.idx ? 'on' : ''} ${C.ans[i] != null && C.ans[i] !== '' && !(Array.isArray(C.ans[i]) && !C.ans[i].length) ? 'ok' : ''}" data-fmj="${i}" ${C.review && (C.review.pts || [])[i] != null && C.review.pts[i] < (+x.points || 0) ? 'style="border-color:#e0302a;color:#c0392b"' : ''}>${fmEsc(x.no)}</button>`).join('')}</div>
+      <div class="exdots">${e.items.map((x, i) => `<button class="${i === C.idx ? 'on' : ''} ${!fmBlank(C.ans[i]) ? 'ok' : ''}" data-fmj="${i}" ${C.review && (C.review.pts || [])[i] != null && C.review.pts[i] < (+x.points || 0) ? 'style="border-color:#e0302a;color:#c0392b"' : ''}>${fmEsc(x.no)}</button>`).join('')}</div>
       <div class="fmrun"><section class="exq${it.paper ? ' fm-paper-question' : ''}"><span class="exno">第 ${fmEsc(it.no)} 題（${it.points} 分）｜${C.idx + 1}／${e.items.length}</span><p class="q fmq">${stemHtml}</p>${fmPrevCtx(e, C.idx)}${fmImg(it)}${it.tip ? `<p class="fmtip">📝 ${fmEsc(it.tip)}</p>` : ''}${C.review ? (() => { const p = (C.review.pts || [])[C.idx], cm = (C.review.comments || [])[C.idx]; return p != null && p < (+it.points || 0) || cm ? `<p class="fmtc">🦉 ${p != null ? `這題 ${p}／${it.points} 分` : ''}${p != null && p < (+it.points || 0) ? '，請訂正' : ''}${cm ? '：' + fmEsc(cm) : ''}</p>` : `<p class="fmtip">⭕ 這題老師說對了</p>`; })() : ''}${fmPrompt(it)}${ans}${!locked ? fmSymbols(it) : ''}${work}
         <div class="row fmquestion-nav"><button class="btn" id="fmPrevQ" ${C.idx ? '' : 'disabled'}>◀ 上一題</button><span class="grow"></span>${C.idx < e.items.length - 1 ? '<button class="btn main" id="fmNext">下一題 ▶</button>' : `<button class="btn main" id="fmSubmit">${C.review ? '📮 交訂正' : '📮 交卷'}</button>`}</div></section>
         ${files.length ? `<details class="fmorigd" ${!it.paper && innerWidth > 900 ? 'open' : ''}><summary>📄 對照原卷（圖形、表格請看原卷）</summary>${fmOrigHtml(files)}</details>` : ''}</div></div>`, 'formal');
@@ -644,6 +673,17 @@ async function fmRun(preview) {
       document.querySelector(`[data-fmj="${C.idx}"]`)?.classList.toggle('ok', !fmBlank(value));
     };
     const inp = $('#fmA'); if (inp) { inp.oninput = () => saveAnswer(inp.value); fmBindSymbols(inp); }
+    const mbs = [...document.querySelectorAll('[data-fmb]')];
+    if (mbs.length) {
+      let focusEl = mbs[0]; const fields = mbs[0].closest('.fields');
+      mbs.forEach(el => {
+        const k = +el.dataset.fmb;
+        el.addEventListener('focus', () => focusEl = el);
+        el.oninput = () => { const arr = Array.isArray(C.ans[C.idx]) ? [...C.ans[C.idx]] : []; arr[k] = el.value; saveAnswer(arr); };
+        el.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); const nx = document.querySelector(`[data-fmb="${k + 1}"]`); if (nx) nx.focus(); } };
+      });
+      fmBindSymbols({ setRangeText: (...x) => focusEl.setRangeText(...x), dispatchEvent: ev => focusEl.dispatchEvent(ev), closest: () => fields, focus: o => focusEl.focus(o), get selectionStart() { return focusEl.selectionStart; }, get selectionEnd() { return focusEl.selectionEnd; } });
+    }
     if (!locked && it.type === 'money') fmMoneyMount(it, a, saveAnswer);
     if (!locked && it.draw) fmDrawingMount(it, a, saveAnswer);
     fmWorkBind(it,C.work[C.idx],value => {
@@ -666,7 +706,18 @@ async function fmRun(preview) {
   };
   draw();
 }
-const fmBlank = a => a == null || a === '' || (Array.isArray(a) && !a.length) || (typeof a === 'object' && !Array.isArray(a) && !(a.sel || []).length && !fmMoneySum0(a.cnt) && !(a.pen || []).length);
+const fmParts = it => { if (!['num', 'text'].includes(it.type) || !/[;；]/.test(String(it.answer || ''))) return null; const p = String(it.answer).split(/[;；]/).map(s => s.trim()); while (p.length && p[p.length - 1] === '') p.pop(); return p.length > 1 ? p : null; };
+/* 定位板作答：it.board = { heads:['百位','十位','個位'], rows:[['156','','',''],...] } 空字串格=輸入格（依序對應 answer 用；分隔的每一格） */
+const fmBoardHtml = (it, a) => {
+  const b = it.board || {}; let k = -1;
+  const cell = v => {
+    if (v !== '' && v != null) return `<td class="fmbc fmbx">${fmEsc(v)}</td>`;
+    k++; const kk = k;
+    return `<td class="fmbc"><input class="num fmbi" data-fmb="${kk}" ${it.type === 'num' ? 'inputmode="decimal"' : ''} autocomplete="off" value="${fmEsc((Array.isArray(a) ? a[kk] : '') || '')}"></td>`;
+  };
+  return `<table class="fmboard">${(b.heads || []).length ? `<thead><tr>${b.heads.map(h => `<th class="fmbc">${fmEsc(h)}</th>`).join('')}</tr></thead>` : ''}<tbody>${(b.rows || []).map(r => `<tr>${r.map(cell).join('')}</tr>`).join('')}</tbody></table>`;
+};
+const fmBlank = a => a == null || a === '' || (Array.isArray(a) && !a.some(x => x != null && String(x).trim() !== '')) || (typeof a === 'object' && !Array.isArray(a) && !(a.sel || []).length && !fmMoneySum0(a.cnt) && !(a.pen || []).length);
 const fmMoneySum0 = c => Object.entries(c || {}).reduce((s, [d, n]) => s + (+d) * (+n || 0), 0);
 const FM_SUBMITTING = new WeakSet();
 async function fmSubmit(e, C, force) {
@@ -726,6 +777,14 @@ function fmAuto(it, a, work) {   // 回傳 得分 或 null（需人工）
   if (it.type === 'money') { const m = it.money || {}, s = fmMoneySum(it, a); if (!s && (a.pen || []).length) return null; return s === +m.target ? P : 0; }
   if (it.type === 'choice') return fmKey(a) === fmKey(it.answer) ? P : 0;
   if (it.type === 'multi') { const A = String(it.answer).split(/[,，、\s]+/).filter(Boolean).map(fmKey).sort().join(','); return [].concat(a).map(fmKey).sort().join(',') === A ? P : 0; }
+  const parts = fmParts(it);
+  if (parts) { const got = Array.isArray(a) ? a : [a]; let okc = 0;
+    parts.forEach((p, k) => { const sub = got[k] == null ? '' : String(got[k]);
+      const alts = p.split('|').map(s => s.trim()).filter(Boolean);
+      let hit = alts.some(x => fmN(x) === fmN(sub));
+      if (!hit && it.type === 'num') { const v = fmNum(sub); hit = !isNaN(v) && alts.some(x => { const w = fmNum(x); return !isNaN(w) && Math.abs(w - v) < 1e-9; }); }
+      if (hit) okc++; });
+    return fmR(P * okc / parts.length); }
   const alts = String(it.answer).split('|').map(s => s.trim()).filter(Boolean);
   if (it.type === 'num') { const v = fmNum(a); if (!isNaN(v) && alts.some(x => { const w = fmNum(x); return !isNaN(w) && Math.abs(w - v) < 1e-9; })) return P; return alts.some(x => fmN(x) === fmN(a)) ? P : 0; }
   return alts.some(x => fmN(x) === fmN(a)) ? P : 0;

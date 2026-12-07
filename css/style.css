@@ -1642,6 +1642,19 @@ button.tbcard.s2ed.on{border-color:#f6a9c4;outline:none;background:#fff0f6}
 .fm-paper-question .fmimg { max-height:none; width:min(100%,510px); }
 .fm-paper-question .fm-drawing canvas { width:min(100%,510px); }
 .fm-symbols { margin-top:10px; }
+.fmboard { border-collapse:collapse; margin:10px 0; }
+.fmbc { border:2px solid #8a6d3b; background:#fffdf6; padding:6px 10px; text-align:center; font-size:20px; font-weight:700; min-width:86px; }
+th.fmbc { background:#f5e6c8; font-size:17px; }
+.fmbi { width:64px; font-size:22px; text-align:center; border:none; background:transparent; font-weight:700; padding:2px; }
+.fmbi:focus { outline:3px solid #7fb2ff; border-radius:6px; }
+.fmlab { font-weight:700; white-space:nowrap; }
+.fmparts { display:inline-flex; flex-wrap:wrap; gap:6px; align-items:center; }
+.fmpart { display:inline-flex; align-items:center; gap:2px; }
+.fmpart input { width:120px; }
+.fmlib { display:grid; grid-template-columns:repeat(auto-fill,minmax(96px,1fr)); gap:8px; max-height:55vh; overflow:auto; margin-top:8px; }
+.fmlibit { display:flex; flex-direction:column; align-items:center; gap:4px; border:2px solid var(--line); border-radius:10px; padding:6px; background:#fff; cursor:pointer; }
+.fmlibit img { width:64px; height:64px; object-fit:contain; }
+.fmlibit span { font-size:11px; word-break:break-all; max-height:2.6em; overflow:hidden; }
 .fm-symbol-keys { display:flex; flex-wrap:wrap; gap:6px; }
 .fm-symbol-keys .btn { min-width:38px; min-height:36px; padding:4px 9px; }
 #fmFrac:not([hidden]) {
