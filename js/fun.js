@@ -581,18 +581,19 @@ function gachaGo() {
   const free = !g.free;
   if (!free && ST.leaves < GACHA_COST) return;
   if (free) g.free = 1; else ST.leaves -= GACHA_COST;
-  g.pulls++; save(); hud(); sfx('buy');
+  /* 先抽好並立即發獎＋存檔（動畫中途關掉也不會被吃券） */
+  const p = gachaPull(); let html = '', r = 0;
+  if (p.type === 'furn') { const f = FURN[p.k]; r = f.r || 0; ST.owned[p.k] = 1; html = `<div class="gprize r${r}"><svg viewBox="0 0 120 125">${f.draw()}</svg><b>${f.name}</b>${rchip(r)}${furnTagChip(f)}${f.use ? `<small class="fuse">${f.use}</small>` : ''}<span>已放進小屋背包 🎒</span></div>`; }
+  else if (p.type === 'leaves') { r = p.v >= 150 ? 3 : p.v >= 80 ? 1 : 0; ST.leaves += p.v; html = `<div class="gprize r${r}"><div class="femoji">🍃</div><b>葉子幣 ${p.v}</b>${rchip(r)}</div>`; }
+  else { r = 4; ST.items = ST.items || {}; ST.items.rename = 1; html = `<div class="gprize r4"><div class="femoji">🎫</div><b>改名卡</b>${rchip(4)}<span>可以放一個新名字</span></div>`; }
+  g.pulls++; g.best = Math.max(g.best, r); save(); hud(); sfx('buy');
   const btn = $('#gpull'), cap = $('#gcap'), mach = $('#gmach'), out = $('#gout');
   btn.disabled = true; out.innerHTML = '';
-  mach.classList.add('spin'); cap.className = 'gcap drop';
+  mach.classList.add('spin'); cap.className = 'gcap drop'; sfx('crank');
   setTimeout(() => {
     if (!cap.isConnected) return;
-    mach.classList.remove('spin'); cap.classList.add('open');
-    const p = gachaPull(); let html = '', r = 0;
-    if (p.type === 'furn') { const f = FURN[p.k]; r = f.r || 0; ST.owned[p.k] = 1; html = `<div class="gprize r${r}"><svg viewBox="0 0 120 125">${f.draw()}</svg><b>${f.name}</b>${rchip(r)}${furnTagChip(f)}${f.use ? `<small class="fuse">${f.use}</small>` : ''}<span>已放進小屋背包 🎒</span></div>`; }
-    else if (p.type === 'leaves') { r = p.v >= 150 ? 3 : p.v >= 80 ? 1 : 0; ST.leaves += p.v; html = `<div class="gprize r${r}"><div class="femoji">🍃</div><b>葉子幣 ${p.v}</b>${rchip(r)}</div>`; }
-    else { r = 4; ST.items = ST.items || {}; ST.items.rename = 1; html = `<div class="gprize r4"><div class="femoji">🎫</div><b>改名卡</b>${rchip(4)}<span>可以放一個新名字</span></div>`; }
-    g.best = Math.max(g.best, r); save(); hud();
+    mach.classList.remove('spin'); cap.classList.add('open'); sfx('pop');
+    save(); hud();
     out.innerHTML = html;
     sfx(r >= 3 ? 'win' : 'ok'); if (r >= 3) { try { celebrate(true); } catch (e) {} }
     const stillFree = g.free === 0, can = ST.leaves >= GACHA_COST;
@@ -626,7 +627,40 @@ function otterPull() {
   const pool = OT_TIERS[ti].items;
   return { k: pool[Math.floor(Math.random() * pool.length)], ti };
 }
-let OTRUN = 0;
+let OTRUN = 0, OTBUSY = 0;
+/* 扭蛋攤音樂盒循環：開著攤位時播輕快小曲，關掉或轉蛋時淡出；全域音樂暫停讓位 */
+let OTG_MUS = null;
+function otgMusicStart() {
+  if (OTG_MUS || typeof ac !== 'function' || !music) return;
+  const a = ac(); if (!a) return;
+  if (typeof bgmEl !== 'undefined' && bgmEl) bgmEl.pause();
+  const SEQ = [784, 988, 1175, 988, 1319, 1175, 988, 784, 880, 988, 1175, 1319, 1568, 1319, 1175, 988], BASS = [392, 330, 440, 392];
+  const g = a.createGain(); g.gain.value = 0.10; g.connect(a.destination);
+  const mus = { on: 1, step: 0, iv: null, g };
+  const tick = () => {
+    if (!mus.on) return;
+    const t = a.currentTime, i = mus.step % SEQ.length;
+    const o = a.createOscillator(), og = a.createGain();
+    o.type = 'sine'; o.frequency.value = SEQ[i];
+    og.gain.setValueAtTime(0.0001, t); og.gain.exponentialRampToValueAtTime(0.55, t + 0.02); og.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+    o.connect(og); og.connect(g); o.start(t); o.stop(t + 0.55);
+    if (i % 4 === 0) { const b = a.createOscillator(), bg = a.createGain(); b.type = 'triangle'; b.frequency.value = BASS[(i / 4) % 4];
+      bg.gain.setValueAtTime(0.0001, t); bg.gain.exponentialRampToValueAtTime(0.35, t + 0.03); bg.gain.exponentialRampToValueAtTime(0.0001, t + 1.0);
+      b.connect(bg); bg.connect(g); b.start(t); b.stop(t + 1.05); }
+    mus.step++;
+    mus.iv = setTimeout(tick, 240);
+  };
+  mus.iv = setTimeout(tick, 60);
+  OTG_MUS = mus;
+  document.addEventListener('visibilitychange', otgVis);
+}
+function otgVis() { if (!OTG_MUS) return; if (document.hidden) otgMusicStop(1); }
+function otgMusicStop(keep) {
+  const mus = OTG_MUS; OTG_MUS = null; document.removeEventListener('visibilitychange', otgVis);
+  if (mus) { mus.on = 0; clearTimeout(mus.iv); try { const t = ac().currentTime; mus.g.gain.setTargetAtTime(0.0001, t, 0.08); setTimeout(() => { try { mus.g.disconnect(); } catch (e) {} }, 500); } catch (e) {} }
+  if (!keep && typeof music !== 'undefined' && music && typeof bgmPlay === 'function') bgmPlay();
+}
+setInterval(() => { if (OTG_MUS && !document.querySelector('#otst')) otgMusicStop(); }, 400);
 /* 玻璃球裡隨機排滿扭蛋（五級蛋混合，兩層堆疊） */
 function otDome() {
   const eggs = [];
@@ -644,7 +678,8 @@ function otRefill() {  /* 抽完自動補充：重新隨機排滿，淡入 */
   d.innerHTML = otDome(); d.classList.remove('fill'); void d.offsetWidth; d.classList.add('fill');
 }
 function otterGacha() {
-  sfx('tap'); const o = otterSt();
+  sfx('tap'); const o = otterSt(); OTRUN++; OTBUSY = 0;   /* 重新開攤：作廢上次動畫排程、解除忙碌鎖 */
+  otgMusicStart();
   modal(`<h2>🥚 水獺扭蛋攤</h2>
     <p class="mnote center">小水獺：「用釣魚任務拿到的券轉一顆蛋，把池塘的紀念品帶回小屋吧！」</p>
     <div class="otstage" id="otst">
@@ -696,7 +731,7 @@ function otterInfo(tab) {
 }
 /* 轉蛋：先決定獎品並立即存檔，再播動畫 */
 function otterGo() {
-  const o = otterSt(); if (!o.tix || OTRUN) return;
+  const o = otterSt(); if (!o.tix || OTBUSY) return; OTBUSY = 1;
   o.tix--; const { k, ti } = otterPull();
   const dup = !!ST.owned[k], tier = OT_TIERS[ti];
   if (dup) o.shells += tier.shell; else ST.owned[k] = 1;
@@ -716,23 +751,25 @@ function otterGo() {
   window.OT = window.OT || {}; OT.ts = [];
   if (rm) { egg.classList.add('go'); eggOpen(); done(); return; }
   /* 1. 轉握把：機身兩幀切換＋蛋在玻璃球裡滾動 */
-  st.classList.add('crank');
+  st.classList.add('crank'); sfx('crank');
   let flip = 0; OT.iv = setInterval(() => { flip ^= 1; mach.src = `assets/gacham-${flip ? 'b' : 'a'}.webp`; }, 160);
-  OT.ts.push(setTimeout(() => { if (run !== OTRUN) return; clearInterval(OT.iv); st.classList.remove('crank'); mach.src = 'assets/gacham-a.webp';
+  OT.ts.push(setTimeout(() => { if (run !== OTRUN || !st.isConnected) return; clearInterval(OT.iv); st.classList.remove('crank'); mach.src = 'assets/gacham-a.webp';
     /* 2. 抽中的蛋從玻璃球往下掉進木托盤，輕彈停住 */
-    egg.classList.add('go'); sfx('tap');
+    egg.classList.add('go'); sfx('drop');
   }, 640));
   /* 3. 打開蛋殼：輕晃→上蓋抬起、獎品升出 */
-  OT.ts.push(setTimeout(() => { if (run !== OTRUN) return; egg.classList.add('shake'); }, 1150));
-  OT.ts.push(setTimeout(() => { if (run !== OTRUN) return; egg.classList.remove('shake'); eggOpen();
+  OT.ts.push(setTimeout(() => { if (run !== OTRUN || !st.isConnected) return; egg.classList.add('shake'); sfx('tap'); }, 1150));
+  OT.ts.push(setTimeout(() => { if (run !== OTRUN || !st.isConnected) return; egg.classList.remove('shake'); eggOpen(); sfx('pop');
     /* 4. 星光＋結果卡 */
-    const sp = $('#otspark'); sp.hidden = false; sp.classList.add('on');
-    sfx(ti >= 3 ? 'win' : 'ok'); if (ti >= 3) { try { celebrate(true); } catch (e) { } }
+    const sp = $('#otspark'); if (sp) { sp.hidden = false; sp.classList.add('on'); }
+    sfx(ti >= 4 ? 'sparkle' : ti >= 3 ? 'win' : 'ok'); if (ti >= 3) { try { celebrate(true); } catch (e) { } }
   }, 1750));
   OT.ts.push(setTimeout(done, 2100));
 }
 function otterShow(k, ti, dup) {
+  OTBUSY = 0;
   const o = otterSt(), f = FURN[k], tier = OT_TIERS[ti], res = $('#otres'), skip = $('#otskip');
+  if (!res || !res.isConnected) return;
   if (skip) skip.hidden = true;
   res.innerHTML = `<div class="gprize r${ti} otcard">${!dup ? '<i class="fb-anim fp-new"><img src="assets/fnew.webp" alt="NEW"></i>' : ''}
     <svg viewBox="0 0 120 125">${f.draw()}</svg><b>${f.name}</b>${rchip(ti)}${typeof furnTagChip === 'function' ? furnTagChip(f) : ''}
@@ -786,7 +823,6 @@ const FURN_DRAW = {
 };
 /* 使用者提供的家具圖（切片 webp）：底部對齊 y=118 基準線 */
 const FURN_IMG = (k, style = '') => `<image href="assets/fui-${k}.webp" x="0" y="-7" width="120" height="125" preserveAspectRatio="xMidYMax meet"${style ? ` style="${style}"` : ''}/>`;
-const FURN_SET = (set, v) => `<image href="assets/${set}/furn-${set}-${v}.webp" x="0" y="-7" width="120" height="125" preserveAspectRatio="xMidYMax meet"/>`;
 /* 扭蛋五級代表獎品＋生活用品＋收藏展示＋寵物用品 */
 Object.assign(FURN, {
   lilyrug: { name: '荷葉地毯', cat: 'R', r: 0, w: 1.6, price: 120, act: 'rug', use: '鋪在地板上改變配色；寵物踩過會冒幾顆泡泡', draw: FURN_DRAW.lilyrug },
@@ -818,13 +854,6 @@ Object.assign(FURN, {
   partywall: { name: '派對布幕', cat: 'B', r: 0, w: 1.2, wall: true, price: 160, act: 'photo', use: '選站位和背景，拍一張小屋合照', draw: () => FURN_IMG('partywall') },
   shelldeco: { name: '小貝殼擺件', cat: 'S', r: 0, w: 0.6, price: 90, use: '擺在桌面或地板，紀念今天的池塘', draw: FURN_DRAW.shelldeco },
   fishruler: { name: '魚形尺', cat: 'S', r: 1, w: 1.0, price: 0, use: '幫水獺做觀察紀錄換來的魚形木尺，集滿 5 枚觀察章的獎勵', draw: FURN_DRAW.fishruler },
-  woodcrate: { name: '小森木箱', cat: 'S', r: 0, w: 0.9, price: 140, act: 'crate', new: 1, prevs: ['act-01', 'act-02', 'act-03', 'act-04'], use: '點一下打開／蓋上木箱', draw: (p, v) => FURN_SET('wood-crate', v || (p && p.open ? 'act-03' : 'turn-front')) },
-  treasurechest: { name: '愛心寶箱', cat: 'S', r: 1, w: 0.9, price: 220, act: 'crate', new: 1, prevs: ['act-01', 'act-02', 'act-03', 'act-04'], use: '點一下打開／關上寶箱', draw: (p, v) => FURN_SET('treasure-chest', v || (p && p.open ? 'act-03' : 'turn-front')) },
-  stove: { name: '小花暖爐', cat: 'F', r: 1, w: 1.0, price: 260, act: 'crate', new: 1, prevs: ['act-01', 'act-02', 'act-03', 'act-04'], fx: ['🔥', '💨', '✨'], onMsg: '添了柴火，煙囪冒出一圈圈煙 🔥', offMsg: '爐火小下來了，還留著暖暖的餘溫 ♨️', use: '點一下添柴，煙囪冒煙', draw: (p, v) => FURN_SET('stove', v || (p && p.open ? 'act-03' : 'turn-front')) },
-  nightstand: { name: '花園床頭櫃', cat: 'F', r: 0, w: 0.9, price: 180, act: 'crate', new: 1, prevs: ['act-01', 'act-02', 'act-03', 'act-04'], fx: ['📖', '🧸', '✨'], onMsg: '拉開抽屜，看看裡面收著什麼 📖', offMsg: '把抽屜關好了', use: '點一下拉開／關上抽屜', draw: (p, v) => FURN_SET('nightstand', v || (p && p.open ? 'act-03' : 'turn-front')) },
-  mushseat: { name: '花花蘑菇凳', cat: 'F', r: 0, w: 0.8, price: 170, act: 'seat', new: 1, prevs: ['act-01', 'act-02', 'act-03', 'act-04'], use: '點一下，寵物會跑來坐坐休息', draw: (p, v) => FURN_SET('mushroom-seat', v || (p && p.sit ? 'act-02' : 'turn-front')) },
-  lighthouse: { name: '小燈塔', cat: 'L', r: 1, w: 0.9, price: 280, act: 'lamp', new: 1, prevs: ['act-01', 'act-02', 'act-03', 'act-04'], use: '點一下開燈，塔頂亮起暖黃的光', draw: (p, v) => FURN_SET('lighthouse-model', v || ['turn-front', 'act-02', 'act-03'][typeof HFX !== 'undefined' ? HFX.lamp : 0]) },
-  giftbox: { name: '森之禮物盒', cat: 'S', r: 0, w: 0.8, price: 130, act: 'crate', new: 1, prevs: ['act-01', 'act-02', 'act-03', 'act-04'], fx: ['🎁', '✨', '⭐'], onMsg: '禮物閃閃發亮，裡面一定有驚喜 🎁', offMsg: '禮物乖乖等著被打開 🎀', use: '點一下，禮物閃閃發亮', draw: (p, v) => FURN_SET('gift-box', v || (p && p.open ? 'act-03' : 'turn-front')) },
 });
 /* 舊家具依分類＋名稱自動配上互動與用途，讓每件家具點了都有反應 */
 Object.entries(FURN).forEach(([k, f]) => {
@@ -889,11 +918,11 @@ function furnTap(i) {
   sfx('tap');
   const g = RG(roomKey()), [ax, ay] = itemAnchor(p, g);
   const fn = { lamp: furnLamp, win: furnWin, seat: furnSeat, petitem: furnPetItem, petfood: furnPetItem, music: furnMusic, rug: furnRug, aqua: furnAqua, show: furnShow, mail: furnMail, board: furnBoard, photo: furnPhoto, fountain: furnFountain, frame: furnFrame, plant: furnPlant,
-    door: furnDoor, stairs: furnStairs, portal: furnPortal, clock: furnClock, mirror: furnMirror, chest: furnChest, crate: furnCrate, clothes: furnClothes, book: furnBook, desk: furnBoard, vanity: furnVanity, fire: furnFire, tv: furnTv, appliance: furnAppliance, bin: furnBin, table: furnTable, cabinet: furnCabinet, green: furnGreen, shell: furnShell, ruler: furnRuler, crystal: furnCrystal, pretty: furnPretty }[f.act];
+    door: furnDoor, stairs: furnStairs, portal: furnPortal, clock: furnClock, mirror: furnMirror, chest: furnChest, clothes: furnClothes, book: furnBook, desk: furnBoard, vanity: furnVanity, fire: furnFire, tv: furnTv, appliance: furnAppliance, bin: furnBin, table: furnTable, cabinet: furnCabinet, green: furnGreen, shell: furnShell, ruler: furnRuler, crystal: furnCrystal, pretty: furnPretty }[f.act];
   if (fn) fn(p, i, f, g, ax, ay);
 }
 /* 燈具：關→暖光→夜燈→關 */
-function furnLamp() { HFX.lamp = (HFX.lamp + 1) % 3; if (typeof drawRoom === 'function') drawRoom(); else lampApply(); toast(['燈關掉了', '亮起暖暖的燈光 ✨', '換成柔和的夜燈 🌙'][HFX.lamp]); }
+function furnLamp() { HFX.lamp = (HFX.lamp + 1) % 3; lampApply(); toast(['燈關掉了', '亮起暖暖的燈光 ✨', '換成柔和的夜燈 🌙'][HFX.lamp]); }
 function lampApply() {
   const svg = document.getElementById('room'); if (!svg) return;
   const old = svg.querySelector('#fxglow'); if (old) old.remove();
@@ -1026,16 +1055,10 @@ function furnClock() {
 /* 立鏡：照出今天的自己 */
 function furnMirror() {
   let av = ''; try { av = animal(ST.avatar || 'bear', 60, 118, 1); } catch (e) { av = animal('bear', 60, 118, 1); }
-  modal(`<h2>🪞 照鏡子</h2><div class="center mepack">${packImg('front', 'pk-mir')}<svg viewBox="0 0 120 125" style="width:170px">${av}</svg></div><p class="mnote center">鏡子裡的${(VIEW ? VIEW.n : ST.name) || '你'}，今天也很可愛！✨</p>`);
+  modal(`<h2>🪞 照鏡子</h2><div class="center mepack${PK_LOW[ST.avatar] ? ' pkfront' : ''}">${packImg('front', 'pk-mir')}<svg viewBox="0 0 120 125" style="width:170px">${av}</svg></div><p class="mnote center">鏡子裡的${(VIEW ? VIEW.n : ST.name) || '你'}，今天也很可愛！✨</p>`);
 }
 /* 寶箱：開出亮晶晶的回憶 */
 function furnChest(p, i, f, g, ax, ay) { sfx('coin'); fxBurst(ax, ay - 14, ['✨', '💎', '🪙', '⭐'], 'fxheart', 6); toast('打開寶箱，裡面裝著閃亮亮的回憶 ✨'); }
-/* 開闔型家具（木箱、寶箱、抽屜、暖爐…）：點一下切換狀態 */
-function furnCrate(p, i, f, g, ax, ay) {
-  p.open = !p.open; save(); drawRoom();
-  if (p.open) { sfx('coin'); fxBurst(ax, ay - 14, f.fx || ['✨', '🍄', '🌰', '⭐'], 'fxheart', 5); toast(f.onMsg || `打開${f.name}，裡面藏著森林的小寶物 ✨`); }
-  else toast(f.offMsg || `把${f.name}蓋好了 📦`);
-}
 /* 衣櫃衣架：挑衣服 */
 function furnClothes(p, i, f, g, ax, ay) { fxBurst(ax, ay - 14, ['👗', '🎀', '👒', '🧦'], 'fxheart', 6); toast('翻一翻，挑一套好看的衣服 👗'); }
 /* 書櫃書架：抽本書看 */

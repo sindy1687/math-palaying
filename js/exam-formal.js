@@ -22,10 +22,44 @@ function fmMath(value) {
   }
   return html + fmEsc(text.slice(index));
 }
+/* 題目文字的排版標記：〔表格〕…〔/表格〕（收尾標記可省略）、〔粗〕〔紅〕〔藍〕〔綠〕〔大〕〔小〕〔底線〕…〔/〕 */
+const FM_MARKS = { 粗: 'b', 紅: 'r', 藍: 'bl', 綠: 'g', 大: 'lg', 小: 'sm', 底線: 'u' };
+function fmTableHtml(body) {
+  const rows = String(body).split('\n').map(s => s.trim()).filter(Boolean);
+  if (!rows.length) return '';
+  return `<table class="fmtab"><tbody>${rows.map(row => {
+    const head = row.startsWith('!'), r2 = head ? row.slice(1) : row;
+    const cells = (/[|｜\t]/.test(r2) ? r2.split(/[|｜\t]/) : r2.split(/　+| {2,}/)).map(c => fmMath(c.trim()));
+    return `<tr>${cells.map(c => `<t${head ? 'h' : 'd'}>${c}</t${head ? 'h' : 'd'}>`).join('')}</tr>`;
+  }).join('')}</tbody></table>`;
+}
+function fmRich(value, it) {
+  const tables = [];
+  const t = String(value ?? '').replace(/〔表格〕([\s\S]*?)(?:〔\/表格〕|$)/g, (m, body) => { tables.push(fmTableHtml(body)); return `\u0000${tables.length - 1}\u0000`; });
+  let html = fmMath(t);
+  for (const [k, c] of Object.entries(FM_MARKS)) html = html.replace(new RegExp(`〔${k}〕([\\s\\S]*?)〔/〕`, 'g'), `<span class="fmk-${c}">$1</span>`);
+  html = html.replace(/\u0000(\d+)\u0000/g, (m, i) => tables[+i]);
+  if (it) html = html.replace(/〔圖(\d+)〕/g, (m, n) => { const u = fmImgs(it)[+n - 1]; return u ? `<img class="fmimg" src="${fmEsc(u)}" alt="${fmEsc(it.imgAlt || '題目附圖')}">` : ''; });
+  return html;
+}
+/* 題目所有附圖（舊版 it.img 單圖＋新版 it.imgs 多圖合併，圖N 指這裡的第 N 張） */
+const fmImgs = it => { const L = []; if (it && it.img) L.push(it.img); ((it && it.imgs) || []).forEach(u => { if (u && !L.includes(u)) L.push(u); }); return L; };
+/* 冊-單元-卷序：sid/id 例 SBY3-3-02 → unit '3-3'、paper 2；沒有 sid 就從標題「01 … 3-3 …」解析 */
+const fmSeq = e => {
+  const m = String(e && (e.sid || e.id) || '').match(/(\d+)[-－](\d+)(?:[-－](\d+))?/);
+  if (m) return { unit: `${+m[1]}-${+m[2]}`, paper: m[3] ? +m[3] : 1 };
+  const m2 = String((e && e.title) || '').match(/^0*(\d+)\s[\s\S]*?(\d+)[-－](\d+)/);
+  if (m2) return { unit: `${+m2[2]}-${+m2[3]}`, paper: +m2[1] };
+  return null;
+};
+const fmSeqKey = e => { const s = fmSeq(e); if (!s) return 1e12; const [a, b] = s.unit.split('-').map(Number); return a * 1e6 + b * 1e3 + s.paper; };
+const fmSeqChip = e => { const s = fmSeq(e); return s ? `<span class="fmseq">${s.unit}・${String(s.paper).padStart(2, '0')}卷</span> ` : ''; };
+const fmImgDel = (it, ii) => { const L = fmImgs(it); L.splice(ii, 1); if (L.length) { it.img = L.shift(); it.imgs = L; } else { delete it.img; delete it.imgs; } };
 const fmHash = s => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return (h >>> 0).toString(36).toUpperCase().padStart(7, '0'); };
 const fmNow = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`; };
 const fmId = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-const fmImg = it => it.img ? `<img class="fmimg" src="${fmEsc(it.img)}" alt="${fmEsc(it.imgAlt || '題目附圖')}">` : '';
+/* 已用 〔圖N〕 排進題目文字裡的圖，不再重複顯示在題目下方 */
+const fmImg = it => fmImgs(it).filter((u, i) => !new RegExp(`〔圖${i + 1}〕`).test(it.text || '')).map(u => `<img class="fmimg" src="${fmEsc(u)}" alt="${fmEsc(it.imgAlt || '題目附圖')}">`).join('');
 const fmPrompt = it => it.responseLabel ? `<p class="fmresponse">${fmEsc(it.responseLabel)}</p>` : '';
 function fmTitle(value) {
   const title = typeof value === 'string' ? value : value?.topic || value?.title || '';
@@ -40,7 +74,7 @@ const FM_MATH_KEYS = [['＋','加'],['−','減'],['×','乘'],['÷','除'],['�
 function fmSymbols(it) {
   if (it.draw || !['num','text','manual'].includes(it.type)) return '';
   const fraction = it.math === 'fraction' || /\d+\s*[/／⁄]\s*\d+/.test((it.answer || '') + ' ' + (it.text || ''));
-  if (!it.math && !fraction && !/列出.{0,4}(?:算式|等式)|[＞＜]\s*[、或]\s*[＞＜]|乘法|[×÷]|加法|[＋]|減法|[−－]|定位|位值|位數|讀作|寫作|[兆億萬]/.test(it.text || '')) return '';
+  if (!it.math && !fraction && !/列出.{0,4}(?:算式|等式)|[＞＜]\s*[、或]\s*[＞＜]/.test(it.text || '')) return '';
   return `<div class="fm-symbols">
     ${fraction ? '<button type="button" id="fmFracView" aria-label="編輯作答" hidden></button>' : ''}
     <div class="fm-symbol-keys" role="group" aria-label="數學符號">
@@ -150,7 +184,7 @@ async function fmSiteLoad() {
 /* ---------- 狀態 ---------- */
 let FMT = 'list', FM_TEACH = false, FM_EDIT = null, FM_MSG = '', FM_ACT = null, FM_PASTE = null;
 /* 原卷用「承上題／同上」：保留原文，另外附上前一題讓學生看條件（不改題目、題號、配分） */
-function fmPrevCtx(e, i) { const it = e.items[i], t = String(it && it.text || ''); if (!/承上|同上|上題|上表|上圖/.test(t) || i < 1) return ''; let j = i - 1; while (j > 0 && /承上|同上/.test(String(e.items[j].text || ''))) j--; const prev = e.items.slice(j, i); return `<details class="fmprev" open><summary>📄 查看前面的題目（題組條件）</summary>${prev.map(p => `<p><b>第 ${fmEsc(p.no)} 題</b>　${fmMath(p.text)}</p>${fmImg(p)}`).join('')}</details>`; }
+function fmPrevCtx(e, i) { const it = e.items[i], t = String(it && it.text || ''); if (!/承上|同上|上題|上表|上圖/.test(t) || i < 1) return ''; let j = i - 1; while (j > 0 && /承上|同上/.test(String(e.items[j].text || ''))) j--; const prev = e.items.slice(j, i); return `<details class="fmprev" open><summary>📄 查看前面的題目（題組條件）</summary>${prev.map(p => `<p><b>第 ${fmEsc(p.no)} 題</b>　${fmRich(p.text, p)}</p>${fmImg(p)}`).join('')}</details>`; }
 const fmCurKey = () => 'mf_fm_cur:' + PL.cur;
 const fmOldDraft = () => PL.cur === 'p1' && PL.list.length === 1 ? localStorage.getItem('mf_fm_cur') : null;
 const fmCur = {
@@ -172,7 +206,7 @@ async function fmOpen(tab) {
     const k = await tchKey(); if (k) { FM_TEACH = true; FM_TPW = k; }
   }
   await fmSiteLoad(); fmUpFlush(); CLASSROOM.flush();
-  const E = (await fmAll('exams')).sort((a, b) => (a.title || '').localeCompare(b.title || '', 'zh-Hant') || b.ver - a.ver);
+  const E = (await fmAll('exams')).sort((a, b) => fmSeqKey(a) - fmSeqKey(b) || (a.title || '').localeCompare(b.title || '', 'zh-Hant') || b.ver - a.ver);
   const R = await fmAll('results');
   const tabs = [['list', '📄 檢測卷'], ['cloud', '☁️ 雲端考試卷'], ['rec', '📒 我的成績'], ['tch', '🎓 教師管理']];
   let body = '';
@@ -184,17 +218,15 @@ async function fmOpen(tab) {
       groups.get(grade).push(e);
     }
     const cur = fmCur.get();
-    const pubs = E.filter(e => e.status === 'published' && e.source !== 'cloud'), fresh = pubs.filter(e => !e.cloudId).length;
-    body = (FM_TEACH && pubs.length ? `<div class="row wrap" style="margin-bottom:8px"><button class="btn sm main" id="fmCxAll2">☁️ 一鍵上傳雲端（${pubs.length} 份）${fresh ? `・${fresh} 份未上傳` : ''}</button><small class="dim">老師專用：把所有已發布檢測卷送上雲端，學生在自己的裝置就能作答</small></div>` : '')
-      + (cur ? `<div class="excard cur"><div class="exct">✏️ 上次還沒交卷：${fmEsc(fmTitle(cur))}</div><button class="btn main" id="fmResume">繼續作答 ▶</button></div>` : '')
+    body = (cur ? `<div class="excard cur"><div class="exct">✏️ 上次還沒交卷：${fmEsc(fmTitle(cur))}</div><button class="btn main" id="fmResume">繼續作答 ▶</button></div>` : '')
       + (groups.size ? [...groups].sort(([a], [b]) => (a || 10) - (b || 10)).map(([grade, papers]) => `
         <section class="fmgroup" aria-labelledby="fm-grade-${grade}">
           <h3 class="fmgh" id="fm-grade-${grade}">${'一二三四五六七八九'[grade - 1] ? '一二三四五六七八九'[grade - 1] + '年級' : '其他檢測卷'}</h3>
           <div class="fmgroup-cards">${papers.map(e => { const mine = R.filter(r => r.examId === e.id && r.stu.uid === fmStu().uid).sort((a,b) => b.date.localeCompare(a.date))[0];
-            const series = e.series || /^(0[12])\s/.exec(e.title)?.[1];
-            return `<article class="excard fmpaper">${e.topic ? `<div class="fmpaper-unit">單元 ${fmEsc(e.unit)}${series ? `(${series})` : ''}</div>` : ''}
+            const sq = fmSeq(e), series = e.series || (sq ? String(sq.paper).padStart(2, '0') : /^(0[12])\s/.exec(e.title)?.[1]);
+            return `<article class="excard fmpaper">${e.topic ? `<div class="fmpaper-unit">單元 ${fmEsc(e.unit)}${series ? ` ・ ${series} 卷` : ''}</div>` : sq ? `<div class="fmpaper-unit">${sq.unit}・${series} 卷</div>` : ''}
               <h4 class="exct">${fmEsc(fmTitle(e))}</h4><div class="excm">${e.items.length} 個作答欄・滿分 ${fmTotal(e)} 分${mine ? `<br>上次 ${mine.status === 'graded' ? mine.score + ' 分' : '待老師批改'}（${mine.date.slice(0, 10)}）` : ''}</div>
-              <div class="fmpaper-actions">${e.cfg.mode !== 'paper' ? `<button class="btn sm main" data-fmgo="${e.id}">線上作答</button>` : ''}${e.cfg.mode !== 'online' && e.cfg.studentPrint ? `<button class="btn sm" data-fmpr="${e.id}">列印原卷</button>` : ''}${FM_TEACH ? `<button class="btn sm" data-fmcxl="${e.id}">☁️ ${e.cloudId ? '更新雲端版' : '上傳雲端'}</button><button class="btn sm tdel" data-fmdell="${e.id}">🗑</button>` : ''}</div></article>`; }).join('')}</div>
+              <div class="fmpaper-actions">${e.cfg.mode !== 'paper' ? `<button class="btn sm main" data-fmgo="${e.id}">線上作答</button>` : ''}${e.cfg.mode !== 'online' && e.cfg.studentPrint ? `<button class="btn sm" data-fmpr="${e.id}">列印原卷</button>` : ''}</div></article>`; }).join('')}</div>
         </section>`).join('')
       : '<p class="dim">目前沒有已發布的正式檢測卷。老師可以在「教師管理」匯入原卷、校對後發布。</p>');
   }
@@ -210,9 +242,6 @@ async function fmOpen(tab) {
     <p class="mnote small">📜 正式檢測採「原卷優先」：題目、題號、順序、配分與總分都照原卷，作答時不提供提示與教具。${FM_DBOK ? '' : '<br>⚠️ 這個瀏覽器不能長期保存資料，請記得在教師管理「匯出備份」。'}</p>`, 'wide exm fmm');
   document.querySelectorAll('[data-fmt]').forEach(b => b.onclick = () => { sfx('tap'); fmOpen(b.dataset.fmt); });
   document.querySelectorAll('[data-fmgo]').forEach(b => b.onclick = () => fmIntro(b.dataset.fmgo));
-  document.querySelectorAll('[data-fmcxl]').forEach(b => b.onclick = () => fmCxPublishLocal(E.find(e => e.id === b.dataset.fmcxl)));
-  document.querySelectorAll('[data-fmdell]').forEach(b => b.onclick = () => fmDeleteExam(E.find(e => e.id === b.dataset.fmdell), 'list'));
-  if ($('#fmCxAll2')) $('#fmCxAll2').onclick = () => fmCxPublishAll(E.filter(e => e.source !== 'cloud'));
   document.querySelectorAll('[data-fmpr]').forEach(b => b.onclick = () => fmPrintDlg(b.dataset.fmpr, null, true));
   document.querySelectorAll('[data-fmres]').forEach(b => b.onclick = async () => fmResult(await fmGet('results', b.dataset.fmres)));
   if ($('#fmResume')) $('#fmResume').onclick = () => { closeModal(); fmRun(); };
@@ -227,8 +256,6 @@ async function fmOpen(tab) {
 const FM_SPOTS = [[140, 160], [740, 185], [450, 215], [255, 305], [650, 305], [860, 335], [120, 430], [400, 440], [700, 460], [925, 470], [255, 545], [545, 545], [815, 555], [60, 545], [945, 250], [510, 130], [300, 175], [885, 135]];
 const FM_NIMG = ['node0', 'node4', 'node6', 'node1', 'node8', 'node7', 'node9', 'node2', 'node5', 'node3'];
 function fmShort(t) { const m = String(t || '').match(/([1-6]-\d)/); let name = String(t || ''); if (m) name = name.replace(m[0], ' '); name = name.replace(/^\s*\d+\s*/, '').replace(/博幼\S*/g, '').trim() || String(t || '').trim(); return { badge: m ? m[1] : '', name: name.length > 13 ? name.slice(0, 12) + '…' : name }; }
-/* 單元標籤：1-1(01)、1-1(02)；沒有編號就只顯示 1-1 */
-function fmUnitTag(e) { const u = e.unit || fmShort(e.title || e.topic || '').badge; if (!u) return ''; const s = e.series || (/^\s*\(?\s*(0[12])\)?\s/.exec(e.title || '') || [])[1] || ''; return s ? `${u}(${s})` : u; }
 async function fmWorld() {
   if (!ST.name || !ST.nameLocked) { toast('先建立遊戲帳號，才能進入正式檢測區喔！'); return openProfile(true); }
   await fmSiteLoad(); fmUpFlush();
@@ -286,24 +313,15 @@ function fmGateBind() {
 const FM_ST = { draft: ['📝', '草稿'], published: ['🔒', '已發布'], archived: ['📦', '已封存'] };
 function fmTeachHtml(E, R) {
   const card = e => { const n = R.filter(r => r.examId === e.id), pend = n.filter(r => r.status !== 'graded').length;
-    return `<div class="excard ${e.status === 'archived' ? 'fmarch' : ''}"><div class="exct">${FM_ST[e.status][0]} ${fmUnitTag(e) ? `<b class="fmunit">${fmUnitTag(e)}</b> ` : ''}${fmEsc(fmTitle(e))} <small class="dim">第 ${e.ver} 版${e.vid ? '・' + e.vid : ''}${e.source === 'site' ? '・網站發布' : ''}</small></div>
+    return `<div class="excard ${e.status === 'archived' ? 'fmarch' : ''}"><div class="exct">${FM_ST[e.status][0]} ${fmSeqChip(e)}${fmEsc(fmTitle(e))} <small class="dim">第 ${e.ver} 版${e.vid ? '・' + e.vid : ''}${e.source === 'site' ? '・網站發布' : ''}</small></div>
       <div class="excm">${FM_ST[e.status][1]}｜${e.items.length} 題｜總分 ${fmTotal(e)}${e.declTotal ? `（原卷標示 ${e.declTotal}）` : ''}｜原卷檔 ${e.files.length} 個｜作答 ${n.length} 份${pend ? `・<b style="color:#c0392b">待批改 ${pend}</b>` : ''}</div>
       <div class="row wrap">${e.status === 'draft' ? `<button class="btn sm main" data-fmed="${e.id}">✏️ 校對／編輯</button><button class="btn sm" data-fmdel="${e.id}">🗑 刪除草稿</button>` : `<button class="btn sm" data-fmview="${e.id}">👀 預覽</button>`}
         ${e.status === 'published' ? `<button class="btn sm" data-fmarc="${e.id}">📦 封存</button>` : ''}${e.status === 'archived' ? `<button class="btn sm" data-fmpub2="${e.id}">♻️ 重新開放</button>` : ''}
         ${e.status !== 'draft' ? `<button class="btn sm" data-fmnv="${e.id}">🆕 建立新版本</button>` : ''}
-        <button class="btn sm" data-fmrs="${e.id}">📊 成績${pend ? `（${pend}）` : ''}</button><button class="btn sm" data-fmpr="${e.id}">🖨️ 列印</button>${e.status !== 'draft' ? `<button class="btn sm" data-fmpaper="${e.id}">📝 紙本登分</button>` : ''}<button class="btn sm" data-fmexp="${e.id}">⬇️ 匯出</button>${e.status === 'published' ? `<button class="btn sm" data-fmcx="${e.id}">☁️ ${e.cloudId ? '更新雲端版' : '發布到雲端'}</button>` : ''}${e.status !== 'draft' ? `<button class="btn sm tdel" data-fmdel2="${e.id}">🗑 刪除</button>` : ''}</div></div>`; };
-  const pubs = E.filter(e => e.status === 'published'), fresh = pubs.filter(e => !e.cloudId).length;
-  /* 依單元分組：同一單元的卷排在一起，最新的放最上面 */
-  const byUnit = new Map();
-  E.forEach(e => { const k = e.unit || fmShort(e.title || e.topic || '').badge; if (!byUnit.has(k)) byUnit.set(k, []); byUnit.get(k).push(e); });
-  const cards = [...byUnit.entries()].map(([k, list]) => [k, list.sort((a, b) => String(b.created || '').localeCompare(String(a.created || '')))])
-    .sort((a, b) => (!a[0] ? 1 : !b[0] ? -1 : String(b[1][0].created || '').localeCompare(String(a[1][0].created || ''))) || a[0].localeCompare(b[0], undefined, { numeric: true }))
-    .map(([k, list]) => {
-      const name = (list.find(e => e.topic) || {}).topic || '';
-      return `<div class="fmug-h">${k ? `📚 ${fmEsc(k)}${name ? '・' + fmEsc(name) : ''}（${list.length} 份）` : '📚 其他檢測卷'}</div>` + list.map(card).join(''); }).join('');
-  return fmCxTeachBar() + `<div class="row wrap"><button class="btn main" id="fmNew">➕ 匯入新檢測卷</button><button class="btn sm" id="fmImp">📂 匯入檢測卷／備份檔</button><button class="btn sm" id="fmBak">💾 匯出全部備份</button>${pubs.length ? `<button class="btn sm" id="fmCxAll">☁️ 一鍵上傳雲端（${pubs.length} 份）${fresh ? `・${fresh} 份未上傳` : ''}</button>` : ''}<button class="btn sm" id="fmStu">📋 學生學習紀錄</button><span class="grow"></span><button class="btn sm" id="fmOut">登出</button><input type="file" id="fmImpF" accept=".json,application/json" hidden></div>
+        <button class="btn sm" data-fmrs="${e.id}">📊 成績${pend ? `（${pend}）` : ''}</button><button class="btn sm" data-fmpr="${e.id}">🖨️ 列印</button>${e.status !== 'draft' ? `<button class="btn sm" data-fmpaper="${e.id}">📝 紙本登分</button>` : ''}<button class="btn sm" data-fmexp="${e.id}">⬇️ 匯出</button>${e.status === 'published' ? `<button class="btn sm" data-fmcx="${e.id}">☁️ ${e.cloudId ? '更新雲端版' : '發布到雲端'}</button>` : ''}</div></div>`; };
+  return fmCxTeachBar() + `<div class="row wrap"><button class="btn main" id="fmNew">➕ 匯入新檢測卷</button><button class="btn sm" id="fmImp">📂 匯入檢測卷／備份檔</button><button class="btn sm" id="fmBak">💾 匯出全部備份</button><button class="btn sm" id="fmStu">📋 學生學習紀錄</button><span class="grow"></span><button class="btn sm" id="fmOut">登出</button><input type="file" id="fmImpF" accept=".json,application/json" hidden></div>
     ${FM_MSG ? `<p class="mnote">${FM_MSG}</p>` : ''}
-    ${E.length ? cards : '<p class="dim">還沒有檢測卷。按「匯入新檢測卷」上傳原卷（PDF、圖片、Word）。</p>'}
+    ${E.length ? E.map(card).join('') : '<p class="dim">還沒有檢測卷。按「匯入新檢測卷」上傳原卷（PDF、圖片、Word）。</p>'}
     <p class="mnote small">流程：① 上傳原卷 → ② 系統辨識題目與配分 → ③ 老師逐題校對 → ④ 確認後發布鎖定 → ⑤ 作答、列印、批改。發布後題目與配分不能修改；若發現錯誤請「建立新版本」，舊版與作答紀錄會保留。</p>`;
 }
 function fmTeachBind(E, R) {
@@ -313,7 +331,6 @@ function fmTeachBind(E, R) {
   $('#fmNew').onclick = () => fmEditor(null);
   $('#fmStu').onclick = () => { sfx('tap'); teacherZone(); };
   fmCxTeachBind(); document.querySelectorAll('[data-fmcx]').forEach(b => b.onclick = () => fmCxPublishLocal(ex(b.dataset.fmcx)));
-  if ($('#fmCxAll')) $('#fmCxAll').onclick = () => fmCxPublishAll(E);
   $('#fmImp').onclick = () => $('#fmImpF').click();
   $('#fmImpF').onchange = async ev => { const f = ev.target.files[0]; if (!f) return; try { const b = JSON.parse(await f.text()); const n = await fmImportBundle(b, 'file'); FM_MSG = `✅ 匯入 ${n} 份檢測卷`; } catch (e) { FM_MSG = '⚠️ 檔案格式不對：' + e.message; } fmOpen('tch'); };
   $('#fmBak').onclick = async () => fmDownload(`數學小森村_正式檢測備份_${fmNow().slice(0, 10)}.json`, JSON.stringify(await fmBundle(E, true)));
@@ -329,7 +346,6 @@ function fmTeachBind(E, R) {
   document.querySelectorAll('[data-fmpr]').forEach(b => b.onclick = () => fmPrintDlg(b.dataset.fmpr, null, false));
   document.querySelectorAll('[data-fmpaper]').forEach(b => b.onclick = () => fmPaperEntry(b.dataset.fmpaper));
   document.querySelectorAll('[data-fmexp]').forEach(b => b.onclick = async () => { const e = ex(b.dataset.fmexp); fmDownload(`檢測卷_${e.title}_第${e.ver}版.json`, JSON.stringify(await fmBundle([e], false))); });
-  document.querySelectorAll('[data-fmdel2]').forEach(b => b.onclick = () => fmDeleteExam(ex(b.dataset.fmdel2), 'tch'));
 }
 
 /* ---------- 匯出／匯入（原卷檔以 dataURL 一起打包） ---------- */
@@ -377,8 +393,9 @@ async function fmEditor(e) {
       <div class="fmsum ${decl && decl !== tot ? 'bad' : ''}">共 <b>${e.items.length}</b> 題｜配分合計 <b>${fmR(tot)}</b> 分${decl ? `｜原卷標示 <b>${decl}</b> 分 ${decl === fmR(tot) ? '✅ 一致' : '❌ 不一致，請對照原卷'}` : '｜請填原卷標示總分以便核對'}｜已核對 <b>${okN}/${e.items.length}</b></div>
       <div id="fmItems">${e.items.map((it, i) => fmItemHtml(it, i, e.items.length)).join('')}</div>
       <datalist id="fmTasks">${tasks.map(b => `<option value="${b.id}">${fmEsc((b.group || '') + ' ' + (b.title || ''))}</option>`).join('')}</datalist>
-      <div class="row wrap"><button class="btn sm" id="fmAdd">➕ 新增一題</button><button class="btn sm main" id="fmShot">📸 用截圖新增題目</button><input type="file" id="fmShotF" accept="image/*" multiple hidden><button class="btn sm" id="fmOkAll">☑ 全部標為已核對</button></div>
+      <div class="row wrap"><button class="btn sm" id="fmAdd">➕ 新增一題</button><button class="btn sm main" id="fmShot">📸 用截圖新增題目</button><input type="file" id="fmShotF" accept="image/*" multiple hidden></div>
       <p class="mnote small">💡 截圖做題庫：用電腦截圖（Windows：Win＋Shift＋S；Mac：Cmd＋Ctrl＋Shift＋4），回到這裡按 <b>Ctrl＋V</b>（Mac：Cmd＋V）就會新增一題，可以連續貼很多張。想把截圖放進某一題，先點一下那一題再貼。</p>
+      <p class="mnote small">🎨 題目排版：每題下方的符號列可直接插入 ÷×√² 等符號；「粗／紅／藍／綠／大／小／線」會把選取的字加上標記（如 〔紅〕…〔/〕）；「▦ 表格」開啟格子編輯器插入資料表格，游標放在現有 〔表格〕 段落裡再按可編輯它。</p>
       <h3>④ 檢測設定</h3><div class="fmcfg">
         <label>作答方式 <select data-fmc="mode"><option value="online" ${C.mode === 'online' ? 'selected' : ''}>線上作答</option><option value="paper" ${C.mode === 'paper' ? 'selected' : ''}>列印紙本作答</option><option value="both" ${C.mode === 'both' ? 'selected' : ''}>線上與紙本皆可</option></select></label>
         <label>預設列印 <select data-fmc="printType"><option value="original" ${C.printType === 'original' ? 'selected' : ''}>原始空白卷</option><option value="answer" ${C.printType === 'answer' ? 'selected' : ''}>學生作答卷</option><option value="graded" ${C.printType === 'graded' ? 'selected' : ''}>批改成績卷</option></select></label>
@@ -391,17 +408,41 @@ function fmItemHtml(it, i, n) {
   const opt = (it.options || []).map(o => o.t ? `${o.k}. ${o.t}` : o.k).join('\n');
   return `<div class="fmit ${it.ok ? 'ok' : ''}" data-i="${i}"><div class="fmrow"><label>題號 <input data-f="no" value="${fmEsc(it.no)}" style="width:56px"></label>
     <label>題型 <select data-f="type">${Object.entries(FM_TYPES).map(([k, t]) => `<option value="${k}" ${it.type === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
-    <label>配分 <input data-f="points" type="number" step="0.5" value="${fmEsc(it.points)}" style="width:64px"> 分</label>${['num', 'text'].includes(it.type) ? `<label>作答格數 <input data-f="parts" type="number" min="1" max="9" value="${+it.parts || 1}" style="width:48px"> 格</label>` : ''}<span class="grow"></span>
+    <label>配分 <input data-f="points" type="number" step="0.5" value="${fmEsc(it.points)}" style="width:64px"> 分</label><span class="grow"></span>
     <button class="btn xs" data-mv="-1" ${i ? '' : 'disabled'}>▲</button><button class="btn xs" data-mv="1" ${i < n - 1 ? '' : 'disabled'}>▼</button><button class="btn xs" data-rm="1">✕</button></div>
     <label class="fmfull">題目（照原卷原文）<textarea data-f="text" rows="${Math.min(8, Math.max(2, String(it.text || '').split('\n').length))}">${fmEsc(it.text)}</textarea></label>
-    <div class="fmfull fmpic">題目附圖 ${it.img ? fmImg(it) : '<span class="dim small">（沒有圖。選取這題後按 Ctrl+V 可以直接貼上截圖）</span>'}
-      <div class="row wrap"><button class="btn xs" data-pic="paste">📋 貼上截圖</button><button class="btn xs" data-pic="file">📁 選圖片</button><button class="btn xs" data-pic="crop">✂️ 從原卷框選</button>${it.img ? '<button class="btn xs" data-pic="del">🗑 移除圖片</button>' : ''}<input type="file" accept="image/*" hidden data-picf></div></div>
+    <div class="fmtool">${['÷','×','−','±','＝','≠','＞','＜','≥','≤','≈','／','□','△','○','◇','∠','°','√','²','³','㎝','㎞','㎏','ℓ','㏄','％','元','「」','（）','：','？','！'].map(s => `<button type="button" class="btn xs" data-ins="${s}">${s}</button>`).join('')}
+      <span class="dim small">排版：</span><button type="button" class="btn xs" data-mk="粗"><b>粗</b></button><button type="button" class="btn xs" data-mk="紅" style="color:#c0392b">紅</button><button type="button" class="btn xs" data-mk="藍" style="color:#1a5fc1">藍</button><button type="button" class="btn xs" data-mk="綠" style="color:#14833b">綠</button><button type="button" class="btn xs" data-mk="大" style="font-size:1.15em">大</button><button type="button" class="btn xs" data-mk="小">小</button><button type="button" class="btn xs" data-mk="底線"><u>線</u></button><button type="button" class="btn xs main" data-tbl="1">▦ 表格</button><button type="button" class="btn xs" data-timg="1" title="上傳圖片並插在游標處（〔圖N〕）">🖼 圖</button></div>
+    <div class="fmfull fmpic">題目附圖 ${fmImgs(it).length ? fmImgs(it).map((u, pi) => `<span class="fmpicrow"><img class="fmimg" src="${fmEsc(u)}" alt=""><span class="fmpicops"><button class="btn xs" data-pic="pin" data-pi="${pi}" title="在題目文字游標處插入〔圖${pi + 1}〕">📍 圖${pi + 1}</button><button class="btn xs" data-pic="del" data-pi="${pi}" title="移除這張圖">🗑</button></span></span>`).join('') : '<span class="dim small">（沒有圖。選取這題後按 Ctrl+V 可以直接貼上截圖）</span>'}
+      <div class="row wrap"><button class="btn xs" data-pic="paste">📋 貼上截圖</button><button class="btn xs" data-pic="file">📁 選圖片</button><button class="btn xs" data-pic="crop">✂️ 從原卷框選</button><input type="file" accept="image/*" hidden data-picf></div></div>
     <label class="fmfull">作答說明（不是原卷內容，只顯示在線上作答，例如「這一格：第 2 格」）<input data-f="tip" value="${fmEsc(it.tip || '')}" style="width:100%"></label>
     ${it.type === 'choice' || it.type === 'multi' ? `<label class="fmfull">選項（一行一個，格式「A. 內容」；只有代號就只寫代號）<textarea data-f="opts" rows="${Math.max(2, (it.options || []).length)}">${fmEsc(opt)}</textarea></label>` : ''}
-    <div class="fmrow"><label>標準答案 <input data-f="answer" value="${fmEsc(it.answer)}" placeholder="${it.type === 'multi' ? 'A,C' : it.type === 'choice' ? 'B' : it.type === 'manual' ? '（參考答案，可不填）' : it.parts > 1 ? '每格答案用「；」隔開，同一格多個答案用 | 隔開' : '多個可接受答案用 | 隔開'}"></label>
+    <div class="fmrow"><label>標準答案 <input data-f="answer" value="${fmEsc(it.answer)}" placeholder="${it.type === 'multi' ? 'A,C' : it.type === 'choice' ? 'B' : it.type === 'manual' ? '（參考答案，可不填）' : '多個可接受答案用 | 隔開'}"></label>
       ${it.type !== 'manual' ? `<label class="fmck"><input type="checkbox" data-f="hand" ${it.hand ? 'checked' : ''}> 需老師看過程／部分給分（改為人工批改）</label>` : ''}</div>
     <div class="fmrow"><label>對應概念 <input data-f="concept" value="${fmEsc(it.concept)}" placeholder="例：分數除法" style="width:120px"></label><label>錯題練習關卡 <input data-f="practice" list="fmTasks" value="${fmEsc(it.practice)}" placeholder="選擇關卡" style="width:150px"></label>
       <span class="grow"></span><label class="fmck fmokc"><input type="checkbox" data-f="ok" ${it.ok ? 'checked' : ''}> ✅ 已對照原卷核對</label></div></div>`;
+}
+/* 表格編輯器：游標在題目文字裡的 〔表格〕 區塊內＝編輯那一個，否則在游標處插入新表格 */
+function fmTableDlg(ta, it, saveE) {
+  const re = /〔表格〕([\s\S]*?)(?:〔\/表格〕|$)/g; let m, cur = null;
+  while ((m = re.exec(ta.value))) if (m.index <= ta.selectionStart && ta.selectionStart <= m.index + m[0].length) cur = m;
+  const rows = cur ? String(cur[1]).split('\n').map(s => s.trim()).filter(Boolean).map(r => ({ head: r.startsWith('!'), cells: (/[|｜\t]/.test(r) ? r.split(/[|｜\t]/) : r.split(/　+| {2,}/)).map(c => c.trim().replace(/^!\s*/, '')) }))
+    : [{ head: true, cells: ['', ''] }, { head: false, cells: ['', ''] }];
+  const cols = () => Math.max(1, ...rows.map(r => r.cells.length));
+  const draw = () => {
+    modal(`<h2>▦ ${cur ? '編輯' : '插入'}表格</h2><p class="mnote small">格子裡打 3/4 這種分數會自動排版。「標」打勾＝該列是標題（灰底粗體）。</p>
+      <div class="fmedit"><table><tbody>${rows.map((r, ri) => `<tr><th><input type="checkbox" data-rh="${ri}" ${r.head ? 'checked' : ''} title="標題列"></th>${r.cells.map((c, ci) => `<td><input data-rc="${ri}-${ci}" value="${fmEsc(c)}"></td>`).join('')}<td><button class="btn xs" data-rd="${ri}" title="刪除此列">✕</button></td></tr>`).join('')}</tbody></table></div>
+      <div class="row wrap"><button class="btn sm" id="tblRow">＋ 加一列</button><button class="btn sm" id="tblCol">＋ 加一欄</button><span class="grow"></span><button class="btn" id="tblX">取消</button><button class="btn main" id="tblOk">${cur ? '更新表格' : '插入表格'}</button></div>`, 'wide');
+    const grab = () => { document.querySelectorAll('[data-rh]').forEach(x => rows[+x.dataset.rh].head = x.checked); document.querySelectorAll('[data-rc]').forEach(x => { const p = x.dataset.rc.split('-'); rows[+p[0]].cells[+p[1]] = x.value; }); };
+    $('#tblRow').onclick = () => { grab(); rows.push({ head: false, cells: Array(cols()).fill('') }); draw(); };
+    $('#tblCol').onclick = () => { grab(); rows.forEach(r => r.cells.push('')); draw(); };
+    document.querySelectorAll('[data-rd]').forEach(b => b.onclick = () => { grab(); rows.splice(+b.dataset.rd, 1); draw(); });
+    $('#tblX').onclick = () => closeModal();
+    $('#tblOk').onclick = () => { grab(); const body = rows.map(r => (r.head ? '!' : '') + r.cells.join('｜')).join('\n'), block = `〔表格〕\n${body}\n〔/表格〕`;
+      const st = cur ? cur.index : (ta.selectionStart ?? ta.value.length), en = cur ? cur.index + cur[0].length : (ta.selectionEnd ?? st);
+      ta.value = ta.value.slice(0, st) + block + ta.value.slice(en); it.text = ta.value; it.ok = false; closeModal(); saveE(true); toast('▦ 表格已' + (cur ? '更新' : '插入')); };
+  };
+  draw();
 }
 function fmEditorBind(e) {
   const saveE = async (rerender) => { await fmPut('exams', e); if (!rerender) return; const sc = [document.scrollingElement, $('#screen'), document.querySelector('.fmform'), document.querySelector('.fmed')].map(x => x ? x.scrollTop : 0);
@@ -423,12 +464,16 @@ function fmEditorBind(e) {
   $('#fmParseAdd').onclick = () => parse(true);
   const blankItem = () => ({ no: String(e.items.length + 1), type: 'num', text: '', options: [], answer: '', points: '', ok: false });
   $('#fmAdd').onclick = () => { e.items.push(blankItem()); FM_ACT = e.items.length - 1; saveE(true); };
-  $('#fmOkAll').onclick = async () => { if (!await fmAsk(`把全部 ${e.items.length} 題標為已核對？`)) return; e.items.forEach(it => it.ok = true); saveE(true); };
   const addShots = async blobs => { let n = 0; for (const b of blobs) { const u = await fmPicUrl(b); if (!u) continue; const it = blankItem(); it.img = u; e.items.push(it); n++; } if (n) { FM_ACT = null; toast(`📸 新增了 ${n} 題（請補上題號、配分、答案）`); saveE(true); } };
   $('#fmShot').onclick = () => $('#fmShotF').click();
   if ($('#fmCropNew')) $('#fmCropNew').onclick = () => fmCropDlg(e, blob => addShots([blob]));
   $('#fmShotF').onchange = ev => addShots([...ev.target.files]);
-  const setPic = async (i, blob) => { const u = await fmPicUrl(blob); if (!u) return toast('這不是圖片'); e.items[i].img = u; e.items[i].ok = false; FM_ACT = null; toast(`📸 已放進第 ${e.items[i].no || i + 1} 題`); saveE(true); };
+  const setPic = async (i, blob, taEl) => { const u = await fmPicUrl(blob); if (!u) return toast('這不是圖片');
+    const it2 = e.items[i]; if (it2.img) { (it2.imgs = it2.imgs || []).unshift(it2.img); delete it2.img; }
+    (it2.imgs = it2.imgs || []).push(u); const n = fmImgs(it2).length; it2.ok = false; FM_ACT = null;
+    if (taEl) { const rep = `〔圖${n}〕`, st = taEl.selectionStart ?? taEl.value.length, en = taEl.selectionEnd ?? taEl.value.length;
+      taEl.value = taEl.value.slice(0, st) + rep + taEl.value.slice(en); it2.text = taEl.value; }
+    toast(`📸 已放進第 ${it2.no || i + 1} 題`); saveE(true); };
   if (FM_PASTE) document.removeEventListener('paste', FM_PASTE);
   FM_PASTE = ev => { if (!document.querySelector('.fmed')) { document.removeEventListener('paste', FM_PASTE); FM_PASTE = null; return; }
     const files = [...((ev.clipboardData && ev.clipboardData.items) || [])].filter(x => x.kind === 'file' && /^image\//.test(x.type)).map(x => x.getAsFile()).filter(Boolean);
@@ -439,20 +484,28 @@ function fmEditorBind(e) {
   document.querySelectorAll('.fmit').forEach(box => { const it = e.items[+box.dataset.i];
     box.querySelectorAll('[data-f]').forEach(el => el.onchange = () => { const f = el.dataset.f;
       if (f === 'opts') it.options = el.value.split('\n').map(s => s.trim()).filter(Boolean).map((s, j) => { const m = s.match(/^[（(]?([^\s.．、:：)）]{1,6})[)）.．、:：]\s+(.*)$/) || s.match(/^[（(]?([A-Za-zＡ-Ｚ①-⑨])[)）.．、:：]\s*(.*)$/); return m ? { k: fmKey(m[1]), t: m[2] } : { k: fmKey(s), t: '' }; });
-      else if (el.type === 'checkbox') it[f] = el.checked; else if (f === 'points') it.points = el.value === '' ? '' : +el.value; else if (f === 'parts') it.parts = +el.value > 1 ? +el.value : ''; else it[f] = el.value;
+      else if (el.type === 'checkbox') it[f] = el.checked; else if (f === 'points') it.points = el.value === '' ? '' : +el.value; else it[f] = el.value;
       if (f !== 'ok' && f !== 'concept' && f !== 'practice' && f !== 'tip') it.ok = false;
-      saveE(['type', 'points', 'ok', 'opts', 'hand', 'parts'].includes(f) || f === 'no' || f === 'text' || f === 'answer' ? true : false); });
+      saveE(['type', 'points', 'ok', 'opts', 'hand'].includes(f) || f === 'no' || f === 'text' || f === 'answer' ? true : false); });
     box.addEventListener('pointerdown', () => { FM_ACT = +box.dataset.i; document.querySelectorAll('.fmit.act').forEach(x => x.classList.remove('act')); box.classList.add('act'); });
     box.addEventListener('focusin', () => { FM_ACT = +box.dataset.i; document.querySelectorAll('.fmit.act').forEach(x => x.classList.remove('act')); box.classList.add('act'); });
-    const pf = box.querySelector('[data-picf]'); pf.onchange = ev => { if (ev.target.files[0]) setPic(+box.dataset.i, ev.target.files[0]); };
+    const pf = box.querySelector('[data-picf]'); pf.onchange = ev => { if (ev.target.files[0]) setPic(+box.dataset.i, ev.target.files[0], pf._inline ? box.querySelector('textarea[data-f="text"]') : null); pf._inline = 0; pf.value = ''; };
     box.querySelectorAll('[data-pic]').forEach(b => b.onclick = async () => { const t = b.dataset.pic, i = +box.dataset.i; FM_ACT = i;
-      if (t === 'file') return pf.click();
-      if (t === 'del') { if (!await fmAsk('移除這題的附圖？')) return; delete it.img; it.ok = false; return saveE(true); }
+      if (t === 'file') { pf._inline = 0; return pf.click(); }
+      if (t === 'pin') return insAt(`〔圖${+b.dataset.pi + 1}〕`);
+      if (t === 'del') { if (!await fmAsk(`移除第 ${it.no} 題的圖 ${+b.dataset.pi + 1}？`)) return; fmImgDel(it, +b.dataset.pi); it.ok = false; return saveE(true); }
       if (t === 'crop') return fmCropDlg(e, blob => setPic(i, blob));
       try { const L = await navigator.clipboard.read(); for (const c of L) { const ty = c.types.find(x => /^image\//.test(x)); if (ty) return setPic(i, await c.getType(ty)); } toast('剪貼簿裡沒有圖片，請先截圖'); }
       catch (er) { toast('請直接按 Ctrl＋V（Mac：Cmd＋V）貼上截圖'); } });
     box.querySelector('[data-rm]').onclick = async () => { if (!await fmAsk(`刪除第 ${it.no} 題？`)) return; e.items.splice(+box.dataset.i, 1); saveE(true); };
     box.querySelectorAll('[data-mv]').forEach(b => b.onclick = () => { const i = +box.dataset.i, j = i + +b.dataset.mv; [e.items[i], e.items[j]] = [e.items[j], e.items[i]]; e.items[i].ok = e.items[j].ok = false; saveE(true); });
+    const ta = box.querySelector('textarea[data-f="text"]'), insAt = rep => { const st = ta.selectionStart ?? ta.value.length, en = ta.selectionEnd ?? ta.value.length;
+      ta.value = ta.value.slice(0, st) + rep + ta.value.slice(en); ta.selectionStart = ta.selectionEnd = st + rep.length; it.text = ta.value; it.ok = false; saveE(); ta.focus(); };
+    box.querySelectorAll('[data-ins]').forEach(b => b.onclick = () => insAt(b.dataset.ins));
+    box.querySelectorAll('[data-mk]').forEach(b => b.onclick = () => { const k = b.dataset.mk, st = ta.selectionStart ?? 0, en = ta.selectionEnd ?? st, sel = ta.value.slice(st, en), rep = `〔${k}〕${sel || '文字'}〔/〕`;
+      ta.value = ta.value.slice(0, st) + rep + ta.value.slice(en); ta.selectionStart = st + k.length + 2; ta.selectionEnd = ta.selectionStart + (sel ? sel.length : 2); it.text = ta.value; it.ok = false; saveE(); ta.focus(); });
+    box.querySelector('[data-tbl]').onclick = () => fmTableDlg(ta, it, saveE);
+    box.querySelector('[data-timg]').onclick = () => { const p2 = box.querySelector('[data-picf]'); p2._inline = 1; p2.click(); };
   });
   const why = fmPublishCheck(e); $('#fmWhy').textContent = why ? '⚠️ ' + why : '✅ 可以發布'; $('#fmPublish').disabled = !!why;
   $('#fmPublish').onclick = async () => { const w = fmPublishCheck(e); if (w) return toast(w);
@@ -462,8 +515,8 @@ function fmEditorBind(e) {
 }
 function fmPublishCheck(e) {
   if (!e.title) return '請填檢測卷名稱';
-  if (!e.files.length && !e.from && !e.items.some(it => it.img)) return '請上傳原始檢測卷檔，或用截圖建立題目';
-  const empty = e.items.find(it => !String(it.text || '').trim() && !it.img); if (empty) return `第 ${empty.no} 題沒有題目文字也沒有附圖`;
+  if (!e.files.length && !e.from && !e.items.some(it => fmImgs(it).length)) return '請上傳原始檢測卷檔，或用截圖建立題目';
+  const empty = e.items.find(it => !String(it.text || '').trim() && !fmImgs(it).length); if (empty) return `第 ${empty.no} 題沒有題目文字也沒有附圖`;
   if (!e.items.length) return '還沒有題目';
   const bad = e.items.find(it => it.points === '' || !(+it.points >= 0)); if (bad) return `第 ${bad.no} 題沒有配分`;
   const noA = e.items.find(it => it.type !== 'manual' && !it.hand && !String(it.answer || '').trim()); if (noA) return `第 ${noA.no} 題沒有標準答案（或改為人工批改）`;
@@ -567,6 +620,7 @@ async function fmRun(preview) {
       : blocksLegacy ? { ...sourceItem, drawMode:'circle' } : sourceItem;
     const paintTable = it.type === 'multi' && it.text.includes('塗上顏色') && it.text.includes('〔表格〕');
     const stem = paintTable ? it.text.split('〔表格〕')[0] : it.text;
+    const stemHtml = fmRich(stem, it);
     const locked = !!C.classroomFix && C.review.pts[C.idx] >= it.points;
     const work = !locked && ['num','text','manual'].includes(it.type) ? fmWorkHtml(it,C.work[C.idx]) : '';
     const ans = locked ? `<p>原作答已得滿分</p>${fmSnap(a) || (fmBlank(a) ? '' : fmMath(Array.isArray(a) ? a.join('、') : a))}${fmWorkSummary(C.work[C.idx])}`
@@ -575,13 +629,12 @@ async function fmRun(preview) {
       : it.type === 'multi' ? `<div class="exopts">${it.options.map(o => `<button class="opt ${(a || []).includes(o.k) ? 'picked' : ''}" data-fmm="${fmEsc(o.k)}">${(a || []).includes(o.k) ? '☑' : '☐'} ${fmOptL(o)}</button>`).join('')}</div><p class="mnote small">複選題：可以選不只一個</p>`
       : it.type === 'money' ? fmMoneyHtml(it)
       : it.draw ? fmDrawingHtml(it, a)
-      : it.parts > 1 && ['num', 'text'].includes(it.type) && !it.hand ? `<div class="fields fmparts">${Array.from({ length: it.parts }, (_, j) => `<label class="fld"><span>第 ${j + 1} 格</span><input class="num" data-fma="${j}" inputmode="${it.type === 'num' ? 'decimal' : 'text'}" autocomplete="off" value="${fmEsc([].concat(a || [])[j] || '')}"></label>`).join('')}</div>`
       : it.type === 'num' && !it.hand ? `<div class="fields"><label class="fld"><span>答</span><input class="num" id="fmA" inputmode="decimal" autocomplete="off" value="${fmEsc(a || '')}"></label></div>`
       : `<textarea id="fmA" class="fmta" aria-label="作答欄" rows="${it.type === 'manual' || it.hand ? 5 : 2}" placeholder="${it.type === 'manual' || it.hand ? '把算式和答案寫在這裡' : '寫下答案'}">${fmEsc(a || '')}</textarea>`;
     const displayTitle = fmTitle(e);
     setScreen(`<div class="exam fmexam fm-answer-screen noic"><div class="exhd"><button class="btn sm" id="fmQuit">⏸ ${C.preview ? '結束預覽' : '先離開（會自動儲存）'}</button><b class="fm-answer-title">🦉 ${fmEsc(displayTitle)}${C.preview ? '（預覽）' : ''}${C.review ? '｜訂正中' : ''}</b>${C.deadline ? '<b id="cxTimer" class="cxtimer"></b>' : ''}<span class="dim small">${fmEsc(e.vid || '')}</span></div>
       <div class="exdots">${e.items.map((x, i) => `<button class="${i === C.idx ? 'on' : ''} ${C.ans[i] != null && C.ans[i] !== '' && !(Array.isArray(C.ans[i]) && !C.ans[i].length) ? 'ok' : ''}" data-fmj="${i}" ${C.review && (C.review.pts || [])[i] != null && C.review.pts[i] < (+x.points || 0) ? 'style="border-color:#e0302a;color:#c0392b"' : ''}>${fmEsc(x.no)}</button>`).join('')}</div>
-      <div class="fmrun"><section class="exq${it.paper ? ' fm-paper-question' : ''}"><span class="exno">第 ${fmEsc(it.no)} 題（${it.points} 分）｜${C.idx + 1}／${e.items.length}</span><p class="q fmq">${fmMath(stem)}</p>${fmPrevCtx(e, C.idx)}${fmImg(it)}${it.tip ? `<p class="fmtip">📝 ${fmEsc(it.tip)}</p>` : ''}${C.review ? (() => { const p = (C.review.pts || [])[C.idx], cm = (C.review.comments || [])[C.idx]; return p != null && p < (+it.points || 0) || cm ? `<p class="fmtc">🦉 ${p != null ? `這題 ${p}／${it.points} 分` : ''}${p != null && p < (+it.points || 0) ? '，請訂正' : ''}${cm ? '：' + fmEsc(cm) : ''}</p>` : `<p class="fmtip">⭕ 這題老師說對了</p>`; })() : ''}${fmPrompt(it)}${ans}${!locked ? fmSymbols(it) : ''}${work}
+      <div class="fmrun"><section class="exq${it.paper ? ' fm-paper-question' : ''}"><span class="exno">第 ${fmEsc(it.no)} 題（${it.points} 分）｜${C.idx + 1}／${e.items.length}</span><p class="q fmq">${stemHtml}</p>${fmPrevCtx(e, C.idx)}${fmImg(it)}${it.tip ? `<p class="fmtip">📝 ${fmEsc(it.tip)}</p>` : ''}${C.review ? (() => { const p = (C.review.pts || [])[C.idx], cm = (C.review.comments || [])[C.idx]; return p != null && p < (+it.points || 0) || cm ? `<p class="fmtc">🦉 ${p != null ? `這題 ${p}／${it.points} 分` : ''}${p != null && p < (+it.points || 0) ? '，請訂正' : ''}${cm ? '：' + fmEsc(cm) : ''}</p>` : `<p class="fmtip">⭕ 這題老師說對了</p>`; })() : ''}${fmPrompt(it)}${ans}${!locked ? fmSymbols(it) : ''}${work}
         <div class="row fmquestion-nav"><button class="btn" id="fmPrevQ" ${C.idx ? '' : 'disabled'}>◀ 上一題</button><span class="grow"></span>${C.idx < e.items.length - 1 ? '<button class="btn main" id="fmNext">下一題 ▶</button>' : `<button class="btn main" id="fmSubmit">${C.review ? '📮 交訂正' : '📮 交卷'}</button>`}</div></section>
         ${files.length ? `<details class="fmorigd" ${!it.paper && innerWidth > 900 ? 'open' : ''}><summary>📄 對照原卷（圖形、表格請看原卷）</summary>${fmOrigHtml(files)}</details>` : ''}</div></div>`, 'formal');
     fmPdfFill(); if (C.deadline) fmCxTimer(C.deadline, () => fmSubmit(e, fmCur.get() || C, true));
@@ -591,9 +644,6 @@ async function fmRun(preview) {
       document.querySelector(`[data-fmj="${C.idx}"]`)?.classList.toggle('ok', !fmBlank(value));
     };
     const inp = $('#fmA'); if (inp) { inp.oninput = () => saveAnswer(inp.value); fmBindSymbols(inp); }
-    const partInps = [...document.querySelectorAll('[data-fma]')];
-    if (partInps.length) { const arr = Array.from({ length: partInps.length }, (_, j) => [].concat(a || [])[j] || '');
-      partInps.forEach((p, j) => { p.oninput = () => { arr[j] = p.value; saveAnswer(arr.slice()); }; p.addEventListener('focus', () => fmBindSymbols(p)); }); fmBindSymbols(partInps[0]); }
     if (!locked && it.type === 'money') fmMoneyMount(it, a, saveAnswer);
     if (!locked && it.draw) fmDrawingMount(it, a, saveAnswer);
     fmWorkBind(it,C.work[C.idx],value => {
@@ -616,7 +666,7 @@ async function fmRun(preview) {
   };
   draw();
 }
-const fmBlank = a => a == null || a === '' || (Array.isArray(a) && !a.some(x => String(x).trim())) || (typeof a === 'object' && !Array.isArray(a) && !(a.sel || []).length && !fmMoneySum0(a.cnt) && !(a.pen || []).length);
+const fmBlank = a => a == null || a === '' || (Array.isArray(a) && !a.length) || (typeof a === 'object' && !Array.isArray(a) && !(a.sel || []).length && !fmMoneySum0(a.cnt) && !(a.pen || []).length);
 const fmMoneySum0 = c => Object.entries(c || {}).reduce((s, [d, n]) => s + (+d) * (+n || 0), 0);
 const FM_SUBMITTING = new WeakSet();
 async function fmSubmit(e, C, force) {
@@ -676,13 +726,6 @@ function fmAuto(it, a, work) {   // 回傳 得分 或 null（需人工）
   if (it.type === 'money') { const m = it.money || {}, s = fmMoneySum(it, a); if (!s && (a.pen || []).length) return null; return s === +m.target ? P : 0; }
   if (it.type === 'choice') return fmKey(a) === fmKey(it.answer) ? P : 0;
   if (it.type === 'multi') { const A = String(it.answer).split(/[,，、\s]+/).filter(Boolean).map(fmKey).sort().join(','); return [].concat(a).map(fmKey).sort().join(',') === A ? P : 0; }
-  const blanks = String(it.answer).split(/\s*[；;]\s*/);
-  if (it.parts > 1 && blanks.length > 1) { const arr = [].concat(a || []); let got = 0; const each = P / blanks.length;
-    for (let j = 0; j < blanks.length; j++) { const alts = blanks[j].split('|').map(s => s.trim()).filter(Boolean), v = String(arr[j] ?? '');
-      if (it.type === 'num') { const n = fmNum(v); if ((!isNaN(n) && alts.some(x => { const w = fmNum(x); return !isNaN(w) && Math.abs(w - n) < 1e-9; })) || alts.some(x => fmN(x) === fmN(v))) got += each; }
-      else if (alts.some(x => fmN(x) === fmN(v))) got += each; }
-    return Math.round(got * 100) / 100;
-  }
   const alts = String(it.answer).split('|').map(s => s.trim()).filter(Boolean);
   if (it.type === 'num') { const v = fmNum(a); if (!isNaN(v) && alts.some(x => { const w = fmNum(x); return !isNaN(w) && Math.abs(w - v) < 1e-9; })) return P; return alts.some(x => fmN(x) === fmN(a)) ? P : 0; }
   return alts.some(x => fmN(x) === fmN(a)) ? P : 0;
@@ -705,7 +748,7 @@ async function fmResult(r, o = {}) {
   setScreen(`<div class="exam fmexam noic"><div class="exhd"><button class="btn sm" id="fmHome">🏡 ${o.teacher ? '回成績列表' : '回村子'}</button><b>🦉 ${fmEsc(fmTitle(r))}｜${o.preview ? '預覽結果（不記錄）' : '檢測結果'}</b><span class="grow"></span>${o.preview ? '' : '<button class="btn sm" id="fmPr">🖨️ 列印</button>'}</div>
     <section class="exq fmscore"><div class="fmbig">${r.score} <small>／ ${r.total} 分</small></div><p>${fmEsc(r.stu.name)}${r.stu.cls ? '・' + fmEsc(r.stu.cls) : ''}｜${r.date}｜版本 ${r.vid || '草稿'}${r.status !== 'graded' ? `｜<b style="color:#c0392b">還有 ${r.pend} 題待老師批改，目前分數不是最後成績</b>` : ''}</p>${r.tcomment ? `<p class="fmtc">🦉 ${fmEsc(r.tcomment)}</p>` : ''}${o.preview ? '' : `<p class="fmup" id="fmUpS">${fmUpTxt(r)}</p>`}</section>
     <section class="exmid exlist fmres">${e.items.map((it, i) => { const p = r.pts[i], full = p != null && p >= (+it.points || 0);
-      return `<div class="exitem ${p == null ? 'pend' : full ? 'ok' : 'bad'}"><b>${p == null ? '⏳' : full ? '⭕' : p > 0 ? '🔺' : '❌'} 第 ${fmEsc(it.no)} 題（${p == null ? '待批改' : p}／${it.points} 分）</b><div class="fmq">${fmMath(it.text)}</div>${fmImg(it)}${fmPrompt(it)}${it.tip ? `<div class="fmtip">📝 ${fmEsc(it.tip)}</div>` : ''}<div>你的答案：${fmMath(fmtA(it, r.answers[i]))}${fmSnap(r.answers[i])}${fmWorkSummary(r.work?.[i])}${p != null && !full && it.answer && it.type !== 'manual' ? `｜正確答案：${fmMath(it.answer)}` : ''}</div>${r.comments && r.comments[i] ? `<div class="fmtc">🦉 ${fmEsc(r.comments[i])}</div>` : ''}</div>`; }).join('')}</section>
+      return `<div class="exitem ${p == null ? 'pend' : full ? 'ok' : 'bad'}"><b>${p == null ? '⏳' : full ? '⭕' : p > 0 ? '🔺' : '❌'} 第 ${fmEsc(it.no)} 題（${p == null ? '待批改' : p}／${it.points} 分）</b><div class="fmq">${fmRich(it.text, it)}</div>${fmImg(it)}${fmPrompt(it)}${it.tip ? `<div class="fmtip">📝 ${fmEsc(it.tip)}</div>` : ''}<div>你的答案：${fmMath(fmtA(it, r.answers[i]))}${fmSnap(r.answers[i])}${fmWorkSummary(r.work?.[i])}${p != null && !full && it.answer && it.type !== 'manual' ? `｜正確答案：${fmMath(it.answer)}` : ''}</div>${r.comments && r.comments[i] ? `<div class="fmtc">🦉 ${fmEsc(r.comments[i])}</div>` : ''}</div>`; }).join('')}</section>
     ${!o.teacher && (prac.length || concepts.length || unitBtns.length) ? `<section class="exq fmprac"><b>🌱 檢測後錯題練習</b><p class="small">去《數學小森村》的互動關卡把觀念練熟（不會改變這次檢測的分數）。${concepts.length ? '待加強：' + concepts.map(fmEsc).join('、') : ''}</p><div class="row wrap">${prac.map(it => `<button class="btn sm main" data-fmgo2="${fmEsc(it.practice)}">🎯 ${fmEsc(it.concept || (BANK_BY[it.practice] || {}).title || it.practice)}</button>`).join('')}${unitBtns.map(([id, t]) => `<button class="btn sm" data-fmgo2="${fmEsc(id)}">${fmEsc(t)}</button>`).join('')}</div></section>` : ''}</div>`, 'formal');
   $('#fmHome').onclick = () => o.teacher ? fmResults(r.examId) : goHome();
   if ($('#fmPr')) $('#fmPr').onclick = () => fmPrintDlg(r.examId, r, !o.teacher);
@@ -735,7 +778,7 @@ async function fmGradeUI(rid) {
   const fmtA = (a, it) => fmBlank(a) ? '（沒作答）' : a?.pen && it?.type !== 'money' ? (FM_DRAW[it?.drawMode]?.[0] || '圈畫') + '作答' : it?.type === 'money' ? fmMoneyTxt(it, a) : Array.isArray(a) ? a.join(',') : String(a);
   closeModal();
   setScreen(`<div class="exam fmexam noic"><div class="exhd"><button class="btn sm" id="fmGB">◀ 回成績列表</button><b>✍️ 批改：${fmEsc(r.stu.name)}｜${fmEsc(fmTitle(e))}</b><span class="grow"></span><span id="fmGS"></span></div>
-    <section class="exmid exlist fmres">${e.items.map((it, i) => `<div class="exitem ${r.pts[i] == null ? 'pend' : ''}"><b>第 ${fmEsc(it.no)} 題（${it.points} 分）${it.type === 'manual' || it.hand ? '・人工批改' : '・自動批改 ' + (r.auto[i] == null ? '-' : r.auto[i])}</b><div class="fmq">${fmMath(it.text)}</div>${fmImg(it)}${fmPrompt(it)}${it.tip ? `<div class="fmtip">📝 ${fmEsc(it.tip)}</div>` : ''}
+    <section class="exmid exlist fmres">${e.items.map((it, i) => `<div class="exitem ${r.pts[i] == null ? 'pend' : ''}"><b>第 ${fmEsc(it.no)} 題（${it.points} 分）${it.type === 'manual' || it.hand ? '・人工批改' : '・自動批改 ' + (r.auto[i] == null ? '-' : r.auto[i])}</b><div class="fmq">${fmRich(it.text, it)}</div>${fmImg(it)}${fmPrompt(it)}${it.tip ? `<div class="fmtip">📝 ${fmEsc(it.tip)}</div>` : ''}
       <div>學生答案：<b>${fmMath(fmtA(r.answers[i], it))}</b>${fmSnap(r.answers[i])}${fmWorkSummary(r.work?.[i])}${it.answer ? `｜標準答案：${fmMath(it.answer)}` : ''}</div>
       <div class="fmrow"><label>得分 <input type="number" class="fmgp" data-i="${i}" min="0" max="${it.points}" step="0.5" value="${r.pts[i] == null ? '' : r.pts[i]}" style="width:70px"> ／ ${it.points}</label><button class="btn xs" data-full="${i}">滿分</button><button class="btn xs" data-zero="${i}">0 分</button><input class="fmgc" data-i="${i}" value="${fmEsc((r.comments || [])[i] || '')}" placeholder="評語（可不填）" style="flex:1"></div></div>`).join('')}
       <label class="fmfull">總評 <textarea id="fmTC" rows="2">${fmEsc(r.tcomment || '')}</textarea></label>${e.note ? `<p class="mnote small">📌 原卷規則：${fmEsc(e.note)}</p>` : ''}</section>
@@ -784,13 +827,14 @@ function fmDoc(e, files, type, r, size) {
   let body = '';
   if (type === 'original' && imgs.length) body = imgs.map(f => `<div class="pg"><img src="${fmUrl(f)}"></div>`).join('');
   else body = head + `<ol class="its">${e.items.map((it, i) => { const p = r ? r.pts[i] : null, a = r ? r.answers[i] : null;
-    return `<li><div class="qh"><b>${fmEsc(it.no)}.</b> <span class="pt">（${it.points} 分）</span>${type === 'graded' ? `<span class="mk ${p == null ? '' : p >= it.points ? 'ok' : 'ng'}">${p == null ? '待批改' : (p >= it.points ? '○ ' : p > 0 ? '△ ' : '✕ ') + p + ' 分'}</span>` : ''}</div><div class="qt">${fmMath(it.text)}</div>${it.img ? `<img class="qi" src="${it.img}">` : ''}${it.tip && type !== 'original' ? `<div class="tp">（${fmEsc(it.tip)}）</div>` : ''}
+    return `<li><div class="qh"><b>${fmEsc(it.no)}.</b> <span class="pt">（${it.points} 分）</span>${type === 'graded' ? `<span class="mk ${p == null ? '' : p >= it.points ? 'ok' : 'ng'}">${p == null ? '待批改' : (p >= it.points ? '○ ' : p > 0 ? '△ ' : '✕ ') + p + ' 分'}</span>` : ''}</div><div class="qt">${fmRich(it.text, it)}</div>${fmImgs(it).filter((u, ii) => !new RegExp(`〔圖${ii + 1}〕`).test(it.text || '')).map(u => `<img class="qi" src="${u}">`).join('')}${it.tip && type !== 'original' ? `<div class="tp">（${fmEsc(it.tip)}）</div>` : ''}
       ${(it.options || []).length ? `<div class="op">${it.options.map(o => `<span>${fmOptL(o)}</span>`).join('')}</div>` : ''}
-      ${fmPrompt(it)}<div class="an">${type === 'original' ? `答：${it.type === 'manual' || it.hand ? '<div class="box"></div>' : it.parts > 1 ? Array.from({ length: it.parts }, (_, j) => `第${j + 1}格＿＿＿＿＿`).join('　') : '＿＿＿＿＿＿＿＿'}` : `答：<b>${fmEsc(fmBlank(a) ? '（未作答）' : a?.pen && it.type !== 'money' ? (FM_DRAW[it.drawMode]?.[0] || '圈畫') + '作答' : it.type === 'money' ? fmMoneyTxt(it, a) : [].concat(a).join(','))}</b>${a && a.snap ? `<br><img class="qi" src="${a.snap}">` : ''}`}${r ? fmWorkSummary(r.work?.[i]) : ''}</div>
+      ${fmPrompt(it)}<div class="an">${type === 'original' ? `答：${it.type === 'manual' || it.hand ? '<div class="box"></div>' : '＿＿＿＿＿＿＿＿'}` : `答：<b>${fmEsc(fmBlank(a) ? '（未作答）' : a?.pen && it.type !== 'money' ? (FM_DRAW[it.drawMode]?.[0] || '圈畫') + '作答' : it.type === 'money' ? fmMoneyTxt(it, a) : [].concat(a).join(','))}</b>${a && a.snap ? `<br><img class="qi" src="${a.snap}">` : ''}`}${r ? fmWorkSummary(r.work?.[i]) : ''}</div>
       ${type === 'graded' && r && r.comments && r.comments[i] ? `<div class="cm">評語：${fmEsc(r.comments[i])}</div>` : ''}</li>`; }).join('')}</ol>${type === 'graded' && r && r.tcomment ? `<div class="cm"><b>教師評語：</b>${fmEsc(r.tcomment)}</div>` : ''}${type !== 'original' && imgs.length ? '<p class="nt">（圖形與表格請對照原卷）</p>' : ''}`;
   const css = `@page{size:${size === 'A4' ? 'A4' : 'auto'};margin:${size === 'A4' ? '14mm' : '0'}}body{font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif;color:#000;margin:0}h1{font-size:20px;margin:0 0 4px}.ph{border-bottom:2px solid #000;margin-bottom:10px;padding-bottom:6px}.pm{font-size:13px;margin:2px 0}.sc{font-size:16px}
     .fm-fraction{display:inline-flex;align-items:center;vertical-align:middle;gap:.1em;padding-inline:.12em}.fm-fraction-stack{display:inline-grid;text-align:center;line-height:1.05}.fm-fraction-stack span:first-child{border-bottom:.08em solid;padding:0 .18em .1em}.fm-fraction-stack span:last-child{padding:.1em .18em 0}
-    .its{list-style:none;padding:0}.its li{break-inside:avoid;border-bottom:1px dashed #999;padding:8px 0}.qt{white-space:pre-wrap;margin:4px 0;font-size:15px}.op span{display:inline-block;margin-right:18px}.an{margin-top:6px}.box{height:90px;border:1px solid #999;margin-top:4px}.pt{color:#444;font-size:13px}.mk{float:right;font-weight:700}.mk.ok{color:#1a7f37}.mk.ng{color:#c0392b}.cm{color:#8a4b00;font-size:13px;margin-top:4px}.nt{font-size:12px;color:#555}.tp{font-size:12px;color:#555}.qi{display:block;max-width:90mm;max-height:70mm;margin:4px 0}
+    .its{list-style:none;padding:0}.its li{break-inside:avoid;border-bottom:1px dashed #999;padding:8px 0}.qt{white-space:pre-wrap;margin:4px 0;font-size:15px}.op span{display:inline-block;margin-right:18px}.an{margin-top:6px}.box{height:90px;border:1px solid #999;margin-top:4px}.pt{color:#444;font-size:13px}.mk{float:right;font-weight:700}.mk.ok{color:#1a7f37}.mk.ng{color:#c0392b}.cm{color:#8a4b00;font-size:13px;margin-top:4px}.nt{font-size:12px;color:#555}.tp{font-size:12px;color:#555}.qi,.fmimg{display:block;max-width:90mm;max-height:70mm;margin:4px 0}
+    .fmtab{border-collapse:collapse;margin:6px 0}.fmtab th,.fmtab td{border:1px solid #000;padding:.25em .6em;font-size:14px}.fmk-b{font-weight:700}.fmk-r{color:#c00}.fmk-bl{color:#00c}.fmk-g{color:#070}.fmk-lg{font-size:1.3em}.fmk-sm{font-size:.85em}.fmk-u{text-decoration:underline}
     .fm-work-grid{border-collapse:collapse}.fm-work-grid td{border:1px solid #b9c5b6;min-width:1em;height:1.25em;text-align:center}.fm-work-grid th{font-size:12px;padding-right:.5em}.fm-work-feedback summary{font-size:12px;margin-top:6px}.pg{break-after:page;text-align:center}.pg img{${size === 'A4' ? 'max-width:100%;max-height:265mm' : 'width:auto;max-width:none'}}`;
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${fmEsc(fmTitle(e))}</title><style>${css}</style></head><body>${body}</body></html>`;
 }
@@ -1181,7 +1225,7 @@ function fmCxViewItems(e, sub) {
   setScreen(`<div class="exam fmexam noic"><div class="exhd"><button class="btn sm" id="cxBk">🏡 回村子</button><b>☁️ ${fmEsc(fmTitle(sub))}｜${CX_ZH[sub.status] || ''}</b></div>
     <section class="exq fmscore">${sub.score != null ? `<div class="fmbig">${sub.score} <small>／ ${sub.total} 分</small></div>` : '<p>等老師批改</p>'}${rv.tcomment ? `<p class="fmtc">🦉 ${fmEsc(rv.tcomment)}</p>` : ''}<p class="small">交了 ${sub.rounds.length} 次（訂正 ${sub.rounds.length - 1} 次）</p></section>
     <section class="exmid exlist fmres">${e.items.map((it, i) => { const p = rv.pts ? rv.pts[i] : (last.auto || [])[i];
-      return `<div class="exitem ${p == null ? 'pend' : p >= it.points ? 'ok' : 'bad'}"><b>第 ${fmEsc(it.no)} 題（${p == null ? '—' : p}／${it.points} 分）</b><div class="fmq">${fmMath(it.text)}</div>${fmImg(it)}<div>我的答案：${fmMath(fmtA(it, (last.answers || [])[i]))}${fmSnap((last.answers || [])[i])}${fmWorkSummary(last.work?.[i])}</div>${rv.comments && rv.comments[i] ? `<div class="fmtc">🦉 ${fmEsc(rv.comments[i])}</div>` : ''}</div>`; }).join('')}</section></div>`, 'formal');
+      return `<div class="exitem ${p == null ? 'pend' : p >= it.points ? 'ok' : 'bad'}"><b>第 ${fmEsc(it.no)} 題（${p == null ? '—' : p}／${it.points} 分）</b><div class="fmq">${fmRich(it.text, it)}</div>${fmImg(it)}<div>我的答案：${fmMath(fmtA(it, (last.answers || [])[i]))}${fmSnap((last.answers || [])[i])}${fmWorkSummary(last.work?.[i])}</div>${rv.comments && rv.comments[i] ? `<div class="fmtc">🦉 ${fmEsc(rv.comments[i])}</div>` : ''}</div>`; }).join('')}</section></div>`, 'formal');
   $('#cxBk').onclick = () => goHome();
 }
 
@@ -1283,32 +1327,6 @@ async function fmCxPublishLocal(e) {
   if (!j.ok) return toast('⚠️ ' + fmCxErr(j));
   e.cloudId = j.id; await fmPut('exams', e); sfx('ok'); toast(`☁️ 已發布到雲端，接著設定考試時間和對象`); fmCxEdit(j.id);
 }
-/* 一鍵上傳：把所有已發布的檢測卷送上雲端（新卷直接開放全班；已上傳的更新雲端版） */
-async function fmCxPublishAll(E) {
-  const list = E.filter(e => e.status === 'published');
-  if (!list.length) return toast('沒有已發布的檢測卷可以上傳');
-  const fresh = list.filter(e => !e.cloudId).length;
-  if (!await fmAsk(`一鍵上傳全部檢測卷到雲端？\n・新發布 ${fresh} 份（直接開放全班作答）\n・更新雲端版 ${list.length - fresh} 份\n\n上傳後可到「☁️ 雲端考試卷」分頁調整每份的考試時間與對象。`)) return;
-  let ok = 0;
-  for (const e of list) {
-    toast(`☁️ 上傳中… ${ok + 1}/${list.length}　${fmTitle(e)}`);
-    const ex = { kind: 'items', title: fmTitle(e), items: e.items, total: fmTotal(e), note: e.note || '', unit: e.unit || '', ver: e.ver, vid: e.vid, cfg: e.cfg, srcId: e.id, id: e.cloudId || '' };
-    const j = await fmCx('tcxPut', e.cloudId ? { exam: ex } : { exam: ex, open: true, assign: 'all' });
-    if (!j.ok) { sfx('bad'); FM_MSG = `⚠️ 上傳到「${fmTitle(e)}」時中斷：${fmCxErr(j)}（已上傳 ${ok} 份，可以再按一次繼續）`; fmOpen('tch'); return; }
-    e.cloudId = j.id; await fmPut('exams', e); ok++;
-  }
-  sfx('ok'); FM_MSG = `☁️ 全部 ${ok} 份檢測卷已上傳雲端！到「☁️ 雲端考試卷」分頁可調整每份的考試時間與對象。`; fmOpen('tch');
-}
-/* 刪除整份檢測卷：原卷檔＋作答紀錄一起清掉（雲端版要另外在「雲端考試卷」關閉） */
-async function fmDeleteExam(e, back = 'tch') {
-  if (!e) return;
-  const mine = (await fmAll('results')).filter(r => r.examId === e.id);
-  if (!await fmAsk(`刪除「${fmTitle(e)}」第 ${e.ver} 版？\n・原卷檔 ${e.files.length} 個、作答紀錄 ${mine.length} 份會一併刪除\n・無法復原（可先「⬇️ 匯出」備份）${e.cloudId ? '\n・雲端上還有一份雲端版，要到「☁️ 雲端考試卷」分頁另外關閉' : ''}`)) return;
-  for (const f of e.files) await fmDel('files', f);
-  for (const r of mine) await fmDel('results', r.id);
-  await fmDel('exams', e.id);
-  sfx('ok'); FM_MSG = `🗑 已刪除「${fmTitle(e)}」第 ${e.ver} 版（含 ${mine.length} 份作答紀錄）。`; fmOpen(back);
-}
 /* 上傳 PDF／圖片：每頁轉成圖片放上雲端，學生在卷面上書寫 */
 async function fmCxRender(files, onp) {
   const pages = [];
@@ -1354,18 +1372,12 @@ async function fmCxExams() {
   if (!j.ok) return fmCxGate(j, '📚 雲端檢測卷', fmCxExams);
   modal(`<h2>📚 雲端檢測卷</h2><div class="exlist">${(j.exams || []).map(e => `<div class="excard ${e.status === 'open' ? '' : 'fmarch'}"><div class="exct">${e.status === 'open' ? '🟢' : '⏸'} ${fmEsc(fmTitle(e))}</div><div class="excm">${e.kind === 'pages' ? `卷面書寫・${e.pages} 頁` : `${e.items} 題`}・總分 ${e.total}${fmCxWhen(e.meta || {})}｜👥 ${e.assign === 'all' || !e.assign ? '全部同學' : `指定 ${e.assign.length} 位`}｜作答 ${e.subs} 份｜${e.status === 'open' ? '開放中' : '已關閉'}</div>
       <button class="btn sm main" data-ed="${fmEsc(e.id)}">⚙️ 編輯設定</button>
-      <button class="btn sm" data-st="${fmEsc(e.id)}" data-v="${e.status === 'open' ? 'closed' : 'open'}">${e.status === 'open' ? '⏸ 關閉作答' : '▶️ 開放作答'}</button><button class="btn sm" data-sb="${fmEsc(e.id)}">📥 看作答</button>${e.folder ? `<a class="btn sm" href="${fmEsc(e.folder)}" target="_blank" rel="noopener">📁 雲端資料夾</a>` : ''}<button class="btn sm tdel" data-del="${fmEsc(e.id)}" data-t="${fmEsc(fmTitle(e))}" data-n="${e.subs}">🗑 刪除</button></div>`).join('') || '<p class="dim">還沒有雲端檢測卷。</p>'}</div>
+      <button class="btn sm" data-st="${fmEsc(e.id)}" data-v="${e.status === 'open' ? 'closed' : 'open'}">${e.status === 'open' ? '⏸ 關閉作答' : '▶️ 開放作答'}</button><button class="btn sm" data-sb="${fmEsc(e.id)}">📥 看作答</button>${e.folder ? `<a class="btn sm" href="${fmEsc(e.folder)}" target="_blank" rel="noopener">📁 雲端資料夾</a>` : ''}</div>`).join('') || '<p class="dim">還沒有雲端檢測卷。</p>'}</div>
     <div class="row"><button class="btn" id="cxBk">◀ 回教師管理</button></div>`, 'wide exm fmm');
   $('#cxBk').onclick = () => fmOpen('tch');
   document.querySelectorAll('[data-st]').forEach(b => b.onclick = async () => { const r = await fmCx('tcxStatus', { id: b.dataset.st, status: b.dataset.v }); if (!r.ok) return toast('⚠️ ' + fmCxErr(r)); fmCxExams(); });
   document.querySelectorAll('[data-sb]').forEach(b => b.onclick = () => fmCxSubs(b.dataset.sb));
   document.querySelectorAll('[data-ed]').forEach(b => b.onclick = () => fmCxEdit(b.dataset.ed));
-  document.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
-    if (!await fmAsk(`刪除雲端檢測卷「${b.dataset.t}」？\n・雲端資料夾（卷面圖、exam.json）會丟進資源回收桶\n・${b.dataset.n} 份學生作答紀錄會一併刪除\n・無法復原`)) return;
-    toast('☁️ 刪除中…'); const r = await fmCx('tcxDel', { id: b.dataset.del });
-    if (!r.ok) return toast('⚠️ ' + fmCxErr(r));
-    sfx('ok'); toast(`🗑 已刪除「${b.dataset.t}」（含 ${r.subs || 0} 份作答紀錄）`); fmCxExams();
-  });
 }
 let CX_FILTER = 'todo';
 async function fmCxSubs(examId) {
@@ -1378,21 +1390,11 @@ async function fmCxSubs(examId) {
   modal(`<h2>📥 學生作答與訂正${examId ? '｜' + fmEsc((S[0] || {}).title || '') : ''}</h2><div class="tabs">${tab('todo', '待批改')}${tab('returned', '已退回訂正')}${tab('done', '已完成')}${tab('all', '全部')}</div>
     <div class="exlist">${L.map(s => `<div class="excard ${s.status === 'done' ? 'done' : ''}"><div class="exct">${todo(s) ? '🔴' : s.status === 'returned' ? '🔁' : '✅'} ${fmEsc(s.name)}${s.cls ? '・' + fmEsc(s.cls) : ''}｜${fmEsc(fmTitle(s))}</div>
       <div class="excm">${CX_ZH[s.status] || s.status}${s.rounds ? `・訂正 ${s.rounds} 次` : ''}${s.score != null ? `｜${s.score}／${s.total} 分` : ''}｜${s.upd ? new Date(s.upd).toLocaleString('zh-TW', { hour12: false }) : ''}</div>
-      <button class="btn sm main" data-rv="${fmEsc(s.sid)}" data-ex="${fmEsc(s.examId)}">${todo(s) ? '✍️ 批改' : '👀 查看'}</button>${s.pdf ? `<a class="btn sm" href="${fmEsc(s.pdf)}" target="_blank" rel="noopener">📄 PDF</a>` : ''}${s.folder ? `<a class="btn sm" href="${fmEsc(s.folder)}" target="_blank" rel="noopener">📁</a>` : ''}<button class="btn sm tdel" data-ds="${fmEsc(s.sid)}" data-n="${fmEsc(s.name)}">🗑</button></div>`).join('') || '<p class="dim">這裡沒有作答。</p>'}</div>
-    <div class="row"><button class="btn sm" id="cxRe">🔄 重新整理</button>${L.length ? `<button class="btn sm tdel" id="cxDelAll">🗑 清除這頁 ${L.length} 份作答</button>` : ''}<span class="grow"></span><button class="btn" id="cxBk">◀ 回教師管理</button></div>`, 'wide exm fmm');
+      <button class="btn sm main" data-rv="${fmEsc(s.sid)}" data-ex="${fmEsc(s.examId)}">${todo(s) ? '✍️ 批改' : '👀 查看'}</button>${s.pdf ? `<a class="btn sm" href="${fmEsc(s.pdf)}" target="_blank" rel="noopener">📄 PDF</a>` : ''}${s.folder ? `<a class="btn sm" href="${fmEsc(s.folder)}" target="_blank" rel="noopener">📁</a>` : ''}</div>`).join('') || '<p class="dim">這裡沒有作答。</p>'}</div>
+    <div class="row"><button class="btn sm" id="cxRe">🔄 重新整理</button><span class="grow"></span><button class="btn" id="cxBk">◀ 回教師管理</button></div>`, 'wide exm fmm');
   document.querySelectorAll('[data-cf]').forEach(b => b.onclick = () => { CX_FILTER = b.dataset.cf; fmCxSubs(examId); });
   $('#cxBk').onclick = () => fmOpen('tch'); $('#cxRe').onclick = () => fmCxSubs(examId);
   document.querySelectorAll('[data-rv]').forEach(b => b.onclick = () => fmCxReview(b.dataset.ex, b.dataset.rv));
-  document.querySelectorAll('[data-ds]').forEach(b => b.onclick = async () => {
-    if (!await fmAsk(`刪除 ${b.dataset.n} 的這份作答紀錄？\n作答內容與 PDF 會丟進雲端資源回收桶，無法復原。`)) return;
-    const r = await fmCx('tcxSubDel', { sid: b.dataset.ds }); if (!r.ok) return toast('⚠️ ' + fmCxErr(r));
-    sfx('ok'); toast('🗑 已刪除這份作答紀錄'); fmCxSubs(examId);
-  });
-  if ($('#cxDelAll')) $('#cxDelAll').onclick = async () => {
-    if (!await fmAsk(`刪除這一頁的全部 ${L.length} 份作答紀錄？\n（先用上方分頁篩選，例如「已完成」）\n作答內容與 PDF 會丟進雲端資源回收桶，無法復原。`)) return;
-    toast('☁️ 刪除中…'); const r = await fmCx('tcxSubDel', { sids: L.map(s => s.sid) }); if (!r.ok) return toast('⚠️ ' + fmCxErr(r));
-    sfx('ok'); toast(`🗑 已刪除 ${r.n || 0} 份作答紀錄`); fmCxSubs(examId);
-  };
 }
 async function fmCxReview(examId, sid) {
   toast('☁️ 讀取作答中…');
@@ -1436,7 +1438,7 @@ function fmCxReviewItems(ex, sub, saveReview, back) {
       const changed = prev && (JSON.stringify(A[i]) !== JSON.stringify(prev.answers?.[i]) || JSON.stringify(last.work?.[i]) !== JSON.stringify(prev.work?.[i]));
       const reviewed = ['done','returned'].includes(sub.status) || (prev && !changed);
       const p0 = reviewed && rv.pts?.[i] != null ? rv.pts[i] : auto[i];
-      return `<div class="exitem ${changed ? 'cxchg' : ''}" data-cx-mark="${i}"><b>第 ${fmEsc(it.no)} 題（${it.points} 分）${changed ? '・<span style="color:#14833b">有訂正</span>' : ''}${it.type === 'manual' || it.hand ? '・人工批改' : '・自動 ' + (auto[i] == null ? '-' : auto[i])}</b><div class="fmq">${fmMath(it.text)}</div>${fmImg({...it,img:it.img || (typeof it.draw === 'string' ? it.draw : '')})}
+      return `<div class="exitem ${changed ? 'cxchg' : ''}" data-cx-mark="${i}"><b>第 ${fmEsc(it.no)} 題（${it.points} 分）${changed ? '・<span style="color:#14833b">有訂正</span>' : ''}${it.type === 'manual' || it.hand ? '・人工批改' : '・自動 ' + (auto[i] == null ? '-' : auto[i])}</b><div class="fmq">${fmRich(it.text, it)}</div>${fmImg({...it,img:it.img || (typeof it.draw === 'string' ? it.draw : '')})}
         <div>學生答案：<b>${fmMath(fmtA(it, A[i]))}</b>${fmSnap(A[i])}${fmWorkSummary(last.work?.[i])}${changed ? `<div class="small dim">訂正前：${fmMath(fmtA(it, (prev.answers || [])[i]))}</div>` : ''}${it.answer ? `｜標準答案：${fmMath(it.answer)}` : ''}</div>
         <div class="fmrow"><label>得分 <input type="number" class="fmgp" data-i="${i}" min="0" max="${it.points}" step="0.5" value="${p0 == null ? '' : p0}" style="width:70px"> ／ ${it.points}</label><button class="btn xs" data-full="${i}">滿分</button><button class="btn xs" data-zero="${i}">0 分</button><input class="fmgc" data-i="${i}" value="${fmEsc((rv.comments || [])[i] || '')}" placeholder="訂正提示（可不填）" style="flex:1"></div></div>`; }).join('')}
       <label class="fmfull">給孩子的話 <textarea id="cxTC" rows="2">${fmEsc(rv.tcomment || '')}</textarea></label></section>
@@ -1514,7 +1516,7 @@ async function fmCxEdit(id) {
       ${mode === 'some' ? `<div class="row wrap"><input id="ceQ" placeholder="🔍 搜尋暱稱" style="width:160px"><button class="btn xs" id="ceAll">全選</button><button class="btn xs" id="ceNone">全不選</button></div>
         <div class="cestu">${stu.map(s => `<label class="fmck" data-n="${fmEsc(s.n)}"><input type="checkbox" data-u="${fmEsc(s.u)}" ${pick.includes(s.u) ? 'checked' : ''}> ${fmEsc(s.n)}${s.g ? `<small class="dim">（${s.g}年級）</small>` : ''}</label>`).join('') || '<p class="dim">還沒有學生資料：學生要先在 GitHub 網站登入遊戲、上過排行榜才會出現。</p>'}</div>` : ''}
       ${isP ? `<h3>📄 卷面頁面</h3><div class="cxthumbs" id="cePg">${pages.map((p, i) => `<figure data-i="${i}"><img ${p.data ? `src="${p.data}"` : ''} data-pid="${fmEsc(p.pid || '')}"><figcaption>第 ${i + 1} 頁 <button class="btn xs" data-mv="-1" ${i ? '' : 'disabled'}>◀</button><button class="btn xs" data-mv="1" ${i < pages.length - 1 ? '' : 'disabled'}>▶</button><button class="btn xs" data-del="1">🗑</button></figcaption></figure>`).join('')}</div>
-        <label class="btn sm">➕ 加頁（PDF／圖片）<input type="file" id="ceAdd" accept=".pdf,image/*" multiple hidden></label> <span id="ceMsg" class="mnote"></span>` : `<h3>📝 題目（${(ex.items || []).length} 題）</h3><div class="row wrap"><button class="btn sm" id="ceItems">✏️ 線上編輯題目</button><small class="dim">改完回來按「💾 儲存設定」才會寫上雲端；也能回「教師管理」改題庫卷再「☁️ 更新雲端版」</small></div>`}
+        <label class="btn sm">➕ 加頁（PDF／圖片）<input type="file" id="ceAdd" accept=".pdf,image/*" multiple hidden></label> <span id="ceMsg" class="mnote"></span>` : `<p class="mnote small">📚 題目型：題目請在「教師管理」的題庫卷修改，再按該卷的「☁️ 更新雲端版」。</p>`}
       </div><div class="row"><button class="btn" id="ceBk">◀ 返回</button><span class="grow"></span><button class="btn main" id="ceSave">💾 儲存設定</button></div>`, 'wide fmm');
     const keep = () => { ex.title = $('#ceT').value.trim() || ex.title; ex.total = +$('#ceTot').value || 0; ex.status = $('#ceSt').value; ex.limit = +$('#ceLim').value || 0;
       ex.start = $('#ceS').value ? new Date($('#ceS').value).getTime() : 0; ex.end = $('#ceE').value ? new Date($('#ceE').value).getTime() : 0; if ($('#ceSc')) ex.showScore = $('#ceSc').checked; };
@@ -1528,7 +1530,6 @@ async function fmCxEdit(id) {
       fg.querySelectorAll('[data-mv]').forEach(b => b.onclick = () => { keep(); const j = i + +b.dataset.mv; [pages[i], pages[j]] = [pages[j], pages[i]]; draw(); });
       fg.querySelector('[data-del]').onclick = async () => { if (!await fmAsk(`刪除第 ${i + 1} 頁？`)) return; keep(); pages.splice(i, 1); draw(); }; });
     if ($('#ceAdd')) $('#ceAdd').onchange = async ev => { keep(); $('#ceMsg').textContent = '⏳ 轉換中…'; try { (await fmCxRender([...ev.target.files])).forEach(d => pages.push({ data: d, add: 1 })); draw(); } catch (er) { $('#ceMsg').textContent = '⚠️ ' + er.message; } };
-    if ($('#ceItems')) $('#ceItems').onclick = () => { keep(); fmCxItemsEdit(ex, draw); };
     $('#ceBk').onclick = () => fmCxExams();
     $('#ceSave').onclick = async () => { keep(); if (mode === 'some' && !pick.length) return toast('請至少選一位同學，或改成「全部同學」');
       if (isP && !pages.length) return toast('卷面至少要有一頁');
@@ -1541,70 +1542,6 @@ async function fmCxEdit(id) {
         const r = await fmCx('tcxPut', { exam: out, open: ex.status === 'open', assign: mode === 'all' ? 'all' : pick }); if (!r.ok) throw new Error(fmCxErr(r));
         delete FM_CXE[ex.id]; sfx('ok'); toast('✅ 已儲存'); fmCxExams();
       } catch (er) { b.disabled = false; b.textContent = '💾 儲存設定'; toast('⚠️ ' + er.message); } };
-  };
-  draw();
-}
-/* 雲端題目型考卷：線上編輯題目（直接改 ex.items；回編輯設定按「💾 儲存設定」才寫上雲端） */
-function fmCxItemsEdit(ex, back) {
-  const items = ex.items || (ex.items = []);
-  const tasks = Object.values(typeof BANK_BY === 'object' ? BANK_BY : {}).filter(b => !b.game);
-  let act = null;
-  const blank = () => ({ no: String(items.length + 1), type: 'num', text: '', options: [], answer: '', points: '', hand: false, ok: false });
-  const optTxt = it => (it.options || []).map(o => o.t ? `${o.k}. ${o.t}` : o.k).join('\n');
-  const row = (it, i, n) => `<div class="fmit ${it.ok ? 'ok' : ''} ${act === i ? 'act' : ''}" data-i="${i}"><div class="fmrow"><label class="fmck"><input type="checkbox" data-sel="${i}"> 選</label><label>題號 <input data-f="no" value="${fmEsc(it.no)}" style="width:56px"></label>
-    <label>題型 <select data-f="type">${Object.entries(FM_TYPES).map(([k, t]) => `<option value="${k}" ${it.type === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
-    <label>配分 <input data-f="points" type="number" step="0.5" value="${fmEsc(it.points)}" style="width:64px"> 分</label>${['num', 'text'].includes(it.type) ? `<label>作答格數 <input data-f="parts" type="number" min="1" max="9" value="${+it.parts || 1}" style="width:48px"> 格</label>` : ''}<span class="grow"></span>
-    <button class="btn xs" data-mv="-1" ${i ? '' : 'disabled'}>▲</button><button class="btn xs" data-mv="1" ${i < n - 1 ? '' : 'disabled'}>▼</button><button class="btn xs" data-rm="1">✕</button></div>
-    <label class="fmfull">題目 <textarea data-f="text" rows="${Math.min(8, Math.max(2, String(it.text || '').split('\n').length))}">${fmEsc(it.text)}</textarea></label>
-    <div class="fmfull fmpic">題目附圖 ${it.img ? fmImg(it) : '<span class="dim small">（沒有圖。選取這題後按 Ctrl+V 可以直接貼上截圖）</span>'}
-      <div class="row wrap"><button class="btn xs" data-pic="paste">📋 貼上截圖</button><button class="btn xs" data-pic="file">📁 選圖片</button>${it.img ? '<button class="btn xs" data-pic="del">🗑 移除圖片</button>' : ''}<input type="file" accept="image/*" hidden data-picf></div></div>
-    <label class="fmfull">作答說明（不是題目內容，只顯示在線上作答，例如「這一格：第 2 格」）<input data-f="tip" value="${fmEsc(it.tip || '')}" style="width:100%"></label>
-    ${it.type === 'choice' || it.type === 'multi' ? `<label class="fmfull">選項（一行一個，格式「A. 內容」；只有代號就只寫代號）<textarea data-f="opts" rows="${Math.max(2, (it.options || []).length)}">${fmEsc(optTxt(it))}</textarea></label>` : ''}
-    <div class="fmrow"><label>標準答案 <input data-f="answer" value="${fmEsc(it.answer || '')}" placeholder="${it.type === 'multi' ? 'A,C' : it.type === 'choice' ? 'B' : it.type === 'manual' ? '（參考答案，可不填）' : it.parts > 1 ? '每格答案用「；」隔開，同一格多個答案用 | 隔開' : '多個可接受答案用 | 隔開'}"></label>
-      ${it.type !== 'manual' ? `<label class="fmck"><input type="checkbox" data-f="hand" ${it.hand ? 'checked' : ''}> 需老師看過程／部分給分（改為人工批改）</label>` : ''}</div>
-    <div class="fmrow"><label>對應概念 <input data-f="concept" value="${fmEsc(it.concept || '')}" placeholder="例：分數除法" style="width:120px"></label><label>錯題練習關卡 <input data-f="practice" list="fmTasks" value="${fmEsc(it.practice || '')}" placeholder="選擇關卡" style="width:150px"></label>
-      <span class="grow"></span><label class="fmck fmokc"><input type="checkbox" data-f="ok" ${it.ok ? 'checked' : ''}> ✅ 已核對</label></div></div>`;
-  const setPic = async (i, blob) => { const u = await fmPicUrl(blob); if (!u) return toast('這不是圖片'); items[i].img = u; items[i].ok = false; act = null; toast(`📸 已放進第 ${items[i].no || i + 1} 題`); draw(); };
-  const addShots = async blobs => { let n = 0; for (const b of blobs) { const u = await fmPicUrl(b); if (!u) continue; const it = blank(); it.img = u; items.push(it); n++; } if (n) { act = null; toast(`📸 新增了 ${n} 題（請補上題號、配分、答案）`); draw(); } };
-  const draw = () => {
-    modal(`<h2>📝 線上編輯題目｜${fmEsc(fmTitle(ex))}</h2><p class="mnote small">共 ${items.length} 題・配分合計 ${items.reduce((s, it) => s + (+it.points || 0), 0)} 分。改完按「✅ 完成」回編輯設定，再按「💾 儲存設定」才會寫上雲端。</p>
-      <div class="fmitems">${items.map(row).join('') || '<p class="dim">還沒有題目。</p>'}</div>
-      <datalist id="fmTasks">${tasks.map(b => `<option value="${b.id}">${fmEsc((b.group || '') + ' ' + (b.title || ''))}</option>`).join('')}</datalist>
-      <div class="row wrap"><button class="btn sm" id="ciAdd">➕ 新增一題</button><button class="btn sm" id="ciShot">📸 用截圖新增題目</button><input type="file" id="ciShotF" accept="image/*" multiple hidden><label class="fmck"><input type="checkbox" id="ciAll"> 全選</label><button class="btn sm" id="ciDelSel">🗑 刪除勾選</button><button class="btn sm" id="ciOkAll">☑ 全部標為已核對</button><span class="grow"></span><button class="btn main" id="ciDone">✅ 完成</button></div>`, 'wide fmm');
-    if (FM_PASTE) document.removeEventListener('paste', FM_PASTE);
-    FM_PASTE = ev => { if (!document.querySelector('.fmit')) { document.removeEventListener('paste', FM_PASTE); FM_PASTE = null; return; }
-      const files = [...((ev.clipboardData && ev.clipboardData.items) || [])].filter(x => x.kind === 'file' && /^image\//.test(x.type)).map(x => x.getAsFile()).filter(Boolean);
-      if (!files.length) return; ev.preventDefault();
-      if (act != null && items[act]) setPic(act, files[0]); else addShots(files); };
-    document.addEventListener('paste', FM_PASTE);
-    document.querySelectorAll('.fmit').forEach(box => { const it = items[+box.dataset.i];
-      box.querySelectorAll('[data-f]').forEach(el => el.onchange = () => { const f = el.dataset.f;
-        if (f === 'opts') it.options = el.value.split('\n').map(s => s.trim()).filter(Boolean).map(s => { const m = s.match(/^[（(]?([^\s.．、:：)）]{1,6})[)）.．、:：]\s+(.*)$/) || s.match(/^[（(]?([A-Za-zＡ-Ｚ①-⑨])[)）.．、:：]\s*(.*)$/); return m ? { k: fmKey(m[1]), t: m[2] } : { k: fmKey(s), t: '' }; });
-        else if (el.type === 'checkbox') it[f] = el.checked;
-        else if (f === 'points') it.points = el.value === '' ? '' : +el.value;
-        else if (f === 'parts') it.parts = +el.value > 1 ? +el.value : '';
-        else it[f] = el.value;
-        if (f !== 'ok' && f !== 'concept' && f !== 'practice' && f !== 'tip') it.ok = false;
-        if (['type', 'opts', 'parts'].includes(f)) draw(); });
-      box.addEventListener('pointerdown', () => { act = +box.dataset.i; document.querySelectorAll('.fmit.act').forEach(x => x.classList.remove('act')); box.classList.add('act'); });
-      box.addEventListener('focusin', () => { act = +box.dataset.i; document.querySelectorAll('.fmit.act').forEach(x => x.classList.remove('act')); box.classList.add('act'); });
-      const pf = box.querySelector('[data-picf]'); pf.onchange = ev => { if (ev.target.files[0]) setPic(+box.dataset.i, ev.target.files[0]); };
-      box.querySelectorAll('[data-pic]').forEach(b => b.onclick = async () => { const t = b.dataset.pic, i = +box.dataset.i; act = i;
-        if (t === 'file') return pf.click();
-        if (t === 'del') { if (!await fmAsk('移除這題的附圖？')) return; delete it.img; it.ok = false; return draw(); }
-        try { const L = await navigator.clipboard.read(); for (const c of L) { const ty = c.types.find(x => /^image\//.test(x)); if (ty) return setPic(i, await c.getType(ty)); } toast('剪貼簿裡沒有圖片，請先截圖'); }
-        catch (er) { toast('請直接按 Ctrl＋V（Mac：Cmd＋V）貼上截圖'); } });
-      box.querySelector('[data-rm]').onclick = async () => { if (!await fmAsk(`刪除第 ${it.no} 題？`)) return; items.splice(+box.dataset.i, 1); draw(); };
-      box.querySelectorAll('[data-mv]').forEach(b => b.onclick = () => { const i = +box.dataset.i, j = i + +b.dataset.mv; [items[i], items[j]] = [items[j], items[i]]; draw(); });
-    });
-    $('#ciAll').onchange = ev => document.querySelectorAll('[data-sel]').forEach(c => c.checked = ev.target.checked);
-    $('#ciDelSel').onclick = async () => { const pick = [...document.querySelectorAll('[data-sel]:checked')].map(c => +c.dataset.sel).sort((a, b) => b - a); if (!pick.length) return toast('先勾選要刪除的題目');
-      if (!await fmAsk(`刪除勾選的 ${pick.length} 題？`)) return; pick.forEach(i => items.splice(i, 1)); act = null; draw(); };
-    $('#ciOkAll').onclick = async () => { if (!await fmAsk(`把全部 ${items.length} 題標為已核對？`)) return; items.forEach(it => it.ok = true); draw(); };
-    $('#ciAdd').onclick = () => { items.push(blank()); act = items.length - 1; draw(); };
-    $('#ciShot').onclick = () => $('#ciShotF').click();
-    $('#ciShotF').onchange = ev => addShots([...ev.target.files]);
-    $('#ciDone').onclick = () => { const sum = items.reduce((s, it) => s + (+it.points || 0), 0); if (sum > 0) ex.total = sum; toast('題目已更新，記得按「💾 儲存設定」'); back(); };
   };
   draw();
 }

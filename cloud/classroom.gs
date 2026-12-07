@@ -2,15 +2,7 @@
  * Deploy this Apps Script project separately from the game's leaderboard.
  * Set the CLASSROOM_TEACHER_KEY script property before deploying.
  * All Drive files are created by the owner and retain default private sharing.
- *
- * 設定教師密碼：找不到「專案設定→指令碼屬性」時，把下面的密碼改掉，
- * 在編輯器上方選 classroomSetKey 按「執行」（第一次要授權），跑一次就設好了。
  */
-function classroomSetKey() {
-  PropertiesService.getScriptProperties()
-    .setProperty('CLASSROOM_TEACHER_KEY', '換成你的密碼-至少16字元');
-  Logger.log('CLASSROOM_TEACHER_KEY 已設定。');
-}
 function doPost(event) {
   var lock;
   try {
@@ -182,46 +174,6 @@ function classroomAction_(action,d,token,folder,db) {
   }
   if (action === 'teacher.activity') return {ok:true,pupils:Object.values(db.pupils).sort((a,b)=>
     (b.events[b.events.length - 1]?.time || 0)-(a.events[a.events.length - 1]?.time || 0))};
-  if (action === 'teacher.pupils') {
-    var subCount = {};
-    Object.values(db.submissions).forEach(function(s) { if (s.owner) subCount[s.owner] = (subCount[s.owner] || 0) + 1; });
-    return {ok:true,pupils:Object.keys(db.pupils).map(function(key) {
-      var p = db.pupils[key];
-      return {key:key,name:p.name,cls:p.cls,events:(p.events || []).length,submissions:subCount[key] || 0};
-    }).sort((a,b) => String(a.cls || '').localeCompare(String(b.cls || ''),'zh-Hant') || String(a.name).localeCompare(String(b.name),'zh-Hant'))};
-  }
-  if (action === 'teacher.pupil.delete') {
-    var keys = (Array.isArray(d.keys) ? d.keys : []).filter(k => typeof k === 'string' && /^[A-Za-z0-9_-]{43}$/.test(k));
-    if (!keys.length) classroomFail_('請選擇要刪除的學生。');
-    var removed = [];
-    keys.forEach(function(key) {
-      if (!db.pupils[key]) return;
-      removed.push(db.pupils[key].name);
-      delete db.pupils[key];
-      Object.keys(db.invites).forEach(function(h) { if (db.invites[h].pupil === key) delete db.invites[h].pupil; });
-      Object.keys(db.submissions).forEach(function(sid) {
-        if (db.submissions[sid].owner !== key) return;
-        delete db.submissions[sid];
-        var fs = folder.getFilesByName('work-' + sid + '.json');
-        while (fs.hasNext()) fs.next().setTrashed(true);
-      });
-    });
-    save(); return {ok:true,removed:removed};
-  }
-  if (action === 'teacher.pupil.rename') {
-    var key = String(d.key || '');
-    if (!/^[A-Za-z0-9_-]{43}$/.test(key) || !db.pupils[key]) classroomFail_('找不到這位學生。');
-    var nm = classroomText_(d.name,80).trim();
-    if (!nm) classroomFail_('請填學生名稱。');
-    db.pupils[key].name = nm;
-    Object.keys(db.submissions).forEach(function(sid) {
-      if (db.submissions[sid].owner !== key) return;
-      db.submissions[sid].name = nm;
-      var doc = classroomRead_(folder,'work-' + sid + '.json');
-      if (doc) { doc.name = nm; classroomWrite_(folder,'work-' + sid + '.json',doc); }
-    });
-    save(); return {ok:true};
-  }
   var summarize = function(entry) {
     var latest = entry.rounds?.[entry.rounds.length - 1]?.reported;
     return {id:entry.id,title:entry.title,name:entry.name,cls:entry.cls,status:entry.status,score:entry.score,time:entry.time,

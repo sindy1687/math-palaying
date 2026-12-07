@@ -25,7 +25,7 @@ function unlockAudio() {
 function ac() { try { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); if (actx.state !== 'running') actx.resume(); return actx; } catch (e) { return null; } }
 function sfx(type) {
   if (!soundOn) return; const a = ac(); if (!a) return;
-  const N = { ok: [784, 988, 1319], bad: [440, 392], coin: [1568], tap: [880], win: [659, 784, 988, 1175, 1568], buy: [988, 1319], equip: [1047, 1319, 1568, 2093] }[type] || [880];
+  const N = { ok: [784, 988, 1319], bad: [440, 392], coin: [1568], tap: [880], win: [659, 784, 988, 1175, 1568], buy: [988, 1319], equip: [1047, 1319, 1568, 2093], crank: [294, 330, 294, 392, 330, 440], drop: [659, 523, 440], pop: [988, 1319, 1760], sparkle: [1047, 1319, 1568, 2093, 2637] }[type] || [880];
   N.forEach((f, i) => {
     const o = a.createOscillator(), g = a.createGain(), t = a.currentTime + i * (type === 'win' ? 0.1 : 0.07);
     o.type = type === 'bad' ? 'sine' : 'triangle'; o.frequency.value = f;
@@ -103,7 +103,7 @@ function hud() {
   $('#meName').innerHTML = (ST.name || '森林新朋友') + (typeof lbTitle === 'function' && lbTitle() ? '<small class="lbt">🌱進步之星</small>' : '');
   { const sb = $('#signBtn'); if (sb) { const d = signedToday(); sb.classList.toggle('done', d); sb.innerHTML = d ? '✅<span class="t2"> 今日已簽到 ✓</span>' : '📅<span class="t2"> 今日簽到</span>'; } }
   if (typeof xpEnsure === 'function') { xpEnsure(); xpHud(); }
-  $('#meAvatar').innerHTML = packImg('front', 'pk-av') + (ST.avatar ? `<svg viewBox="-48 -132 96 96">${animal(ST.avatar, 0, 0, 1, { cls: '' })}</svg>` : '🌱');
+  const meAv = $('#meAvatar'); meAv.innerHTML = packImg('front', 'pk-av') + (ST.avatar ? `<svg viewBox="-48 -132 96 96">${animal(ST.avatar, 0, 0, 1, { cls: '' })}</svg>` : '🌱'); meAv.classList.toggle('pkfront', !!PK_LOW[ST.avatar]);
   const pin = document.getElementById('hudBadgePin');
   if (pin) {
     const badge = mHas(ST.badgePin) && pinnableBadge(ST.badgePin);
@@ -123,7 +123,7 @@ function addLeaves(n, x, y) {
 /* ================= 畫面切換 ================= */
 let SCREEN = 'home';
 const PETALS = () => `<div class="petals">${[...Array(10)].map((_, i) => `<i style="left:${(i * 37 + 7) % 100}%;animation-duration:${9 + (i * 7) % 8}s;animation-delay:${-(i * 1.7).toFixed(1)}s;transform:scale(${0.7 + (i % 3) * 0.2})"></i>`).join('')}</div>`;
-function setScreen(html, name) { SID++; tweens = []; SCREEN = name; document.body.dataset.scr = name; $('#screen').innerHTML = html + (['home', 'world', 'grade', 'market'].includes(name) ? PETALS() : ''); const hb = $('#homeBtn'); hb.classList.toggle('hidden', name === 'home'); hb.innerHTML = (name === 'task' && CUR && CUR.A && CUR.A.nmg) ? '🏝️<span class="t"> 回奇想探險島</span>' : '🏡<span class="t"> 回村子</span>'; window.scrollTo(0, 0); }
+function setScreen(html, name) { SID++; tweens = []; SCREEN = name; document.body.dataset.scr = name; $('#screen').innerHTML = html + (['home', 'world', 'grade', 'market'].includes(name) ? PETALS() : ''); if (typeof themeApply === 'function') themeApply($('#screen')); const hb = $('#homeBtn'); hb.classList.toggle('hidden', name === 'home'); hb.innerHTML = (name === 'task' && CUR && CUR.A && CUR.A.nmg) ? '🏝️<span class="t"> 回奇想探險島</span>' : '🏡<span class="t"> 回村子</span>'; window.scrollTo(0, 0); }
 function makeVillageHotAccessible(el, label) {
   if (!el || el.tagName.toLowerCase() === 'button') return;
   el.setAttribute('tabindex', '0');
@@ -187,13 +187,22 @@ function setupVillageControls() {
 let homeLayoutPending = false;
 const wideVillage = matchMedia('(orientation: landscape) and (min-width: 600px)');
 wideVillage.addEventListener('change', () => { if (SCREEN === 'home') goHome(); });
+/* 首頁上的冒險公會：第一次放在松鼠站的地方，之後固定不動（記在 ST.guildPos），點了直接進公會 */
+/* 首頁：傳送點（走過去去星空古樹） */
+const homeGuildHtml = () => { const t = ST.tpHome;
+  const port = t ? `<button class="homeport" type="button" id="homePort" style="left:${t.x}%;top:${t.y}%"><span>🌀 去星空古樹</span></button>` : '';
+  const gp = ST.guildPos;
+  const guild = gp ? `<button class="homeguild" type="button" id="homeGuild" style="left:${gp.x}%;top:${Math.max(10, gp.y - 14)}%"><img src="assets/adv/props/guild_house.webp" alt=""><span>⚔️ 冒險公會</span></button>` : '';
+  return `${guild}${port}`; };
 function goHome() { setTimeout(() => { if (typeof exBadge === 'function') { exBadge(); if (!goHome.ex || Date.now() - goHome.ex > 60000) { goHome.ex = Date.now(); exSync(); } } }, 300);
   homeLayoutPending = false;
   const st = { badges: badgeCount(), avatar: ST.avatar || 'bunny',
     friends: STAGES.concat(G1_STAGES).filter(k => ST.badges[k]).map(k => AREAS[k].friend) };
   const wide = wideVillage.matches;
-  setScreen(`<div class="full-scene village-glade${wide ? ' village-glade-wide' : ''}${typeof mbOpen === 'function' && mbOpen() ? ' mbx' : ''}">${villageGladeSVG(st, wide)}${typeof mbHomeLayer === 'function' ? mbHomeLayer() : ''}</div><div class="village-task-wrap"><button class="village-task" id="villageTaskBtn" type="button" aria-label="今日任務 ${dailyProgress()}，查看任務"><span>⭐ 今日任務</span><b>${dailyProgress().replace('/', '／')}</b></button></div><div class="village-controls"><div class="floatTip"><span class="village-tip-copy">點選村莊中的建築或角色，查看內容</span><span class="village-tip-short">點建築或角色查看內容</span></div><button class="village-help-btn" id="villageHelpBtn" type="button" aria-label="村莊操作說明" aria-expanded="false" aria-controls="villageHelpPanel">？</button><div class="village-guide-banner hidden" id="villageGuideBanner"><span id="villageGuidePrompt" role="status" aria-live="polite"></span><button class="village-guide-skip" id="villageGuideSkip" type="button">略過引導</button></div><div class="village-help-panel hidden" id="villageHelpPanel"><b>村莊操作說明</b><ul><li>點公告牌：查看公告</li><li>點「我的小屋」：進入自己的小屋</li><li>點角色：查看角色資訊或互動</li></ul></div></div>`, 'home');
-  fitScene();
+  setScreen(`<div class="full-scene village-glade${wide ? ' village-glade-wide' : ''}${typeof mbOpen === 'function' && mbOpen() ? ' mbx' : ''}">${villageGladeSVG(st, wide)}${homeGuildHtml()}${typeof mbHomeLayer === 'function' ? mbHomeLayer() : ''}</div><div class="village-task-wrap"><button class="village-task" id="villageTaskBtn" type="button" aria-label="今日任務 ${dailyProgress()}，查看任務"><span>⭐ 今日任務</span><b>${dailyProgress().replace('/', '／')}</b></button></div><div class="village-controls"><div class="floatTip"><span class="village-tip-copy">點選村莊中的建築或角色，查看內容</span><span class="village-tip-short">點建築或角色查看內容</span></div><button class="village-help-btn" id="villageHelpBtn" type="button" aria-label="村莊操作說明" aria-expanded="false" aria-controls="villageHelpPanel">？</button><div class="village-guide-banner hidden" id="villageGuideBanner"><span id="villageGuidePrompt" role="status" aria-live="polite"></span><button class="village-guide-skip" id="villageGuideSkip" type="button">略過引導</button></div><div class="village-help-panel hidden" id="villageHelpPanel"><b>村莊操作說明</b><ul><li>點公告牌：查看公告</li><li>點「我的小屋」：進入自己的小屋</li><li>點角色：查看角色資訊或互動</li></ul></div></div>`, 'home');
+  fitScene(); /* 村莊首頁不開放走動松鼠，直接點建築/角色進入即可；走動只保留在冒險地圖裡 */
+  const hg = $('#homeGuild'); if (hg) hg.onclick = e => { e.stopPropagation(); sfx('tap'); if (typeof advGuild === 'function') advGuild(); };
+  const hp = $('#homePort'); if (hp) hp.onclick = e => { e.stopPropagation(); sfx('page'); if (typeof advMap === 'function') advMap('tree'); };
   bindHot({ 'hs-shop': () => openShop('F'), 'hs-pond': () => fishOpen(), 'hs-board': () => openBoard({ 1: 'bank1', 2: 'bank2' }[ST.grade || 4] || 'bank'), 'hs-stars': openBook, 'hs-me': openProfile,
     'hs-farm': goFarm, 'hs-nm': () => openNM('hub'),
     'hs-house': () => { if (ST.villageGuide === 'house') { ST.villageGuide = 'done'; save(); setVillageGuide(''); toast('引導完成！可按「？」查看操作說明'); } sfx('tap'); goHouse(); },
@@ -240,6 +249,57 @@ gradeLandscape.addEventListener('change', () => {
   if (SCREEN === 'grade' && LAST_G <= 9 && !GED) goGradeMap(LAST_G, gradeChapterIndex);
 });
 function goBackFrom(id) { if (AREAS[id]) goGradeMap(AREAS[id].grade || 4); else goHome(); }
+/* 首頁地圖上的松鼠主角：方向鍵／WASD 走動，點地圖空白處也會走過去；位置會記住 */
+const WMW_SQ = { idle: 'assets/adv/squirrel/r1_1.webp', frames: ['assets/adv/squirrel/r2_1.webp', 'assets/adv/squirrel/r2_2.webp', 'assets/adv/squirrel/r2_3.webp', 'assets/adv/squirrel/r2_4.webp'], speed: 22 };
+const WMW_KEYS = { arrowleft: 'l', a: 'l', arrowright: 'r', d: 'r', arrowup: 'u', w: 'u', arrowdown: 'd', s: 'd' };
+let WMW = null;
+function worldWalkStart(sel = '.village-glade', key = 'homePos') {
+  const box = document.querySelector(sel); if (!box) return;
+  const p = ST[key] || { x: 50, y: 78 };
+  const el = document.createElement('img'); el.id = 'worldWalk'; el.className = 'wmw'; el.alt = '松鼠主角'; el.draggable = false; el.src = WMW_SQ.idle;
+  box.style.position = 'relative'; box.appendChild(el);
+  WMW = { el, box, key, x: p.x, y: p.y, tx: null, ty: null, keys: {}, f: 0, last: 0, moving: false };
+  place(WMW);
+  box.addEventListener('click', e => { if (!WMW || (e.target !== box && e.target.tagName.toLowerCase() !== 'svg')) return;
+    const r = box.getBoundingClientRect(); WMW.tx = Math.max(3, Math.min(97, (e.clientX - r.left) / r.width * 100)); WMW.ty = Math.max(8, Math.min(94, (e.clientY - r.top) / r.height * 100)); });
+  requestAnimationFrame(worldWalkLoop);
+  function place(W) { W.el.style.left = W.x + '%'; W.el.style.top = W.y + '%'; }
+}
+/* 松鼠碰到首頁的建築（hs-*）或傳送點就自動進去；剛開始站在上面的先不算，離開後才會觸發 */
+function homeHotCheck(W) {
+  const b = W.box.getBoundingClientRect(); if (!b.width) return;
+  const firstArm = !W.armed;
+  if (firstArm) { W.armed = true; W.skip = new Set(); }
+  W.skip = W.skip || new Set();
+  const px = W.x / 100 * b.width, py = W.y / 100 * b.height;
+  W.box.querySelectorAll('[id^="hs-"], #homePort').forEach(el => {
+    const r = el.getBoundingClientRect(); const cx = r.left + r.width / 2 - b.left, cy = r.top + r.height / 2 - b.top;
+    const d = Math.hypot(px - cx, py - cy);
+    /* 剛進首頁時，如果本來就站在熱點上（例如傳送點跟出生點重疊），先記錄跳過，不要直接觸發點擊 */
+    if (firstArm) { if (d < 45) W.skip.add(el.id); return; }
+    if (d > 70) { W.skip.delete(el.id); return; }
+    if (d < 45 && !W.skip.has(el.id)) { W.skip.add(el.id); if (W.el && W.el.isConnected) { if (typeof el.click === 'function') el.click(); else el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); } }
+  });
+}
+function worldWalkLoop(ts) {
+  const W = WMW; if (!W || !W.el.isConnected) return;
+  const dt = Math.min(.05, (ts - (W.last || ts)) / 1000); W.last = ts;
+  let dx = (W.keys.r ? 1 : 0) - (W.keys.l ? 1 : 0), dy = (W.keys.d ? 1 : 0) - (W.keys.u ? 1 : 0);
+  if (dx || dy) { W.tx = null; const len = Math.hypot(dx, dy); dx /= len; dy /= len; }
+  else if (W.tx != null) { dx = W.tx - W.x; dy = W.ty - W.y; const d = Math.hypot(dx, dy); if (d < .6) { dx = 0; dy = 0; W.tx = null; } else { dx /= d; dy /= d; } }
+  if (dx || dy) {
+    W.x = Math.max(3, Math.min(97, W.x + dx * WMW_SQ.speed * dt)); W.y = Math.max(8, Math.min(94, W.y + dy * WMW_SQ.speed * dt));
+    W.el.style.left = W.x + '%'; W.el.style.top = W.y + '%';
+    const mm = document.querySelector('[data-mm="hm-me"]'); if (mm) { mm.style.left = W.x + '%'; mm.style.top = W.y + '%'; }
+    if (Math.abs(dx) > .05) W.el.style.transform = `translate(-50%,-92%) scaleX(${dx < 0 ? -1 : 1})`;
+    W.f = (W.f || 0) + dt * 9; W.el.src = WMW_SQ.frames[Math.floor(W.f) % 4]; W.moving = true;
+  } else if (W.moving) { W.moving = false; W.el.src = WMW_SQ.idle; ST[W.key] = { x: W.x, y: W.y }; save(); }
+  if (W.key === 'homePos') homeHotCheck(W);
+  requestAnimationFrame(worldWalkLoop);
+}
+addEventListener('keydown', e => { const k = WMW_KEYS[String(e.key).toLowerCase()]; if (!k || !WMW || !WMW.el.isConnected) return;
+  if (/INPUT|TEXTAREA/.test(document.activeElement?.tagName || '')) return; WMW.keys[k] = 1; WMW.tx = null; e.preventDefault(); });
+addEventListener('keyup', e => { const k = WMW_KEYS[String(e.key).toLowerCase()]; if (k && WMW) WMW.keys[k] = 0; });
 function goWorld() {
   const st = { grade: ST.grade || 4 };
   setScreen(`<div class="full-scene world-picker"><header class="world-picker-heading"><h1>森林大地圖</h1><p>選擇年級，進入關卡地圖</p></header><div class="tsc${MAPED ? ' world-picker-editing' : ''}">${worldSVG(st, compactWorld.matches)}</div></div>${mapEdUI()}`, 'world');
@@ -396,7 +456,7 @@ function startTask(id, resume) {
   if (A.isBank && (A.grade <= 3 || (BANK_BY[id] && BANK_BY[id].ws))) setScreen(wsHtml(A, BANK_BY[id]), 'task');
   else if (A.isBank) setScreen(classroomHtml(A), 'task');
   else setScreen(`<div class="task">
-    <div class="scene-box"><div class="scene-inner">${A.scene()}</div><div class="bubble ${A.bubble || ''}" id="bubble"></div></div>
+    <div class="scene-box" data-ts="lv.${id}.scene"><div class="scene-inner">${A.scene()}</div><div class="bubble ${A.bubble || ''}" id="bubble"></div></div>
     <section class="card" id="card"></section><section class="help" id="help"></section></div>`, 'task');
   say(A.hello, 4);
   showQ();
@@ -831,7 +891,7 @@ const _addLeaves = addLeaves;
 addLeaves = function (n, x, y) { if (CUR && SCREEN === 'task') CUR.leaves += n; _addLeaves(n, x, y); };
 
 /* ================= 彈出視窗 ================= */
-function modal(html, cls = '') { $('#mbox').className = 'mbox ' + cls; $('#mbox').innerHTML = `<button class="x" id="mx">×</button>${html}`; $('#modal').classList.remove('hidden'); $('#mx').onclick = closeModal; }
+function modal(html, cls = '') { $('#mbox').className = 'mbox ' + cls; $('#mbox').innerHTML = `<button class="x" id="mx">×</button>${html}`; $('#modal').classList.remove('hidden'); if (typeof themeApply === 'function') themeApply($('#mbox')); $('#mx').onclick = closeModal; }
 function closeModal() { $('#modal').classList.add('hidden'); }
 let toastT = null;
 function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 2200); }
@@ -839,28 +899,19 @@ let SHOPCAT = 'F';
 function openShop(cat) {
   if (cat) SHOPCAT = cat;
   const render = () => {
-    const ids = Object.keys(FURN).filter(k => FURN[k].price > 0 && (SHOPCAT === 'NEW' ? FURN[k].new : FURN[k].cat === SHOPCAT)).sort((a, b) => (!!ST.owned[a] - !!ST.owned[b]) || (FURN[a].r || 0) - (FURN[b].r || 0) || FURN[a].price - FURN[b].price);
-    const cnt = c => { const all = Object.keys(FURN).filter(k => FURN[k].price > 0 && (c === 'NEW' ? FURN[k].new : FURN[k].cat === c)); return `${all.filter(k => ST.owned[k]).length}/${all.length}`; };
+    const ids = Object.keys(FURN).filter(k => FURN[k].price > 0 && FURN[k].cat === SHOPCAT).sort((a, b) => (!!ST.owned[a] - !!ST.owned[b]) || (FURN[a].r || 0) - (FURN[b].r || 0) || FURN[a].price - FURN[b].price);
+    const cnt = c => { const all = Object.keys(FURN).filter(k => FURN[k].price > 0 && FURN[k].cat === c); return `${all.filter(k => ST.owned[k]).length}/${all.length}`; };
     const tab = (key, label, count = '') => `<button class="tab ${key === SHOPCAT ? 'on' : ''}" data-cat="${key}" aria-pressed="${key === SHOPCAT}">${label}${count ? `<small>${count}</small>` : ''}</button>`;
     const title = SHOPCAT === 'FARM' ? '農場用品' : SHOPCAT === 'I' ? '森林道具店' : '森林家具店';
     modal(`<header class="shop-header"><div><h2>${title}</h2>${SHOPCAT === 'FARM' || SHOPCAT === 'I' ? '' : '<p>選好家具後，回小屋就能布置。</p>'}</div><span class="shop-balance">🍃 <b>${ST.leaves.toLocaleString()}</b> 葉子幣</span></header>
-      <div class="tabs shoptabs" role="group" aria-label="商城分類">${tab('NEW', '🆕 新品', cnt('NEW'))}${FCATS.map(([c, n]) => tab(c, n, cnt(c))).join('')}${tab('I', '🎫 道具')}${tab('FARM', '🌾 農場用品')}<button class="tab" onclick="openGuides()">🎭 引導角色</button><button class="tab" id="shopBag">🎒 背包</button></div>
+      <div class="tabs shoptabs" role="group" aria-label="商城分類">${FCATS.map(([c, n]) => tab(c, n, cnt(c))).join('')}${tab('I', '🎫 道具')}${tab('FARM', '🌾 農場用品')}<button class="tab" onclick="openGuides()">🎭 引導角色</button><button class="tab" id="shopBag">🎒 背包</button></div>
       ${SHOPCAT === 'I' ? itemShopHTML() : ''}${SHOPCAT === 'FARM' ? farmShopHTML() + legendHTML() : ''}${ids.length ? `<div class="shopgrid shop-catalog">${ids.map(k => {
         const { price, name, r } = FURN[k], own = ST.owned[k], can = ST.leaves >= price;
         const fu = FURN[k];
-        return `<article class="si ${own ? 'own' : ''}"><div class="shop-product-art" ${fu.prevs ? `data-prev="${k}" title="點我預覽效果" style="cursor:pointer"` : ''}><svg viewBox="0 0 120 125" aria-hidden="true">${fu.draw()}</svg></div><b>${name}</b>${rchip(r || 0)}${typeof furnTagChip === 'function' ? furnTagChip(fu) : ''}${fu.prevs ? '<small class="fuse" style="color:#a0704f">👆 點圖片預覽效果</small>' : ''}${fu.use ? `<small class="fuse">${fu.use}</small>` : ''}${own ? '<span class="tagown">已擁有</span>' : `<button class="btn sm ${can ? 'main' : ''}" ${can ? `data-buy="${k}"` : 'disabled'} aria-label="購買${name}，${price} 葉子幣">${price.toLocaleString()} 🍃</button>${can ? '' : `<span class="lack">還差 ${(price - ST.leaves).toLocaleString()} 葉子幣</span>`}`}</article>`;
+        return `<article class="si ${own ? 'own' : ''}"><div class="shop-product-art"><svg viewBox="0 0 120 125" aria-hidden="true">${fu.draw()}</svg></div><b>${name}</b>${rchip(r || 0)}${typeof furnTagChip === 'function' ? furnTagChip(fu) : ''}${fu.use ? `<small class="fuse">${fu.use}</small>` : ''}${own ? '<span class="tagown">已擁有</span>' : `<button class="btn sm ${can ? 'main' : ''}" ${can ? `data-buy="${k}"` : 'disabled'} aria-label="購買${name}，${price} 葉子幣">${price.toLocaleString()} 🍃</button>${can ? '' : `<span class="lack">還差 ${(price - ST.leaves).toLocaleString()} 葉子幣</span>`}`}</article>`;
       }).join('')}</div>` : ''}
       ${SCREEN !== 'house' ? '<div class="row center"><button class="btn main" id="goH">🏠 回小屋布置</button></div>' : ''}`, 'wide shop-refresh');
     document.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { SHOPCAT = b.dataset.cat; sfx('tap'); render(); });
-    document.querySelectorAll('[data-prev]').forEach(el => el.onclick = () => {
-      const f = FURN[el.dataset.prev], sv = el.querySelector('svg');
-      if (!f || !f.prevs || el.dataset.play) return;
-      el.dataset.play = 1; sfx('tap'); let n = 0;
-      const tm = setInterval(() => {
-        sv.innerHTML = f.draw(null, f.prevs[n]);
-        if (++n >= f.prevs.length) { clearInterval(tm); setTimeout(() => { sv.innerHTML = f.draw(); delete el.dataset.play; }, 450); }
-      }, 300);
-    });
     document.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => {
       const k = b.dataset.buy; if (ST.leaves < FURN[k].price) return;
       ST.leaves -= FURN[k].price; ST.owned[k] = 1; save(); hud(); sfx('buy'); toast(`買到「${FURN[k].name}」了！`);
@@ -886,6 +937,7 @@ const BPK_DIRS = { // 角色朝向 → 玩家看到的背包視角（葉子口�
   back: 'backpack_front', back_left: 'backpack_front_right', left: 'backpack_right', front_left: 'backpack_back_right'
 };
 const packOn = () => !!(ST.equip && ST.equip.backpack);
+const PK_LOW = { capy: 1, fawn: 1, octo: 1, bee: 1 }; // 矮寬身形：背包畫在身後會被整隻擋住，改畫胸前
 const packImg = (dir, cls) => packOn() ? `<img class="pkon ${cls || ''}" src="assets/${BPK_DIRS[dir] || BPK_DIRS.front}.webp" alt="" draggable="false">` : '';
 function bagInit() { // 每位玩家 1 個，舊存檔首次進入也發給
   ST.items = ST.items || {}; ST.equip = ST.equip || {};
@@ -896,7 +948,7 @@ const BAGIC = { dew: 'mat_potion_blue', compost: 'mat_herb', sun: 'mat_stardust'
 const SEEDIC = { carrot: 1, potato: 1, corn: 1, tomato: 1, eggplant: 1, cabbage: 1, pumpkin: 1, berry: 1, star: 1 };
 const bIcSrc = k => `assets/items/${BAGIC[k]}${/\.(webp|png)$/i.test(BAGIC[k]) ? '' : '.webp'}`;
 const bIc = (k, emoji) => BAGIC[k] ? `<img class="bagic" src="${bIcSrc(k)}" alt="" draggable="false">` : `<span class="itic">${emoji || '📦'}</span>`;
-const BAGCATS = [['all', '全部'], ['seed', '🌱 種子'], ['crop', '🧺 收成'], ['use', '🧪 道具'], ['teach', '🧮 教具'], ['furn', '🛋️ 家具'], ['pet', '🐾 角色與寵物'], ['misc', '📦 其他']];
+const BAGCATS = [['all', '全部'], ['seed', '🌱 種子'], ['crop', '🧺 收成'], ['use', '🧪 道具'], ['furn', '🛋️ 家具'], ['pet', '🐾 角色與寵物'], ['misc', '📦 其他']];
 const BAGGRP = { use: 'use', seed: 'seed', crop: 'crop', teach: 'teach', furn: 'furn', deco: 'furn', mb: 'furn', pet: 'pet', keep: 'misc', misc: 'misc' }; // 細分類 → 頂部分類鈕
 const MATH_IC = ['math_numline', 'math_placehouse', 'math_bars1', 'math_pie', 'math_bars2', 'math_grid16', 'math_factree', 'math_coord', 'math_path', 'math_bars3', 'math_grid100', 'math_pricetag', 'math_clockpath', 'math_clocks', 'math_gridboard', 'math_scale'];
 const MATH_N = ['青蛙數線', '定位小屋', '分數條組', '分數圓盤', '分數條板', '數點格板', '因數樹板', '座標格板', '跳數小徑', '雙色分數條', '百格板', '價格標籤', '時間路線', '時鐘配對', '方格白板', '等量天平'];
@@ -914,7 +966,9 @@ function bagEntries() {
   if (decos.length || canN) E.push({ cat: 'deco', id: 'farmdeco', n: '農場擺設與澆水壺', ic: `<img class="bagic" src="assets/items/ic_lamp.webp" alt="" draggable="false">`, q: decos.length + canN, d: '柵欄、步道、擺設、澆水壺造型', act: '布置' });
   Object.keys(PETS).forEach(k => { const P = ST.house && ST.house.pets && ST.house.pets[k]; if (!P || !P.home) return;
     E.push({ cat: 'pet', id: 'pt:' + k, n: PETS[k], ic: scImgBox('pet_' + k), q: 1, d: `住在小屋的寵物・❤️ ${P.love || 0}`, act: '去看看' }); });
-  MATH_IC.forEach((ic, i) => E.push({ cat: 'teach', id: 'mt:' + ic, n: MATH_N[i], ic: `<img class="bagic" src="assets/items/${ic}.webp" alt="" draggable="false">`, q: 0, d: '數學教具・上課解題時使用' }));
+  if (typeof advSt === 'function' && typeof ADV_IT === 'object') { const AB2 = advSt().bag || {}; // 冒險道具也收在森林背包
+    Object.keys(AB2).forEach(k => { const q = AB2[k] || 0; if (!q || !ADV_IT[k]) return;
+      E.push({ cat: k === 'soup' || k === 'potion' || ADV_IT[k].xp ? 'use' : 'misc', id: 'adv:' + k, n: ADV_IT[k].n, ic: ADV_IT[k].img ? `<img class="bagic" src="assets/adv/${ADV_IT[k].img}" alt="" draggable="false">` : `<span class="itic">${ADV_IT[k].e}</span>`, q, d: ADV_IT[k].use || ADV_IT[k].from || '冒險道具', act: k === 'soup' ? '吃' : ADV_IT[k].xp ? '使用' : ADV_IT[k].sell ? `賣 1（${ADV_IT[k].sell} 🍃）` : '' }); }); }
   const fishN = ST.fish && ST.fish.dex ? Object.keys(ST.fish.dex).filter(k => ST.fish.dex[k]).length : 0;
   if (fishN) E.push({ cat: 'keep', id: 'fishdex', n: '池塘圖鑑', ic: `<span class="itic">🎣</span>`, q: fishN, d: `登錄 ${fishN} 種魚`, act: '翻開' });
   if (typeof MBI !== 'undefined') Object.keys(MBI).forEach(k => { const q = mbHave(k); if (!q) return; const pl = mbPlaced(k);
@@ -929,6 +983,7 @@ function openBag(cat) {
   BAGSEL = '';
   modal(`<h2>🎒 森林背包</h2>
     <div class="bagcats">${BAGCATS.map(([k, n]) => `<button class="bagcat ${BAGCAT === k ? 'on' : ''}" data-bc="${k}">${n}</button>`).join('')}</div>
+    ${typeof advSlots === 'function' ? `<div class="bagslots">冒險格：${advSlotsUsed()} / ${advSlots()} <button class="btn sm" id="advExpandF">📦 擴充 +2 格（${advExpandCost()} 🍃）</button></div>` : ''}
     <div class="bagbody"><div class="baggrid" id="bagGrid"></div><div class="bagdet" id="bagDet" hidden></div></div>`);
   const draw = () => {
     const L = bagEntries().filter(e => BAGCAT === 'all' || BAGGRP[e.cat] === BAGCAT), sel = L.find(e => e.id === BAGSEL);
@@ -945,6 +1000,7 @@ function openBag(cat) {
     document.querySelectorAll('[data-bg]').forEach(b => b.onclick = () => { BAGSEL = BAGSEL === b.dataset.bg ? '' : b.dataset.bg; sfx('tap'); draw(); });
     const act = $('#bagDet [data-bag]'); if (act) act.onclick = () => { sfx('tap'); bagUse(act.dataset.bag); };
   };
+  const exF = $('#advExpandF'); if (exF) exF.onclick = () => { if (typeof advExpand === 'function') advExpand(); openBag(BAGCAT); };
   document.querySelectorAll('[data-bc]').forEach(b => b.onclick = () => { BAGCAT = b.dataset.bc; BAGSEL = ''; sfx('tap'); document.querySelectorAll('.bagcat').forEach(x => x.classList.toggle('on', x.dataset.bc === BAGCAT)); draw(); });
   draw();
 }
@@ -958,6 +1014,18 @@ function bagUse(id) {
   if (id === 'fishdex') { closeModal(); return typeof fishDex === 'function' ? fishDex() : toast('🎣 池塘在森林裡'); }
   if (id === 'badges') { closeModal(); return openBook('m'); }
   const [t, k] = id.split(':');
+  if (t === 'adv') { const kk = k, I = ADV_IT[kk] || {};
+    if (kk === 'soup') return advUse(kk, () => openBag(BAGCAT));
+    if (I.xp) { const A = advSt(), before = advLvOf(A.xp || 0), after = advLvOf((A.xp || 0) + I.xp);
+      modal(`<h2>${I.e} 使用${I.n}</h2><p>目前 Lv.${before}，經驗 ${A.xp || 0}／${advLvNextAt(before)}</p><p>使用後：經驗 +${I.xp}${after > before ? `，<b>升到 Lv.${after}！</b>` : `（${(A.xp || 0) + I.xp}／${advLvNextAt(after)}）`}</p>
+        <div class="row center"><button class="btn sm" id="xpCancel">取消</button><button class="btn sm main" id="xpUse">確認使用</button></div>`);
+      $('#xpCancel').onclick = closeModal;
+      $('#xpUse').onclick = () => { advAdd(kk, -1); advGiveXp(I.xp); closeModal(); openBag(BAGCAT); };
+      return;
+    }
+    if (I.sell) { advAdd(kk, -1); ST.leaves = (ST.leaves || 0) + I.sell; save(); hud(); sfx('buy'); toast(`賣掉 ${I.n} 1 個，+${I.sell} 🍃`); return openBag(BAGCAT); }
+    return toast('療傷藥要在戰鬥中使用');
+  }
   if (t === 'sd') { goFarmTool('seed'); return toast(`點一格空地播種${CROPS[k].n} 🌱`); }
   if (t === 'bn') { closeModal(); if (typeof goFarm === 'function' && SCREEN !== 'farm') goFarm(); if (typeof openBarn === 'function') return openBarn(); }
   if (t === 'fn') { closeModal(); if (typeof HMODE !== 'undefined') HMODE = 'deco'; if (typeof goHouse === 'function') goHouse(); return toast(`在家具背包找到「${FURN[k].name}」，拖進房間吧！`); }
@@ -1305,6 +1373,7 @@ function boot() {
   $('#mapBtn').onclick = () => { sfx('tap'); if (SCREEN === 'task' && CUR && AREAS[CUR.id]) goGrade(AREAS[CUR.id].grade || 4); else if (SCREEN === 'task' && CUR && CUR.A.isBank && CUR.A.grade <= 3) goGrade(CUR.A.grade); else goWorld(); };
   $('#bookBtn').onclick = () => { sfx('tap'); openBook(); };
   $('#tchBtn').onclick = () => { sfx('tap'); teacherZone(); };
+  if ($('#themeBtn')) { $('#themeBtn').onclick = () => { sfx('tap'); themeEditor(); }; if (typeof themeBtnSync === 'function') themeBtnSync(); }
   $('#musicBtn').onclick = toggleMusic;
   $('#helpBtn').onclick = openHelp;
   $('#meBtn').onclick = () => openProfile(false); $('#xpBtn').onclick = openXp;
@@ -1856,7 +1925,7 @@ function goFarm() {
     <div class="farm-resources" aria-label="農場資源"><span class="fstat">🍃 <b id="fCoins">${ST.leaves}</b> 金幣</span><span class="fstat">⭐ 經驗 <b>${F.xp}</b></span><span class="fstat">🌿 肥料 <b>${(ST.items && ST.items.fert) || 0}</b></span><span class="fstat" id="fWater">💧 水 <b>${F.water}</b>／${canMax(F)}</span></div>
     <div class="fyard"><div class="fyhead"><button class="fwell" id="fWell"><svg viewBox="0 0 ${SC_DIM.well.join(' ')}" aria-hidden="true"><use href="#sc-well"/></svg><small>水井取水</small></button><button class="fstall" id="fStall"><svg viewBox="0 0 ${SC_DIM.seedstall.join(' ')}" aria-hidden="true"><use href="#sc-seedstall"/></svg><small>種子商店</small></button></div>
       <div class="fland" id="fLand" aria-label="耕作區"></div>
-      <div class="fdecos">${farmDecoHTML(F, 'l')}${farmDecoHTML(F, 'r')}<span class="mepack">${packImg('front', 'pk-fme')}${animal(ST.avatar || 'bunny', 0, 0, 0.5, { cls: '' }).replace('<g transform="translate(0 0) scale(0.5)">', '<svg class="fme" viewBox="-70 -140 140 150"><g>') + '</svg>'}</span></div>
+      <div class="fdecos">${farmDecoHTML(F, 'l')}${farmDecoHTML(F, 'r')}<span class="mepack${PK_LOW[ST.avatar || 'bunny'] ? ' pkfront' : ''}">${packImg('front', 'pk-fme')}${animal(ST.avatar || 'bunny', 0, 0, 0.5, { cls: '' }).replace('<g transform="translate(0 0) scale(0.5)">', '<svg class="fme" viewBox="-70 -140 140 150"><g>') + '</svg>'}</span></div>
     </div></div>`, 'farm');
   $('#fBack').onclick = () => { sfx('tap'); goWorld(); };
   $('#fBarn').onclick = openBarn; $('#fShop').onclick = () => openShop('FARM'); $('#fQuiz').onclick = () => startTask('farmq');
@@ -3661,20 +3730,20 @@ async function syBackups() {
 /* ---------- 帳號密碼 ---------- */
 function syAccForm() {
   const P = $('#syPanel'), has = !!ST.acc;
-  P.innerHTML = `<div class="sycmp"><h3>🔐 ${has ? '修改密碼' : '設定帳號密碼'}</h3>${has ? `<p class="mnote small">登入帳號：<b>${lbEsc(ST.acc)}</b></p><div class="row center"><input id="syO" type="password" placeholder="目前密碼"></div>` : '<p class="mnote small">帳號用英文小寫、數字或底線（3～20 字），密碼至少 6 個字。設定後在任何裝置都能用帳號密碼登入；遊戲暱稱和玩家ID不會改變。</p><div class="row center"><input id="syA" placeholder="登入帳號" autocomplete="username" maxlength="20"></div>'}
+  P.innerHTML = `<div class="sycmp"><h3>🔐 ${has ? '修改密碼' : '設定帳號密碼'}</h3>${has ? `<p class="mnote small">登入帳號：<b>${lbEsc(ST.acc)}</b></p><div class="row center"><input id="syO" type="password" placeholder="目前密碼"></div>` : '<p class="mnote small">帳號可用中文、英文、數字或符號（1～30 字，不可空白），密碼至少 6 個字。設定後在任何裝置都能用帳號密碼登入；遊戲暱稱和玩家ID不會改變。</p><div class="row center"><input id="syA" placeholder="登入帳號" autocomplete="username" maxlength="30"></div>'}
     <div class="row center"><input id="syP1" type="password" placeholder="${has ? '新密碼' : '密碼'}" autocomplete="new-password" maxlength="40"><input id="syP2" type="password" placeholder="再輸入一次" autocomplete="new-password" maxlength="40"></div>
     <div class="row center"><button class="btn main" id="syAccGo">💾 儲存</button></div><p class="mnote small">忘記密碼時，請老師在「老師專區」幫你重設。</p></div>`;
   $('#syAccGo').onclick = async () => { const p1 = $('#syP1').value, p2 = $('#syP2').value; if (p1.length < 6) return syMsg('⚠️ 密碼至少 6 個字。'); if (p1 !== p2) return syMsg('⚠️ 兩次輸入的密碼不一樣。');
     await syTick('manual'); let j;
     if (has) j = await gasSend({ action: 'acpw', u: ST.uid, k: ST.lbKey, old: $('#syO').value, pw: p1, dev: SY_DEV });
-    else { const acc = ($('#syA').value || '').trim().toLowerCase(); if (!/^[a-z0-9_]{3,20}$/.test(acc)) return syMsg('⚠️ 帳號只能用英文小寫、數字或底線，3～20 個字。'); j = await gasSend({ action: 'acreg', u: ST.uid, k: ST.lbKey, acc, pw: p1, dev: SY_DEV }); if (j && j.ok) { ST.acc = j.acc; save(); } else if (j && j.err === 'hasacc') { ST.acc = j.acc; save(); } }
+    else { const acc = ($('#syA').value || '').trim().toLowerCase(); if (!/^[^\s"'&=+\\\/<>|@#]{1,30}$/.test(acc)) return syMsg('⚠️ 帳號 1～30 個字，不可空白，也不能含 " \' & = + \\ / < > | @ # 這些符號。'); j = await gasSend({ action: 'acreg', u: ST.uid, k: ST.lbKey, acc, pw: p1, dev: SY_DEV }); if (j && j.ok) { ST.acc = j.acc; save(); } else if (j && j.err === 'hasacc') { ST.acc = j.acc; save(); } }
     if (j && j.ok) { sfx('ok'); syCenter(has ? '✅ 密碼已修改' : `✅ 已設定登入帳號「${lbEsc(ST.acc)}」`); return; }
     syMsg('⚠️ ' + (!j ? SY_ERR.net : { taken: '這個帳號已經有人用了，換一個試試。', pw: '目前密碼不正確。', auth: SY_ERR.auth, hasacc: '你已經設定過帳號了。', accfmt: '帳號格式不正確。', pwlen: '密碼至少 6 個字。' }[j.err] || '雲端服務需要更新到最新版。')); };
 }
 /* 帳號密碼登入（任何裝置） */
 function syLoginForm(from) {
   modal(`<h2>🔐 帳號密碼登入</h2><p class="mnote">輸入你設定的登入帳號和密碼，會下載你的完整雲端存檔。</p>
-    <div class="lgform"><label class="lgfld"><span>登入帳號</span><input id="slA" autocomplete="username" maxlength="20" placeholder="英文小寫或數字"></label>
+    <div class="lgform"><label class="lgfld"><span>登入帳號</span><input id="slA" autocomplete="username" maxlength="30" placeholder="中英文、數字或符號"></label>
       <label class="lgfld"><span>密碼</span><input id="slP" type="password" autocomplete="current-password" maxlength="40"></label></div>
     <div class="mnote center" id="slMsg"></div><div class="row center"><button class="btn main" id="slGo">🚪 登入</button><button class="btn" id="slBack">⬅ 返回</button></div><p class="mnote small center" style="margin:10px 0 0">忘記密碼請找老師重設。登入後會記住這台裝置，下次不用再輸入。</p>`);
   if (from) $('#mx').style.display = 'none';
@@ -4288,6 +4357,10 @@ function gLay(make) {
     }
     ST.pageLay.__fixSharedPagePositions20261127b = 1;
   }
+  if (!ST.pageLay.__fixHomeReset20261201) { // 首頁版面亂了，強制重置成最新套用的預設版面
+    ST.pageLay.home_L = JSON.parse(JSON.stringify(PAGE_FIXED.home_L || {}));
+    ST.pageLay.__fixHomeReset20261201 = 1;
+  }
   const k = gPage();
   if (!ST.pageLay[k]) { if (!make) return PAGE_FIXED[k] || {}; ST.pageLay[k] = JSON.parse(JSON.stringify(PAGE_FIXED[k] || {})); }
   return ST.pageLay[k];
@@ -4349,6 +4422,7 @@ function gSet(el, o) {
   const s = o.s || 1, dx = o.dx || 0, dy = o.dy || 0;
   if (o.del) { el.style.display = 'none'; el.dataset.gdel = 1; return; }
   if (el.dataset.gdel) { el.style.display = ''; delete el.dataset.gdel; }
+  if (o.crop || el.dataset.gcrop) { el.style.clipPath = o.crop ? `inset(${o.crop.t}% ${o.crop.r}% ${o.crop.b}% ${o.crop.l}%)${gIsSvg(el) ? ' fill-box' : ''}` : ''; if (o.crop) el.dataset.gcrop = 1; else delete el.dataset.gcrop; }
   if (gIsSvg(el)) { let tx = dx, ty = dy; if (s !== 1) { const [cx, cy] = gCenter(el); tx += (1 - s) * cx; ty += (1 - s) * cy; } el.style.transformOrigin = '0 0'; el.style.translate = el.dataset.villageOffset !== undefined ? `calc(${tx}px + var(--village-offset, 0px)) calc(${ty}px + var(--village-y, 0px))` : (tx || ty ? `${tx}px ${ty}px` : ''); el.style.scale = s !== 1 ? String(s) : ''; }
   else { el.style.translate = dx || dy ? `${dx}px ${dy}px` : ''; el.style.scale = s !== 1 ? String(s) : ''; if (o.z) { if (getComputedStyle(el).position === 'static') el.style.position = 'relative'; el.style.zIndex = String(10 + o.z); } else if (el.style.zIndex) el.style.zIndex = ''; }
 }
@@ -4399,6 +4473,7 @@ function gApply() {
   pars.forEach(par => { if ([...par.children].some(c => (L[c.dataset.gk || c.dataset.gp || gPath(c)] || {}).z) || par.dataset.gro) gOrder(par, L); });
   document.body.classList.toggle('gedadd', GED); r.querySelectorAll('.gadd').forEach(e => e.style.pointerEvents = GED ? 'auto' : 'none');
   gMark(); if (r === gScr()) pcFit(true);
+  try { gOverlayDraw(); } catch (e) {}
 }
 function gMark() { document.querySelectorAll('.gsel').forEach(e => e.classList.remove('gsel')); if (GED && GSEL && GSEL.isConnected) GSEL.classList.add('gsel'); }
 function gedName(el) { if (!el) return '👆 點一下要調整的東西'; if (el.dataset.gk) return '已選：加入的圖片'; const t = Array.from((el.textContent || '').replace(/\s+/g, ' ').trim()).slice(0, 10).join(''); if (t) return '已選：' + t; if (el instanceof SVGElement) return '已選：<' + el.tagName + '>' + (el.id ? '#' + el.id : el.getAttribute('class') ? '.' + String(el.getAttribute('class')).split(' ')[0] : ''); return '已選：' + (/^(image|use|svg|IMG)$/i.test(el.tagName) ? '圖片' : '物件'); }
@@ -4408,7 +4483,7 @@ function gUI() {
     b = document.createElement('button'); b.id = 'gedBtn'; b.className = 'gedbtn'; document.body.appendChild(b);
     b.onclick = () => { sfx('tap'); GED = !GED; GSEL = null; gPick0(); if (!GED) gExport(); else toast('✏️ 點一下選取、按住拖曳移動；下方可以加圖片、縮放、刪除、調圖層'); gApply(); gUI(); };
     const bar = document.createElement('div'); bar.id = 'gedBar'; bar.className = 'gedbar'; document.body.appendChild(bar);
-    bar.innerHTML = `<b id="gedSel"></b><button data-ged="add">🖼️ 加入圖片</button><button data-ged="up">⬆ 選大範圍</button><button data-ged="dn">⬇ 選小範圍</button><span class="gmove"><button data-ged="nl" title="左移 1px">◀</button><button data-ged="nu" title="上移 1px">▲</button><button data-ged="nd" title="下移 1px">▼</button><button data-ged="nr" title="右移 1px">▶</button></span><button data-ged="big">➕ 變大</button><button data-ged="sm">➖ 變小</button><button data-ged="anim">✨ 動畫</button><button data-ged="zu">⏫ 圖層往上</button><button data-ged="zd">⏬ 圖層往下</button><button data-ged="del">🗑️ 刪除</button><button data-ged="undo">↩️ 復原刪除</button><button data-ged="reset">🔄 本頁重設</button><button data-ged="pick" class="gsm">🎯 選細節</button><button data-ged="cfg" class="gsm">⚙️ 數值</button><button data-ged="code" class="gsm">📋 複製代碼</button><button data-ged="pos" class="gsm">⇅ 工具列換位置</button><button data-ged="fold" class="gsm">➖ 收起</button>`;
+    bar.innerHTML = `<b id="gedSel"></b><button data-ged="add">🖼️ 加入圖片</button><button data-ged="crop">✂️ 裁切</button><button data-ged="up">⬆ 選大範圍</button><button data-ged="dn">⬇ 選小範圍</button><span class="gmove"><button data-ged="nl" title="左移 1px">◀</button><button data-ged="nu" title="上移 1px">▲</button><button data-ged="nd" title="下移 1px">▼</button><button data-ged="nr" title="右移 1px">▶</button></span><button data-ged="big">➕ 變大</button><button data-ged="sm">➖ 變小</button><button data-ged="anim">✨ 動畫</button><button data-ged="zu">⏫ 圖層往上</button><button data-ged="zd">⏬ 圖層往下</button><button data-ged="del">🗑️ 刪除</button><button data-ged="undo">↩️ 復原刪除</button><button data-ged="reset">🔄 本頁重設</button><button data-ged="pick" class="gsm">🎯 選細節</button><button data-ged="cfg" class="gsm">⚙️ 數值</button><button data-ged="code" class="gsm">📋 複製代碼</button><button data-ged="pos" class="gsm">⇅ 工具列換位置</button><button data-ged="fold" class="gsm">➖ 收起</button>`;
     bar.querySelectorAll('[data-ged]').forEach(x => x.onclick = e => { e.stopPropagation(); gAct(x.dataset.ged); });
   }
   b.style.display = !gShow() || (SCREEN === 'world' && !gModalOn() && typeof MAPED !== 'undefined' && MAPED) ? 'none' : ''; b.classList.toggle('on', GED);
@@ -4464,6 +4539,7 @@ function gAct(m) {
   if (m === 'pos') { document.getElementById('gedBar').classList.toggle('top'); return; }
   if (m === 'fold') { const bar = document.getElementById('gedBar'), f = bar.classList.toggle('fold'); bar.querySelector('[data-ged=fold]').textContent = f ? '➕ 打開工具' : '➖ 收起'; return; }
   const L = gLay(true);
+  if (m === 'crop') { if (!GSEL || !GSEL.isConnected || !(GSEL.dataset.gk || '').startsWith('add:')) return toast('先點一下要裁切的圖片（用🖼️加入的圖）'); GCROP = !GCROP; gUI(); return toast(GCROP ? '✂️ 拖曳藍色把手裁掉不要的部分' : '✂️ 裁切完成'); }
   if (m === 'reset') { const P = PAGE_FIXED[gPage()] || {}; gRoot().querySelectorAll('[data-gk^="add:"]').forEach(e => e.remove()); Object.keys(L).forEach(p => { if (p !== '__add') { const el = gFind(p); if (el) { gSet(el, {}); el.style.zIndex = ''; } } delete L[p]; }); Object.assign(L, JSON.parse(JSON.stringify(P))); GUNDO = []; GSEL = null; save(); gApply(); return gUI(); }
   if (m === 'undo') { const u = GUNDO.pop(); if (!u) return toast('沒有可以復原的東西'); const LL = ST.pageLay[u.pg]; if (LL && LL[u.p]) { delete LL[u.p].del; const el = u.pg === gPage() && gFind(u.p); if (el) { gSet(el, LL[u.p]); GSEL = el; } } save(); gMark(); return gUI(); }
   if (!GSEL || !GSEL.isConnected) return toast('先點一下要調整的東西');
@@ -4497,7 +4573,7 @@ function gScale(el) {
   if (gIsSvg(el)) { const m = el.parentNode.getScreenCTM && el.parentNode.getScreenCTM(); return m ? Math.hypot(m.a, m.b) || 1 : 1; }
   const w = el.offsetWidth, r = el.getBoundingClientRect(), s = parseFloat(el.style.scale) || 1; return w ? r.width / (w * s) || 1 : 1;
 }
-const gInUI = t => t.closest && t.closest('#gedBar,#gedBtn,#gedPick,#gedCfg,#toast');
+const gInUI = t => t.closest && t.closest('#gedBar,#gedBtn,#gedPick,#gedCfg,#toast,#gedHandles,#gedCrop');
 const gActive = t => GED && !gInUI(t) && !(SCREEN === 'world' && !gModalOn() && typeof MAPED !== 'undefined' && MAPED) && gRoot().contains(t) && !(t.closest && t.closest('#mx'));
 function gInit() {
   const s = gScr(); if (!s || s.__ged) return; s.__ged = 1;
@@ -4563,7 +4639,7 @@ const CFG_DEF = [
   ['cans', '🚿 澆水壺', () => CANS, [[0, '圖示'], [1, '名稱'], [2, '價格', 'num']], 1],
   ['flv', '🚜 農場等級', () => FLV, [['n', '名稱'], ['plots', '田地格數', 'num'], ['xp', '升級需經驗', 'num'], ['cost', '升級金幣', 'num'], ['cols', '每行格數', 'num']], 'n'],
   ['fdeco', '🏡 農場裝飾', () => FDECO, [['n', '名稱'], ['img', '圖片代號', 'img'], ['price', '價格', 'num'], ['slot', '排列順序', 'num'], ['lv', '解鎖等級', 'num'], ['tile', '可鋪設', 'bool']], 'n'],
-  ['furn', '🛋️ 家具', () => FURN, [['name', '名稱'], ['cat', '分類', 'sel', HCATS.map(c => [c[0], c[1] + ' ' + c[2]])], ['r', '稀有度', 'sel', RNAME.map((n, i) => [i, n])], ['price', '價格', 'num'], ['w', '寬度', 'num'], ['wall', '掛牆', 'bool'], ['back', '墊底層', 'bool'], ['new', '新品', 'bool'], ['img', '圖片代號', 'img']], 'name'],
+  ['furn', '🛋️ 家具', () => FURN, [['name', '名稱'], ['cat', '分類', 'sel', HCATS.map(c => [c[0], c[1] + ' ' + c[2]])], ['r', '稀有度', 'sel', RNAME.map((n, i) => [i, n])], ['price', '價格', 'num'], ['w', '寬度', 'num'], ['wall', '掛牆', 'bool'], ['back', '墊底層', 'bool'], ['img', '圖片代號', 'img']], 'name'],
   ['hlv', '🏠 小屋等級', () => HLV, [['name', '名稱'], ['cost', '升級金幣', 'num'], ['medals', '需要徽章數', 'num'], ['pets', '寵物數', 'num'], ['rooms', '房間代號', 'list']], 'name'],
   ['items', '🎫 道具', () => ITEMS2, [['name', '名稱'], ['icon', '圖示'], ['price', '價格', 'num'], ['desc', '說明', 'area']], 'name'],
   ['areas', '🗺️ 關卡資訊', () => AREAS, [['name', '關卡名稱'], ['unit', '單元'], ['fname', '夥伴名稱'], ['badge', '徽章名稱'], ['hello', '打招呼台詞', 'area'], ['secret', '過關小提示', 'area']], 'name'],
@@ -4659,7 +4735,7 @@ gInit();
 function pcFit() {
   const fs = document.querySelector('#screen > .full-scene'), s = fs && fs.querySelector('svg'), box = gScr();
   if (!s || !box) return;
-  if (SCREEN === 'home' || SCREEN === 'world' || SCREEN === 'grade') return;
+  if (SCREEN === 'home' || SCREEN === 'world' || SCREEN === 'grade' || SCREEN === 'advbattle') return; // 冒險戰鬥的角色不是場景圖，不能改它的 viewBox／高度
   const vb = (s.dataset.vb || s.getAttribute('viewBox')).split(' ').map(Number), [x0, y0, W, H] = vb;
   const m = s.getScreenCTM(); if (!m) return;
   let maxB = y0 + H;
@@ -5411,3 +5487,109 @@ openBoard = function (tab) { qbOpen(typeof tab === 'object' ? tab : {}); };
 (() => { const need = fn => function (...a) { if (window.TOOLS_READY) return fn.apply(this, a); try { toast('🎒 工具箱準備中…'); } catch (e) {} loadMod('math-tools').then(() => fn.apply(this, a)).catch(() => { try { toast('網路不穩，請再點一次'); } catch (e) {} }); };
   startTask = need(startTask); if (typeof exRun === 'function') exRun = need(exRun);
   const pre = () => setTimeout(() => loadMod('math-tools').catch(() => {}), 400); if (document.readyState === 'complete') pre(); else window.addEventListener('load', pre); })();
+
+/* ===== 角落把手（變大變小）與圖片裁切 ===== */
+let GHD = null, GCD = null, GCROP = false;
+function gOverlayEls() {
+  if (document.getElementById('gedHandles')) return;
+  const h = document.createElement('div'); h.id = 'gedHandles';
+  h.innerHTML = '<div class="gbox"></div>' + ['tl', 'tr', 'bl', 'br'].map(c => `<i class="gh gh-${c}" data-c="${c}"></i>`).join('');
+  document.body.appendChild(h);
+  h.querySelectorAll('.gh').forEach(i => i.addEventListener('pointerdown', gHDown));
+  const c = document.createElement('div'); c.id = 'gedCrop';
+  c.innerHTML = '<div class="gcbox"></div>' + ['l', 'r', 't', 'b'].map(k => `<i class="gcl gcl-${k}" data-e="${k}"></i>`).join('') + '<div class="gcbar"><button id="gcDone" type="button">✅ 完成裁切</button><button id="gcReset" type="button">↩ 還原</button></div>';
+  document.body.appendChild(c);
+  c.querySelectorAll('.gcl').forEach(i => i.addEventListener('pointerdown', gCDown));
+  c.querySelector('#gcDone').onclick = () => { GCROP = false; gUI(); };
+  c.querySelector('#gcReset').onclick = () => { const p = GSEL && gPath(GSEL); if (!p) return; const L = gLay(true), o = L[p] = L[p] || {}; delete o.crop; gSet(GSEL, o); save(); gUI(); };
+}
+/* 角落把手：以元素中心為準等比例縮放（離中心越遠越大） */
+function gHDown(e) {
+  if (!GSEL || !GSEL.isConnected) return; e.preventDefault(); e.stopPropagation();
+  const p = gPath(GSEL); if (!p) return;
+  const r = GSEL.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  GHD = { p, el: GSEL, cx, cy, d0: Math.max(4, Math.hypot(e.clientX - cx, e.clientY - cy)), s0: (gLay()[p] || {}).s || 1 };
+}
+/* 裁切把手：拖四邊裁掉不要的部分（非破壞性，原圖保留，按還原即可回復） */
+function gCDown(e) {
+  if (!GSEL || !GSEL.isConnected) return; e.preventDefault(); e.stopPropagation();
+  const p = gPath(GSEL); if (!p) return; GCD = { p, el: GSEL, edge: e.target.dataset.e };
+}
+window.addEventListener('pointermove', e => {
+  if (GHD) {
+    const d = GHD, k = Math.hypot(e.clientX - d.cx, e.clientY - d.cy) / d.d0, L = gLay(true), o = L[d.p] = L[d.p] || {};
+    o.s = Math.max(0.15, Math.min(5, Math.round(d.s0 * k * 100) / 100)); gSet(d.el, o); gOverlayDraw();
+  }
+  if (GCD) {
+    const d = GCD, r = d.el.getBoundingClientRect(); if (r.width < 2) return;
+    const L = gLay(true), o = L[d.p] = L[d.p] || {}, c = Object.assign({ l: 0, t: 0, r: 0, b: 0 }, o.crop || {});
+    const fx = (e.clientX - r.left) / r.width * 100, fy = (e.clientY - r.top) / r.height * 100, clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    if (d.edge === 'l') c.l = clamp(fx, 0, 95 - c.r);
+    if (d.edge === 'r') c.r = clamp(100 - fx, 0, 95 - c.l);
+    if (d.edge === 't') c.t = clamp(fy, 0, 95 - c.b);
+    if (d.edge === 'b') c.b = clamp(100 - fy, 0, 95 - c.t);
+    o.crop = c; gSet(d.el, o); gOverlayDraw();
+  }
+});
+window.addEventListener('pointerup', () => { if (GHD) { GHD = null; save(); } if (GCD) { GCD = null; save(); } });
+function gOverlayDraw() {
+  gOverlayEls();
+  const h = document.getElementById('gedHandles'), c = document.getElementById('gedCrop');
+  const isAdd = !!(GSEL && GSEL.isConnected && (GSEL.dataset.gk || '').startsWith('add:'));
+  if (!GED || !isAdd) GCROP = false;
+  const ok = GED && GSEL && GSEL.isConnected, r = ok ? GSEL.getBoundingClientRect() : null;
+  const hasBox = !!ok && r.width >= 2;
+  h.style.display = hasBox && !GCROP ? '' : 'none';
+  c.style.display = hasBox && GCROP && isAdd ? '' : 'none';
+  if (h.style.display !== 'none') {
+    Object.assign(h.querySelector('.gbox').style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+    const pos = { tl: [r.left, r.top], tr: [r.right, r.top], bl: [r.left, r.bottom], br: [r.right, r.bottom] };
+    h.querySelectorAll('.gh').forEach(i => { const [x, y] = pos[i.dataset.c]; i.style.left = x + 'px'; i.style.top = y + 'px'; });
+  }
+  if (c.style.display !== 'none') {
+    const o = gLay()[gPath(GSEL)] || {}, cr = Object.assign({ l: 0, t: 0, r: 0, b: 0 }, o.crop || {});
+    const L = r.left + r.width * cr.l / 100, R = r.right - r.width * cr.r / 100, T = r.top + r.height * cr.t / 100, B = r.bottom - r.height * cr.b / 100;
+    Object.assign(c.querySelector('.gcbox').style, { left: L + 'px', top: T + 'px', width: (R - L) + 'px', height: (B - T) + 'px' });
+    const at = { l: [L, (T + B) / 2], r: [R, (T + B) / 2], t: [(L + R) / 2, T], b: [(L + R) / 2, B] };
+    c.querySelectorAll('.gcl').forEach(i => { const [x, y] = at[i.dataset.e]; i.style.left = x + 'px'; i.style.top = y + 'px'; });
+    const bar = c.querySelector('.gcbar'); bar.style.left = r.left + 'px'; bar.style.top = (r.bottom + 10) + 'px';
+  }
+}
+{ const _gUI0 = gUI; gUI = function () { _gUI0(); try { gOverlayDraw(); } catch (e) {} }; }
+addEventListener('resize', () => { try { gOverlayDraw(); } catch (e) {} });
+document.addEventListener('scroll', () => { try { gOverlayDraw(); } catch (e) {} }, true);
+
+/* ===== 空白鍵：進入附近的地點 ===== */
+/* 空白鍵：走到地點旁邊就進去（冒險地圖的出口；首頁的建築、傳送點、公會） */
+function spaceEnter() {
+  if (typeof gModalOn === 'function' && gModalOn()) return false;
+  if (typeof AWK !== 'undefined' && AWK && AWK.el && AWK.el.isConnected) {
+    const hit = (AWK.exits || []).map(x => ({ x, d: Math.hypot((AWK.x - x.x) * 1.78, AWK.y - x.y) })).filter(o => o.d < 14).sort((a, b) => a.d - b.d)[0];
+    if (hit) { advWalkSavePos(AWK); advGoExit(hit.x); }
+    return true;
+  }
+  if (!WMW || !WMW.el.isConnected) return false;
+  const b = WMW.box.getBoundingClientRect(); if (!b.width) return true;
+  const px = WMW.x / 100 * b.width, py = WMW.y / 100 * b.height;
+  const hit = [...WMW.box.querySelectorAll('[id^="hs-"], [id^="wd-"], #homePort, #homeGuild')].map(el => {
+    const r = el.getBoundingClientRect(); return { el, d: Math.hypot(px - (r.left + r.width / 2 - b.left), py - (r.top + r.height / 2 - b.top)) };
+  }).filter(o => o.d < 110).sort((a, b) => a.d - b.d)[0];
+  if (hit) hit.el.click();
+  return true;
+}
+addEventListener('keydown', e => {
+  if (e.key !== ' ' || e.repeat) return;
+  const a = document.activeElement;
+  if (a && (/^(BUTTON|INPUT|TEXTAREA|SELECT|A)$/.test(a.tagName) || a.isContentEditable)) return;
+  if (spaceEnter()) e.preventDefault();
+});
+/* 排版匯出（2026/12/01 套用）：放在所有補丁之後，覆蓋首頁、世界地圖、公會室外、星空古樹的位置與刪除設定 */
+const LAYOUT_EXPORT_20261201 = {"__fixForestBoard20261126":1,"__fixHomeHouse20261129":1,"__fixHomeHouse20261129b":1,"__fixHomeHouse20261129c":1,"home_L":{"0":{"dx":7,"dy":8},"0.0.48":{"dx":-21,"dy":52},"0.0.22.17":{"dx":0,"dy":0,"s":1},"0.0.22.19":{"dx":-423,"dy":417,"s":1},"0.0.2":{"dx":-5,"dy":-89,"z":2.5},"0.0.72":{"dx":219,"dy":63,"del":1},"0.0.22.16":{"dx":74,"dy":510,"s":0.76},"0.0.22":{"dx":-39,"dy":-39,"s":1.15},"0.0.121":{"dx":-124,"dy":260},"0.0.22.18":{"dx":185,"dy":-110,"s":1},"0.0.22.15":{"dx":-86,"dy":44,"s":0.76},"0.0.49":{"dx":-242,"dy":51,"s":0.66},"0.0.6":{"dx":66,"dy":-71,"del":1},"0.0.4":{"dx":432,"dy":-57},"0.0.119":{"dx":-456,"dy":22,"del":1},"0.0.22.20":{"dx":736,"dy":163,"s":1.15},"0.0.120":{"dx":-86,"dy":139},"0.0.41":{"dx":81,"dy":109,"an":"float","sp":0.5,"s":0.57},"__add":[{"k":"f_a22","id":"mwrszstw","x":506,"y":293,"w":140},{"k":"ch_cat11","id":"mwvqwnr8","x":504,"y":841,"w":140},{"k":"ch_bunny1","id":"mwvqx3dh","x":504,"y":1320,"w":140},{"k":"f_n55","id":"mwvqydy7","x":504,"y":732,"w":140},{"k":"ch_frog0","id":"mwvqz6ll","x":504,"y":716,"w":140},{"k":"f_s2","id":"mwvr0rvv","x":504,"y":936,"w":140},{"k":"bf_teal","id":"mww9afwk","x":507,"y":1023,"w":140},{"k":"map_st04","id":"mwx7vb19","x":504,"y":582,"w":140},{"k":"bf_pink","id":"mwx7vtdi","x":504,"y":582,"w":140},{"k":"capy2","id":"mwx7xyaq","x":504,"y":354,"w":140},{"k":"map_st19","id":"mwx7z779","x":504,"y":582,"w":140},{"k":"pet_chick","id":"mwx7zocb","x":504,"y":582,"w":140},{"gid":"whitecat","id":"mwyf55e6","x":545,"y":558,"w":140},{"gid":"fawn","id":"mwyf5i9n","x":545,"y":561,"w":140},{"k":"map_lamp_apple","id":"mwyf5tmj","x":545,"y":561,"w":140}],"add:mwrszstw":{"dx":365,"dy":-42,"s":1.52,"del":1},"0.0.8":{"dx":1,"dy":51},"0.0.5":{"dx":-47,"dy":-49},"0.0.123":{"dx":-679,"dy":-253,"s":0.76},"0.0.75":{"dx":279,"dy":156,"s":0.76},"0.0.22.21":{"dx":72,"dy":59,"s":1},"0.0.22.14":{"dx":-173,"dy":-20,"del":1},"add:mwvqwnr8":{"del":1},"add:mwvqx3dh":{"dx":-16,"dy":-179,"s":0.43,"del":1},"add:mwvqydy7":{"dx":-19,"dy":520,"s":0.24,"del":1},"add:mwvqz6ll":{"dx":-2,"dy":308,"s":0.28,"del":1},"add:mwvr0rvv":{"s":0.5,"dx":403,"dy":98,"del":1},"0.0.62":{"dx":-37,"dy":12},"0.0.63":{"dx":4,"dy":12},"0.0.64":{"dx":-12,"dy":0},"0.0.61":{"dx":-51,"dy":19},"0.0.60":{"dx":-94,"dy":351},"0.0.59":{"dx":-41,"dy":72},"0.0.58":{"dx":-42,"dy":69},"0.0.54":{"dx":-75,"dy":-10},"0.0.55":{"dx":-66,"dy":17},"0.0.56":{"dx":-54,"dy":37},"0.0.57":{"dx":-47,"dy":63},"0.0.67":{"dx":-46,"dy":-4},"0.0.71":{"dx":-21,"dy":479,"s":1},"add:mww9afwk":{"dx":592,"dy":-113,"s":0.37,"an":"blink","sp":0.5,"del":1},"add:mwx7vb19":{"dx":-139,"dy":-93,"del":1},"add:mwx7vtdi":{"dx":417,"dy":621,"s":0.37},"add:mwx7xyaq":{"dx":81,"dy":187,"s":0.49},"add:mwx7z779":{"dx":-205,"dy":-31,"del":1},"add:mwx7zocb":{"dx":-63,"dy":327,"s":0.24,"del":1},"0.0.13":{"dx":-451,"dy":145,"s":2.01},"0.0.22.19.1":{"s":1.52,"dx":-7,"dy":0},"0.0.22.19.2.1":{"s":1},"0.0.22.22":{"dx":188,"dy":23},"0.0.22.23":{"dx":-153,"dy":-278,"s":1.75},"0.0.22.22.2":{"s":1.32,"dx":-12,"dy":4},"0.0.22.22.1":{"s":1.15,"dx":5,"dy":3},"0.0.22.24":{"dx":186,"dy":74,"s":1},"add:mwyf5tmj":{},"0.0.22.20.0":{"dx":0,"dy":0,"s":1},"1.0":{"dx":-1,"dy":286},"0.0.92":{"del":1},"0.0.77":{"del":1},"0.0.73":{"del":1},"0.0.81":{"del":1},"0.0.83":{"del":1},"0.0.85":{"del":1},"0.0.105":{"del":1},"0.0.82":{"del":1},"0.0.84":{"del":1},"0.0.80":{"del":1},"0.0.118":{"del":1},"0.0.104":{"del":1},"0.0.102":{"del":1},"0.0.107":{"del":1},"0.0.86":{"del":1},"0.0.110":{"del":1},"0.0.108":{"del":1},"0.0.112":{"del":1},"0.0.109":{"del":1},"0.0.114":{"del":1},"0.0.111":{"del":1},"0.0.113":{"del":1},"0.0.76":{"del":1},"0.0.78":{"del":1},"0.0.79":{"del":1},"0.0.117":{"del":1},"0.0.101":{"del":1},"0.0.100":{"del":1},"0.0.97":{"del":1},"0.0.115":{"del":1},"0.0.99":{"del":1},"0.0.98":{"del":1},"0.0.94":{"del":1},"0.0.93":{"del":1},"0.0.74":{"del":1},"0.0.96":{"del":1},"0.0.95":{"del":1},"0.0.88":{"del":1},"0.0.87":{"del":1},"0.0.90":{"del":1},"0.0.89":{"del":1},"0.0.116":{"del":1},"0.0.91":{"del":1},"0.0.103":{"del":1},"0.0.106":{"del":1},"0.0.7":{"del":1},"0.0.3":{"del":1},"0.0.14":{"del":1},"0.0.12":{"del":1}},"__fixV":3,"__fixV4":1,"__fixV5":1,"__fixV8":1,"__fixV9":1,"__fixG3b":1,"__fixH1":1,"world_L":{"__add":[{"gid":"shiba","id":"mwsli4i8","x":504,"y":366,"w":140}],"add:mwsli4i8":{"s":0.32,"dx":-200,"dy":34},"K:ava":{"del":1},"K:nm.0":{"dx":186,"dy":194,"s":0.66},"K:g8.0":{"dx":43,"dy":-22},"K:g5.0":{"dx":64,"dy":-1},"K:g2.0":{"dx":87,"dy":-56},"K:g1.0":{"dx":116,"dy":-75}},"__fixSharedPageLayout20261127":1,"homeGlade_L":{"0.0":{"dx":-8,"dy":-7},"__add":[{"k":"pet_sheep","id":"mx1xfmt2","x":608,"y":273,"w":140}],"add:mx1xfmt2":{"s":0.5,"dx":562,"dy":45,"del":1},"0.1.0.1.0.0":{"dx":17,"dy":-11,"del":1},"0.1.0.2.0.0":{"del":1},"0.1.0.0.0.0":{"del":1},"0.1.0.3.0.0":{"del":1},"0.0.12.0":{"dx":-292,"dy":132}},"__fixPageLayout20261129d":1,"__fixPageLayout20261129e":1,"__fixPageLayout20261130":1,"__fixSharedPagePositions20261127":1,"__fixSharedPagePositions20261127b":1,"__fixHomeLayout20261127":1,"__fixHomeLayoutCompact":1,"__fixHomeLayoutPositions":1,"__fixHomeLayoutPage20261127":1,"__fixHomeLayoutPage20261127B":1,"__fixHomeVillageTidy20261127":1,"__fixHomeVillageTidy20261127c":1,"__fixHomeVillageTidy20261127d":1,"advtree_L":{"0.1.4.0":{"dx":224,"dy":6,"s":3.52},"0.1.6.0":{"s":2.66,"dx":15,"dy":-52},"0.1.7.0":{"s":2.01,"dx":4,"dy":-43}}};
+Object.assign(PAGE_FIXED, LAYOUT_EXPORT_20261201);
+
+// 版面匯出（最新）：套用為預設版面
+const LAYOUT_EXPORT_20261202 = {"__fixForestBoard20261126": 1, "__fixHomeHouse20261129": 1, "__fixHomeHouse20261129b": 1, "__fixHomeHouse20261129c": 1, "home_L": {"0": {"dx": 7, "dy": 8}, "0.0.48": {"dx": -21, "dy": 52}, "0.0.22.17": {"dx": 0, "dy": 0, "s": 1}, "0.0.22.19": {"dx": -423, "dy": 417, "s": 1}, "0.0.2": {"dx": -5, "dy": -89, "z": 2.5}, "0.0.72": {"dx": 219, "dy": 63, "del": 1}, "0.0.22.16": {"dx": 74, "dy": 510, "s": 0.76}, "0.0.22": {"dx": -39, "dy": -39, "s": 1.15}, "0.0.121": {"dx": -124, "dy": 260}, "0.0.22.18": {"dx": 185, "dy": -110, "s": 1}, "0.0.22.15": {"dx": -86, "dy": 44, "s": 0.76}, "0.0.49": {"dx": -242, "dy": 51, "s": 0.66}, "0.0.6": {"dx": 66, "dy": -71, "del": 1}, "0.0.4": {"dx": 432, "dy": -57}, "0.0.119": {"dx": -456, "dy": 22, "del": 1}, "0.0.22.20": {"dx": 736, "dy": 163, "s": 1.15}, "0.0.120": {"dx": -86, "dy": 139}, "0.0.41": {"dx": 81, "dy": 109, "an": "float", "sp": 0.5, "s": 0.57}, "__add": [{"k": "f_a22", "id": "mwrszstw", "x": 506, "y": 293, "w": 140}, {"k": "ch_cat11", "id": "mwvqwnr8", "x": 504, "y": 841, "w": 140}, {"k": "ch_bunny1", "id": "mwvqx3dh", "x": 504, "y": 1320, "w": 140}, {"k": "f_n55", "id": "mwvqydy7", "x": 504, "y": 732, "w": 140}, {"k": "ch_frog0", "id": "mwvqz6ll", "x": 504, "y": 716, "w": 140}, {"k": "f_s2", "id": "mwvr0rvv", "x": 504, "y": 936, "w": 140}, {"k": "bf_teal", "id": "mww9afwk", "x": 507, "y": 1023, "w": 140}, {"k": "map_st04", "id": "mwx7vb19", "x": 504, "y": 582, "w": 140}, {"k": "bf_pink", "id": "mwx7vtdi", "x": 504, "y": 582, "w": 140}, {"k": "capy2", "id": "mwx7xyaq", "x": 504, "y": 354, "w": 140}, {"k": "map_st19", "id": "mwx7z779", "x": 504, "y": 582, "w": 140}, {"k": "pet_chick", "id": "mwx7zocb", "x": 504, "y": 582, "w": 140}, {"gid": "whitecat", "id": "mwyf55e6", "x": 545, "y": 558, "w": 140}, {"gid": "fawn", "id": "mwyf5i9n", "x": 545, "y": 561, "w": 140}, {"k": "map_lamp_apple", "id": "mwyf5tmj", "x": 545, "y": 561, "w": 140}], "add:mwrszstw": {"dx": 365, "dy": -42, "s": 1.52, "del": 1}, "0.0.8": {"dx": 1, "dy": 51}, "0.0.5": {"dx": -47, "dy": -49}, "0.0.123": {"dx": -679, "dy": -253, "s": 0.76}, "0.0.75": {"dx": 279, "dy": 156, "s": 0.76}, "0.0.22.21": {"dx": 72, "dy": 59, "s": 1}, "0.0.22.14": {"dx": -173, "dy": -20, "del": 1}, "add:mwvqwnr8": {"del": 1}, "add:mwvqx3dh": {"dx": -16, "dy": -179, "s": 0.43, "del": 1}, "add:mwvqydy7": {"dx": -19, "dy": 520, "s": 0.24, "del": 1}, "add:mwvqz6ll": {"dx": -2, "dy": 308, "s": 0.28, "del": 1}, "add:mwvr0rvv": {"s": 0.5, "dx": 403, "dy": 98, "del": 1}, "0.0.62": {"dx": -37, "dy": 12}, "0.0.63": {"dx": 4, "dy": 12}, "0.0.64": {"dx": -12, "dy": 0}, "0.0.61": {"dx": -51, "dy": 19}, "0.0.60": {"dx": -94, "dy": 351}, "0.0.59": {"dx": -41, "dy": 72}, "0.0.58": {"dx": -42, "dy": 69}, "0.0.54": {"dx": -75, "dy": -10}, "0.0.55": {"dx": -66, "dy": 17}, "0.0.56": {"dx": -54, "dy": 37}, "0.0.57": {"dx": -47, "dy": 63}, "0.0.67": {"dx": -46, "dy": -4}, "0.0.71": {"dx": -21, "dy": 479, "s": 1}, "add:mww9afwk": {"dx": 592, "dy": -113, "s": 0.37, "an": "blink", "sp": 0.5, "del": 1}, "add:mwx7vb19": {"dx": -139, "dy": -93, "del": 1}, "add:mwx7vtdi": {"dx": 417, "dy": 621, "s": 0.37}, "add:mwx7xyaq": {"dx": 81, "dy": 187, "s": 0.49}, "add:mwx7z779": {"dx": -205, "dy": -31, "del": 1}, "add:mwx7zocb": {"dx": -63, "dy": 327, "s": 0.24, "del": 1}, "0.0.13": {"dx": -451, "dy": 145, "s": 2.01}, "0.0.22.19.1": {"s": 1.52, "dx": -7, "dy": 0}, "0.0.22.19.2.1": {"s": 1}, "0.0.22.22": {"dx": 188, "dy": 23}, "0.0.22.23": {"dx": -153, "dy": -278, "s": 1.75}, "0.0.22.22.2": {"s": 1.32, "dx": -12, "dy": 4}, "0.0.22.22.1": {"s": 1.15, "dx": 5, "dy": 3}, "0.0.22.24": {"dx": 186, "dy": 74, "s": 1}, "add:mwyf5tmj": {}, "0.0.22.20.0": {"dx": 0, "dy": 0, "s": 1}, "1.0": {"dx": -1, "dy": 286}, "0.0.92": {"del": 1}, "0.0.77": {"del": 1}, "0.0.73": {"del": 1}, "0.0.81": {"del": 1}, "0.0.83": {"del": 1}, "0.0.85": {"del": 1}, "0.0.105": {"del": 1}, "0.0.82": {"del": 1}, "0.0.84": {"del": 1}, "0.0.80": {"del": 1}, "0.0.118": {"del": 1}, "0.0.104": {"del": 1}, "0.0.102": {"del": 1}, "0.0.107": {"del": 1}, "0.0.86": {"del": 1}, "0.0.110": {"del": 1}, "0.0.108": {"del": 1}, "0.0.112": {"del": 1}, "0.0.109": {"del": 1}, "0.0.114": {"del": 1}, "0.0.111": {"del": 1}, "0.0.113": {"del": 1}, "0.0.76": {"del": 1}, "0.0.78": {"del": 1}, "0.0.79": {"del": 1}, "0.0.117": {"del": 1}, "0.0.101": {"del": 1}, "0.0.100": {"del": 1}, "0.0.97": {"del": 1}, "0.0.115": {"del": 1}, "0.0.99": {"del": 1}, "0.0.98": {"del": 1}, "0.0.94": {"del": 1}, "0.0.93": {"del": 1}, "0.0.74": {"del": 1}, "0.0.96": {"del": 1}, "0.0.95": {"del": 1}, "0.0.88": {"del": 1}, "0.0.87": {"del": 1}, "0.0.90": {"del": 1}, "0.0.89": {"del": 1}, "0.0.116": {"del": 1}, "0.0.91": {"del": 1}, "0.0.103": {"del": 1}, "0.0.106": {"del": 1}, "0.0.7": {"del": 1}, "0.0.3": {"del": 1}, "0.0.14": {"del": 1}, "0.0.12": {"del": 1}}, "__fixV": 3, "__fixV4": 1, "__fixV5": 1, "__fixV8": 1, "__fixV9": 1, "__fixG3b": 1, "__fixH1": 1, "world_L": {"__add": [{"gid": "shiba", "id": "mwsli4i8", "x": 504, "y": 366, "w": 140}], "add:mwsli4i8": {"s": 0.32, "dx": -200, "dy": 34}, "K:ava": {"del": 1}, "K:nm.0": {"dx": 186, "dy": 194, "s": 0.66}, "K:g8.0": {"dx": 43, "dy": -22}, "K:g5.0": {"dx": 64, "dy": -1}, "K:g2.0": {"dx": 87, "dy": -56}, "K:g1.0": {"dx": 116, "dy": -75}}, "__fixSharedPageLayout20261127": 1, "homeGlade_L": {"0.0": {"dx": -8, "dy": -7}, "__add": [{"k": "pet_sheep", "id": "mx1xfmt2", "x": 608, "y": 273, "w": 140}], "add:mx1xfmt2": {"s": 0.5, "dx": 562, "dy": 45, "del": 1}, "0.1.0.1.0.0": {"dx": 17, "dy": -11, "del": 1}, "0.1.0.2.0.0": {"del": 1}, "0.1.0.0.0.0": {"del": 1}, "0.1.0.3.0.0": {"del": 1}, "0.0.12.0": {"dx": -292, "dy": 132}}, "__fixPageLayout20261129d": 1, "__fixPageLayout20261129e": 1, "__fixPageLayout20261130": 1, "__fixSharedPagePositions20261127": 1, "__fixSharedPagePositions20261127b": 1, "__fixHomeLayout20261127": 1, "__fixHomeLayoutCompact": 1, "__fixHomeLayoutPositions": 1, "__fixHomeLayoutPage20261127": 1, "__fixHomeLayoutPage20261127B": 1, "__fixHomeVillageTidy20261127": 1, "__fixHomeVillageTidy20261127c": 1, "__fixHomeVillageTidy20261127d": 1, "advtree_L": {"0.1.4.0": {"dx": 224, "dy": 6, "s": 3.52}, "0.1.6.0": {"s": 2.66, "dx": 15, "dy": -52}, "0.1.7.0": {"s": 2.01, "dx": 4, "dy": -43, "del": 1}}, "advguild_L": {}, "advport_L": {"0.1.1.1": {"dx": 93, "dy": -43}}};
+Object.assign(PAGE_FIXED, LAYOUT_EXPORT_20261202);
+
+const LAYOUT_EXPORT_20261203 = {"__fixForestBoard20261126": 1, "__fixHomeHouse20261129": 1, "__fixHomeHouse20261129b": 1, "__fixHomeHouse20261129c": 1, "__fixV": 3, "__fixV4": 1, "__fixV5": 1, "__fixV8": 1, "__fixV9": 1, "__fixG3b": 1, "__fixH1": 1, "world_L": {"__add": [{"gid": "shiba", "id": "mwsli4i8", "x": 504, "y": 366, "w": 140}], "add:mwsli4i8": {"s": 0.32, "dx": -200, "dy": 34}, "K:ava": {"del": 1}, "K:nm.0": {"dx": 186, "dy": 194, "s": 0.66}, "K:g8.0": {"dx": 43, "dy": -22}, "K:g5.0": {"dx": 64, "dy": -1}, "K:g2.0": {"dx": 87, "dy": -56}, "K:g1.0": {"dx": 116, "dy": -75}}, "__fixSharedPageLayout20261127": 1, "homeGlade_L": {"0.0": {"dx": -8, "dy": -7, "s": 1}, "__add": [{"k": "pet_sheep", "id": "mx1xfmt2", "x": 608, "y": 273, "w": 140}], "add:mx1xfmt2": {"s": 0.5, "dx": 562, "dy": 45, "del": 1}, "0.1.0.1.0.0": {"dx": 17, "dy": -11, "del": 1}, "0.1.0.2.0.0": {"del": 1}, "0.1.0.0.0.0": {"del": 1}, "0.1.0.3.0.0": {"del": 1}, "0.0.12.0": {"dx": -292, "dy": 132}, "0.1.0": {"s": 0.28, "dx": -102, "dy": 206}, "0.1.1": {"dx": -93, "dy": -123, "s": 0.37}, "0.1": {"dx": 9, "dy": -1}}, "__fixPageLayout20261129d": 1, "__fixPageLayout20261129e": 1, "__fixPageLayout20261130": 1, "__fixSharedPagePositions20261127": 1, "__fixSharedPagePositions20261127b": 1, "__fixHomeLayout20261127": 1, "__fixHomeLayoutCompact": 1, "__fixHomeLayoutPositions": 1, "__fixHomeLayoutPage20261127": 1, "__fixHomeLayoutPage20261127B": 1, "__fixHomeVillageTidy20261127": 1, "__fixHomeVillageTidy20261127c": 1, "__fixHomeVillageTidy20261127d": 1, "advguild_L": {"0.6.0": {"dx": -50, "dy": -14}, "0.4.0": {"dx": 34, "dy": -7}, "0.4": {"dx": 44, "dy": -32}, "0.1.0": {"dx": 6, "dy": 24}, "0.4.1": {"dx": 34, "dy": -30}, "0.3.1": {"dx": 10, "dy": -79}, "0.6.1": {"dx": -153, "dy": -108}, "0.2.1": {"dx": -6, "dy": -160}, "0.5.0": {"dx": -39, "dy": 16}, "0.1.1": {"dx": 5, "dy": -83}, "0.2.0": {"dx": 3, "dy": 34}}};
+Object.assign(PAGE_FIXED, LAYOUT_EXPORT_20261203);
