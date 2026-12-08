@@ -2732,7 +2732,7 @@ function exResult(rec, review) {
   if ($('#exB')) $('#exB').onclick = () => exIntro({ unit: rec.unit, paper: 'B', n: a.n, pass: a.pass, time: a.time, aid: a.id, title: a.title });
 }
 /* ---------- 老師端 ---------- */
-let EXT_KEY = '', EXT_D = null, EXT_VIEW = null;
+let EXT_KEY = '', EXT_D = null, EXT_VIEW = null, EXT_AUTO = false;
 const exTK = () => { try { return EXT_KEY || sessionStorage.getItem('mfv-tkey') || ''; } catch (e) { return EXT_KEY; } };
 function exTeacherHtml() {
   if (!gasUrl()) return '<p class="dim">老師功能需要先設定 Google 試算表（排行榜 → ⚙️ 線上設定）。</p>';
@@ -2783,7 +2783,18 @@ async function exTLoad() { const j = await gasCall('tdata', { k: exTK() }); if (
 async function exTSet(a, del) { const j = await gasCall(del ? 'tdel' : 'tset', { k: exTK(), asg: a, id: a.id }); if (!j || !j.ok) throw (j && j.err) || 'net'; await exTLoad(); }
 function exTeacherBind() {
   const msg = t => { const m = $('#exTMsg'); if (m) m.textContent = t; };
-  if ($('#exLogin')) { const f = async () => { EXT_KEY = $('#exPw').value.trim(); msg('登入中…'); try { await exTLoad(); try { sessionStorage.setItem('mfv-tkey', EXT_KEY); } catch (e) {} sfx('ok'); openExam('tch'); } catch (e) { EXT_KEY = ''; msg(e === 'key' ? '❌ 密碼不對' : e === 'nokey' ? '❌ Apps Script 裡還沒設定老師密碼（TEACHER_PASSWORD）' : '❌ 連不上試算表。老師功能請用網頁版（Netlify）開啟，並確認 Code.gs 已更新成最新版。'); sfx('bad'); } }; $('#exLogin').onclick = f; $('#exPw').onkeydown = e => e.key === 'Enter' && f(); if (exTK() && !EXT_D) { $('#exPw').value = exTK(); f(); } return; }
+  if ($('#exLogin')) {
+    const errTxt = e => e === 'key' ? '❌ 密碼不對' : e === 'nokey' ? '❌ Apps Script 裡還沒設定老師密碼（TEACHER_PASSWORD）' : '❌ 連不上試算表。老師功能請用網頁版（Netlify）開啟，並確認 Code.gs 已更新成最新版。';
+    const tryKey = async k => { EXT_KEY = k; try { await exTLoad(); try { sessionStorage.setItem('mfv-tkey', k); } catch (e) {} sfx('ok'); openExam('tch'); return true; } catch (e) { EXT_KEY = ''; return e; } };
+    const f = async () => { msg('登入中…'); const r = await tryKey($('#exPw').value.trim()); if (r !== true) { msg(errTxt(r)); sfx('bad'); } };
+    $('#exLogin').onclick = f; $('#exPw').onkeydown = e => e.key === 'Enter' && f();
+    let sk = ''; try { sk = sessionStorage.getItem('mfv-tkey') || ''; } catch (e) {}
+    if (sk && !EXT_D && !EXT_AUTO) {
+      EXT_AUTO = true; msg('⏳ 用上次的老師密碼登入中…');
+      tryKey(sk).then(r => { if (r !== true) { try { sessionStorage.removeItem('mfv-tkey'); } catch (e) {} msg('請輸入老師密碼登入'); const pw = $('#exPw'); if (pw) { pw.value = ''; pw.focus(); } } });
+    }
+    return;
+  }
   if ($('#exTOut')) $('#exTOut').onclick = () => { EXT_KEY = ''; EXT_D = null; try { sessionStorage.removeItem('mfv-tkey'); } catch (e) {} openExam('tch'); };
   if ($('#exTRef')) $('#exTRef').onclick = async () => { await exTLoad().catch(() => {}); openExam('tch'); };
   if ($('#exTBack')) $('#exTBack').onclick = () => { EXT_VIEW = null; openExam('tch'); };

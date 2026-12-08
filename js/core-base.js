@@ -1,6 +1,6 @@
 'use strict';
 /* 模組載入器：loadMod('名稱') 會載入 js/名稱.js，同一個模組只載一次 */
-const MOD_VER = 'chal-calc', MODS = {};
+const MOD_VER = 'exam-011', MODS = {};
 function loadMod(name) { if (MODS[name]) return MODS[name]; return MODS[name] = new Promise((ok, bad) => { const s = document.createElement('script'); s.src = 'js/' + name + '.js?v=' + MOD_VER; s.onload = ok; s.onerror = () => { delete MODS[name]; bad(new Error('載入失敗：' + name)); }; document.head.appendChild(s); }); }
 /* ================= 物件圖示（使用者提供的圖片，切成 10×10 圖集） ================= */
 const ICON_SHEET = 'assets/c75aca8d0fdc.webp';

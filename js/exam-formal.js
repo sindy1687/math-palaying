@@ -171,8 +171,8 @@ const fmStu = () => ({ name: ST.name || '同學', uid: typeof lbUid === 'functio
 async function fmOpen(tab) {
   if ((tab || FMT) !== 'tch' && (!ST.name || !ST.nameLocked)) { toast('先建立遊戲帳號，才能進入正式檢測區喔！'); return openProfile(true); }
   if (tab) FMT = tab;
-  /* 已登入老師專區 → 用老師 token 向雲端換檢測區密碼，直接進教師管理（換不到就照舊顯示密碼閘） */
-  if (FMT === 'tch' && !FM_TEACH && typeof tchKey === 'function' && typeof TCH !== 'undefined' && TCH.get().tok) {
+  /* 已登入老師專區 → 用老師 token 向雲端換檢測區密碼，直接解鎖教師功能（不限分頁；換不到就照舊顯示密碼閘） */
+  if (!FM_TEACH && typeof tchKey === 'function' && typeof TCH !== 'undefined' && TCH.get().tok) {
     const k = await tchKey(); if (k) { FM_TEACH = true; FM_TPW = k; }
   }
   await fmSiteLoad(); fmUpFlush(); CLASSROOM.flush();
@@ -183,19 +183,19 @@ async function fmOpen(tab) {
   if (FMT === 'list') {
     const groups = new Map();
     for (const e of E.filter(e => e.status === 'published' && e.source !== 'cloud')) {
-      const grade = e.grade || +((e.title.match(/\s([1-9])-\d/) || [])[1] || 0);
+      const grade = fmGradeOf(e);
       if (!groups.has(grade)) groups.set(grade, []);
       groups.get(grade).push(e);
     }
     const cur = fmCur.get();
     const pubs = E.filter(e => e.status === 'published' && e.source !== 'cloud'), fresh = pubs.filter(e => !e.cloudId).length;
-    body = (FM_TEACH && pubs.length ? `<div class="row wrap" style="margin-bottom:8px"><button class="btn sm main" id="fmCxAll2">☁️ 一鍵上傳雲端（${pubs.length} 份）${fresh ? `・${fresh} 份未上傳` : ''}</button><small class="dim">老師專用：把所有已發布檢測卷送上雲端，學生在自己的裝置就能作答</small></div>` : '')
+    body = (FM_TEACH ? `<div class="row wrap" style="margin-bottom:8px"><button class="btn sm main" id="fmNewL">➕ 新增檢測卷</button>${pubs.length ? `<button class="btn sm" id="fmCxAll2">☁️ 一鍵上傳雲端（${pubs.length} 份）${fresh ? `・${fresh} 份未上傳` : ''}</button>` : ''}<small class="dim">老師專用：匯入新卷，或把已發布檢測卷送上雲端，學生在自己的裝置就能作答</small></div>` : '')
       + (cur ? `<div class="excard cur"><div class="exct">✏️ 上次還沒交卷：${fmEsc(fmTitle(cur))}</div><button class="btn main" id="fmResume">繼續作答 ▶</button></div>` : '')
       + (groups.size ? [...groups].sort(([a], [b]) => (a || 10) - (b || 10)).map(([grade, papers]) => `
         <section class="fmgroup" aria-labelledby="fm-grade-${grade}">
           <h3 class="fmgh" id="fm-grade-${grade}">${'一二三四五六七八九'[grade - 1] ? '一二三四五六七八九'[grade - 1] + '年級' : '其他檢測卷'}</h3>
           <div class="fmgroup-cards">${papers.map(e => { const mine = R.filter(r => r.examId === e.id && r.stu.uid === fmStu().uid).sort((a,b) => b.date.localeCompare(a.date))[0];
-            const series = e.series || /^(0[12])\s/.exec(e.title)?.[1];
+            const series = fmSeriesOf(e);
             return `<article class="excard fmpaper">${e.topic ? `<div class="fmpaper-unit">單元 ${fmEsc(e.unit)}${series ? `(${series})` : ''}</div>` : ''}
               <h4 class="exct">${fmEsc(fmTitle(e))}</h4><div class="excm">${e.items.length} 個作答欄・滿分 ${fmTotal(e)} 分${mine ? `<br>上次 ${mine.status === 'graded' ? mine.score + ' 分' : '待老師批改'}（${mine.date.slice(0, 10)}）` : ''}</div>
               <div class="fmpaper-actions">${e.cfg.mode !== 'paper' ? `<button class="btn sm main" data-fmgo="${e.id}">線上作答</button>` : ''}${e.cfg.mode !== 'online' && e.cfg.studentPrint ? `<button class="btn sm" data-fmpr="${e.id}">列印原卷</button>` : ''}${FM_TEACH ? `<button class="btn sm" data-fmcxl="${e.id}">☁️ ${e.cloudId ? '更新雲端版' : '上傳雲端'}</button><button class="btn sm tdel" data-fmdell="${e.id}">🗑</button>` : ''}</div></article>`; }).join('')}</div>
@@ -216,6 +216,7 @@ async function fmOpen(tab) {
   document.querySelectorAll('[data-fmgo]').forEach(b => b.onclick = () => fmIntro(b.dataset.fmgo));
   document.querySelectorAll('[data-fmcxl]').forEach(b => b.onclick = () => fmCxPublishLocal(E.find(e => e.id === b.dataset.fmcxl)));
   document.querySelectorAll('[data-fmdell]').forEach(b => b.onclick = () => fmDeleteExam(E.find(e => e.id === b.dataset.fmdell), 'list'));
+  if ($('#fmNewL')) $('#fmNewL').onclick = () => fmEditor(null);
   if ($('#fmCxAll2')) $('#fmCxAll2').onclick = () => fmCxPublishAll(E.filter(e => e.source !== 'cloud'));
   document.querySelectorAll('[data-fmpr]').forEach(b => b.onclick = () => fmPrintDlg(b.dataset.fmpr, null, true));
   document.querySelectorAll('[data-fmres]').forEach(b => b.onclick = async () => fmResult(await fmGet('results', b.dataset.fmres)));
@@ -231,8 +232,12 @@ async function fmOpen(tab) {
 const FM_SPOTS = [[140, 160], [740, 185], [450, 215], [255, 305], [650, 305], [860, 335], [120, 430], [400, 440], [700, 460], [925, 470], [255, 545], [545, 545], [815, 555], [60, 545], [945, 250], [510, 130], [300, 175], [885, 135]];
 const FM_NIMG = ['node0', 'node4', 'node6', 'node1', 'node8', 'node7', 'node9', 'node2', 'node5', 'node3'];
 function fmShort(t) { const m = String(t || '').match(/([1-6]-\d)/); let name = String(t || ''); if (m) name = name.replace(m[0], ' '); name = name.replace(/^\s*\d+\s*/, '').replace(/博幼\S*/g, '').trim() || String(t || '').trim(); return { badge: m ? m[1] : '', name: name.length > 13 ? name.slice(0, 12) + '…' : name }; }
+/* 卷次：優先看標題開頭的「(03)」或「03 」，支援 01~99；沒有才用存的 series */
+function fmSeriesOf(e) { const t = String(e && e.title || ''); const m = t.match(/^\s*[（(]\s*0*([1-9]\d?)\s*[)）]/) || t.match(/^\s*0*([1-9]\d?)[\s　]/); return m ? String(+m[1]).padStart(2, '0') : (e && e.series || ''); }
+/* 年級：去掉開頭卷次標記後，找「N-M」單元碼的 N（1~6） */
+function fmGradeOf(e) { if (e && e.grade) return e.grade; const t0 = String(e && e.title || '').replace(/^\s*(?:[（(]\s*\d{1,2}\s*[)）]|\d{1,2}[\s　])\s*/, ''); return +((t0.match(/([1-6])-\d/) || [])[1] || 0); }
 /* 單元標籤：1-1(01)、1-1(02)；沒有編號就只顯示 1-1；雲端卷直接帶 e.tag */
-function fmUnitTag(e) { if (e && e.tag) return e.tag; const u = e.unit || fmShort(e.title || e.topic || '').badge; const s = e.series || (/^\s*\(?\s*(0[12])\)?\s/.exec(e.title || '') || [])[1] || ''; if (!u) return s || ''; return s ? `${u}(${s})` : u; }
+function fmUnitTag(e) { if (e && e.tag) return e.tag; const u = e.unit || fmShort(e.title || e.topic || '').badge; const s = fmSeriesOf(e); if (!u) return s || ''; return s ? `${u}(${s})` : u; }
 async function fmWorld() {
   if (!ST.name || !ST.nameLocked) { toast('先建立遊戲帳號，才能進入正式檢測區喔！'); return openProfile(true); }
   await fmSiteLoad(); fmUpFlush();
@@ -391,6 +396,7 @@ async function fmEditor(e) {
       <p class="mnote small">⚠️ 自動辨識可能有錯字、漏題、符號或配分錯誤，每一題都要對照原卷校對並勾選「已核對」才能發布。掃描圖片無法自動辨識，請手動輸入或貼上文字。</p></section>
     <section class="fmform"><h3>③ 逐題校對</h3>
       <div class="exform"><label>檢測卷名稱 <input id="fmTitle" value="${fmEsc(e.title)}" placeholder="例：數學基礎級檢測卷"></label><label>原卷標示總分 <input id="fmDecl" type="number" value="${fmEsc(e.declTotal)}" style="width:80px"></label>
+        <label>單元 <input id="fmUnit" value="${fmEsc(e.unit || '')}" placeholder="例：3-3" style="width:72px"></label><label>卷次 <input id="fmSeries" value="${fmEsc(fmSeriesOf(e))}" placeholder="01" style="width:56px"></label><label>年級 <select id="fmGrade"><option value="">自動</option>${[1, 2, 3, 4, 5, 6].map(g => `<option value="${g}" ${e.grade === g ? 'selected' : ''}>${'一二三四五六'[g - 1]}年級</option>`).join('')}</select></label>
         <label style="flex-basis:100%">原卷特殊規則／備註 <input id="fmNote" value="${fmEsc(e.note)}" placeholder="例：第 5 題計算過程給分（請設為人工批改）"></label></div>
       <div class="fmsum ${decl && decl !== tot ? 'bad' : ''}">共 <b>${e.items.length}</b> 題｜配分合計 <b>${fmR(tot)}</b> 分${decl ? `｜原卷標示 <b>${decl}</b> 分 ${decl === fmR(tot) ? '✅ 一致' : '❌ 不一致，請對照原卷'}` : '｜請填原卷標示總分以便核對'}｜已核對 <b>${okN}/${e.items.length}</b></div>
       <div id="fmItems">${e.items.map((it, i) => fmItemHtml(it, i, e.items.length)).join('')}</div>
@@ -429,6 +435,9 @@ function fmEditorBind(e) {
   $('#fmTitle').onchange = ev => { e.title = ev.target.value.trim(); saveE(); };
   $('#fmDecl').onchange = ev => { e.declTotal = ev.target.value.trim(); saveE(true); };
   $('#fmNote').onchange = ev => { e.note = ev.target.value; saveE(); };
+  $('#fmUnit').onchange = ev => { e.unit = ev.target.value.trim(); saveE(); };
+  $('#fmSeries').onchange = ev => { const v = ev.target.value.trim(); e.series = v ? String(+v || v).padStart(2, '0') : ''; saveE(); };
+  $('#fmGrade').onchange = ev => { e.grade = +ev.target.value || ''; saveE(); };
   document.querySelectorAll('[data-fmc]').forEach(el => el.onchange = () => { e.cfg[el.dataset.fmc] = el.type === 'checkbox' ? el.checked : el.value; saveE(); });
   $('#fmFile').onchange = async ev => { for (const f of ev.target.files) { const id = fmId('F'); await fmPut('files', { id, name: f.name, type: f.type || (/\.docx$/i.test(f.name) ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' : /\.pdf$/i.test(f.name) ? 'application/pdf' : ''), blob: f }); e.files.push(id); }
     if (!e.title && ev.target.files[0]) e.title = ev.target.files[0].name.replace(/\.[^.]+$/, ''); saveE(true); };
