@@ -1,0 +1,27 @@
+// 驗證：準時收竿 85%、連脫保底、timely 任務
+const { spawn } = require('child_process');
+const fs = require('fs');
+const CH = 'C:/Program Files/Google/Chrome/Application/chrome.exe', PORT = 9373;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+(async () => {
+  const p = spawn(CH, ['--headless=new', '--disable-gpu', '--remote-debugging-port=' + PORT, '--window-size=1200,800', 'http://localhost:8765/index.html'], { stdio: 'ignore' });
+  let tabs; for (let i = 0; i < 40; i++) { try { tabs = await (await fetch('http://127.0.0.1:' + PORT + '/json')).json(); if (tabs.length) break } catch (e) {} await sleep(250); }
+  const ws = new WebSocket(tabs.find(t => t.type === 'page').webSocketDebuggerUrl); await new Promise(r => ws.onopen = r);
+  let id = 0; const pend = {};
+  ws.onmessage = m => { const d = JSON.parse(m.data); if (d.id && pend[d.id]) { pend[d.id](d); delete pend[d.id]; } };
+  const send = (m, p2 = {}) => new Promise(r => { const i = ++id; pend[i] = r; ws.send(JSON.stringify({ id: i, method: m, params: p2 })) });
+  const ev = async e => { const r = await send('Runtime.evaluate', { expression: e, returnByValue: true, awaitPromise: true }); if (r.result.exceptionDetails) return 'EXC ' + JSON.stringify(r.result.exceptionDetails.exception && r.result.exceptionDetails.exception.description || r.result.exceptionDetails.text); return r.result.result.value; };
+  await send('Page.enable'); await sleep(4500);
+  console.log(await ev(`const bl=document.getElementById('bootLoader');if(bl)bl.style.display='none';
+document.querySelectorAll('.mbox,#modal').forEach(m=>m.classList.add('hidden'));
+ST.fish=Object.assign(fishSt(),{used:0,casts:0,total:5,tcasts:5,esc:0,dex:{orange:{n:5,best:15}},task:{day:today(),id:'time3',prog:0,done:0,ids:[]}});
+fishOpen();
+const R=[];const rnd=Math.random;Math.random=()=>0.05;
+FP.state='bite';fishReel();fpClear();R.push([FP.state,ST.fish.esc,document.getElementById('fp-say').textContent]);
+FP.state='bite';fishReel();fpClear();R.push([FP.state,ST.fish.esc]);
+FP.state='bite';fishReel();fpClear();R.push([FP.state,ST.fish.esc,ST.fish.total,ST.fish.task.prog]);
+Math.random=rnd;JSON.stringify(R)`));
+  const shot = await send('Page.captureScreenshot', { format: 'png' });
+  fs.writeFileSync('tools/results/fish-esc.png', Buffer.from(shot.result.data, 'base64'));
+  console.log('done'); p.kill(); process.exit(0);
+})().catch(e => { console.error(e); process.exit(1); });

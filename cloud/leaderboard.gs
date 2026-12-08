@@ -240,7 +240,7 @@ function nmHash(salt, s) { let h = 2166136261; const t = String(salt) + '|' + nm
 /* ================= 雲端硬碟存放區 ================= */
 const ID_RE = /^u[a-z0-9]{6,39}$/, OP_RE = /^[a-z0-9]{8,40}$/, DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 const COIN_OP_MAX = 100000, COIN_MAX = 10000000, ITEM_MAX = 9999, OPS_PER_REQ = 300, IDS_KEEP = 1200, SAVE_MAX = 3000000;
-const ACC_RE = /^[^\s"'&=+\\\/<>|@#\t\r\n]{1,30}$/, BK_VER_KEEP = 10, BK_DAY_KEEP = 30, BK_SPECIAL_KEEP = 10, BK_EVERY = 1800000, LOG_KEEP = 2000;
+const ACC_RE = /^[a-z0-9_]{3,20}$/, BK_VER_KEEP = 10, BK_DAY_KEEP = 30, BK_SPECIAL_KEEP = 10, BK_EVERY = 1800000, LOG_KEEP = 2000;
 const CODE_CH = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const PR_ = () => PropertiesService.getScriptProperties();
 function dSub_(parent, name) { const it = parent.getFoldersByName(name); return it.hasNext() ? it.next() : parent.createFolder(name); }
@@ -677,10 +677,9 @@ function route_(action, d) {
     if (action === 'login') return acct_('claim', d);
     if (action === 'lb') return lb_v3_(d);
     if (action === 'list') return { ok: true, v: 2, list: list_(), now: Date.now() };
-    if (action === 'theme') return { ok: true, doc: sysRead_('theme.json', null) }; // 主題換裝發布檔（公開讀）
     if (action === 'tsynclog') return tlog_(d);
     if (action === 'tlogin') return tLogin_(d);
-    if (['tstudents', 'tstu', 'tlist', 'tmake', 'treset', 'tdrop', 'tadm', 'tlogout', 'tdelstu', 'tkey', 'tsubs', 'tsub', 'mbpreview', 'themeset'].indexOf(action) >= 0) return tDash_(action, d);
+    if (['tstudents', 'tstu', 'tlist', 'tmake', 'treset', 'tdrop', 'tadm', 'trename', 'tlogout', 'tdelstu', 'trenstu', 'tkey', 'tsubs', 'tsub', 'mbpreview'].indexOf(action) >= 0) return tDash_(action, d);
     if (['acreg', 'acpw', 'aclogin', 'tacreset', 'tplayers'].indexOf(action) >= 0) return acct6_(action, d);
     if (['bklist', 'bkmake', 'bkrestore'].indexOf(action) >= 0) return backup6_(action, d);
     if (action === 'ping') return { ok: true, v: SY_V, storage: 'drive', now: Date.now() };
@@ -817,14 +816,6 @@ function tDash_(action, d) {
     }
     /* ---------- 管理員：老師帳號管理 ---------- */
     if (!me.admin) return { ok: false, err: 'admin' };
-    /* 主題換裝：管理員發布主題檔（版本遞增＋保留上一版可回退） */
-    if (action === 'themeset') {
-      const doc = d.doc && typeof d.doc === 'object' ? d.doc : null;
-      if (!doc || !Array.isArray(doc.themes)) return { ok: false, err: 'bad' };
-      doc.v = 1; doc.ts = now;
-      sysWrite_('theme.json', doc);
-      return { ok: true, ver: doc.ver || 0, ts: now };
-    }
     if (action === 'tlist') {
       return { ok: true, rows: Object.keys(T.accounts).map(a => { const x = T.accounts[a]; return { acc: a, name: x.name || '', ct: x.ct || 0, last: x.last || 0, off: !!x.off, admin: !!x.admin }; }).sort((a, b) => a.acc.localeCompare(b.acc)) };
     }
@@ -856,12 +847,18 @@ function tDash_(action, d) {
       logs_([[new Date(), '', '', 'teacher', a.admin ? '設為管理員' : '取消管理員', '成功', acc, '', 0]]);
       return { ok: true, admin: a.admin };
     }
-    /* 刪除學生：排行榜列＋players.json＋帳號綁定＋Drive 存檔資料夾整個丟垃圾桶 */
+    if (action === 'trename') {
+      const acc = String(d.acc || ''), a = T.accounts[acc]; if (!a) return { ok: false, err: 'noacc' };
+      a.name = clean_(d.name, 12) || acc; tchSave_(T);
+      logs_([[new Date(), '', '', 'teacher', '修改老師名稱', '成功', acc + '→' + a.name, '', 0]]);
+      return { ok: true };
+    }
+    /* 刪除學生：排行榜列＋players.json＋帳號綁定＋Drive 存檔資料夾整個丟垃圾桶；可傳 d.u 單筆或 d.us 陣列批量 */
     if (action === 'tdelstu') {
-      const us = (Array.isArray(d.us) ? d.us : [d.u]).map(x => String(x || '')).filter(x => ID_RE.test(x));
+      const us = (Array.isArray(d.us) ? d.us : [d.u]).map(x => String(x || '')).filter(x => ID_RE.test(x)).slice(0, 100);
       if (!us.length) return { ok: false, err: 'bad id' };
       const P = sysRead_('players.json', PL0()), B = sysRead_('leaderboard.json', LB0()), A = sysRead_('accounts.json', AC0());
-      const removed = [];
+      const gone = [];
       us.forEach(u => {
         const e = P.players[u]; if (!e) return;
         const nm = e.n || u;
@@ -870,11 +867,23 @@ function tDash_(action, d) {
         delete B.rows[u]; delete P.players[u];
         try { if (e.f) DriveApp.getFolderById(e.f).setTrashed(true); } catch (err) {}
         logs_([[new Date(), u, '', 'teacher', '刪除學生', '成功', me.acc + '→' + nm, '', 0]]);
-        removed.push(nm);
+        gone.push(nm);
       });
-      if (!removed.length) return { ok: false, err: 'norow' };
+      if (!gone.length) return { ok: false, err: 'norow' };
       sysWrite_('leaderboard.json', B); sysWrite_('players.json', P); sysWrite_('accounts.json', A);
-      return { ok: true, removed: removed };
+      return { ok: true, u: us[0], n: gone[0], removed: gone };
+    }
+    /* 老師改學生名稱：players.json＋排行榜列＋學生雲端存檔。存檔的 nameLocked 提到 2，避免學生裝置的舊名稱下次同步又蓋回來 */
+    if (action === 'trenstu') {
+      const u = String(d.u || ''); if (!ID_RE.test(u)) return { ok: false, err: 'bad id' };
+      const name = clean_(d.name, 12); if (!name) return { ok: false, err: 'bad name' };
+      const P = sysRead_('players.json', PL0()), e = P.players[u]; if (!e) return { ok: false, err: 'norow' };
+      const B = sysRead_('leaderboard.json', LB0()), old = e.n || u;
+      e.n = name; if (B.rows[u]) B.rows[u].n = name;
+      try { const o = saveLoad_(e, u); if (o && o.data) { o.data.name = name; o.data.nameLocked = Math.max(+o.data.nameLocked || 1, 2); o._server.ver += 1; saveStore_(e, o, (o.deviceId || '')); } } catch (err) {}
+      sysWrite_('leaderboard.json', B); sysWrite_('players.json', P);
+      logs_([[new Date(), u, '', 'teacher', '修改學生名稱', '成功', old + '→' + name, '', 0]]);
+      return { ok: true, u: u, n: name };
     }
     return { ok: false, err: 'bad action' };
   });
@@ -1159,6 +1168,26 @@ function cx_(action, p, k) {
     if (action === 'tcxStatus') {
       const t = cxRows_('雲端檢測卷', CX_H), i = cxFind_(t.rows, 0, p.id); if (i < 0) return { ok: false, err: 'noexam' };
       t.sh.getRange(i + 2, 3).setValue(p.status === 'open' ? 'open' : 'closed'); return { ok: true };
+    }
+    if (action === 'tcxDel') {        // 刪除整份雲端檢測卷：卷面資料夾＋所有作答紀錄一起清
+      const t = cxRows_('雲端檢測卷', CX_H), i = cxFind_(t.rows, 0, p.id); if (i < 0) return { ok: false, err: 'noexam' };
+      const exId = String(t.rows[i][0]);
+      try { const m = String(t.rows[i][8] || '').match(/[-\w]{25,}/); if (m) DriveApp.getFolderById(m[0]).setTrashed(true); } catch (e) {}
+      try { DriveApp.getFileById(String(t.rows[i][9])).setTrashed(true); } catch (e) {}
+      t.sh.deleteRow(i + 2);
+      const s = cxRows_('雲端作答', SUB_H); let gone = 0;
+      for (let j = s.rows.length - 1; j >= 0; j--) if (String(s.rows[j][1]) === exId) { try { DriveApp.getFileById(String(s.rows[j][13])).setTrashed(true); } catch (e) {} s.sh.deleteRow(j + 2); gone++; }
+      return { ok: true, subs: gone };
+    }
+    if (action === 'tcxSubDel') {     // 刪除學生作答紀錄（單筆 sid 或批次 sids），連同內容檔與 PDF 丟資源回收桶
+      const sids = (Array.isArray(p.sids) ? p.sids : [p.sid]).map(x => String(x || '')).filter(Boolean).slice(0, 200);
+      const t = cxRows_('雲端作答', SUB_H); let gone = 0;
+      for (let j = t.rows.length - 1; j >= 0 && sids.length; j--) if (sids.indexOf(String(t.rows[j][0])) >= 0) {
+        try { DriveApp.getFileById(String(t.rows[j][13])).setTrashed(true); } catch (e) {}
+        try { const m = String(t.rows[j][14] || '').match(/[-\w]{25,}/); if (m) DriveApp.getFileById(m[0]).setTrashed(true); } catch (e) {}
+        t.sh.deleteRow(j + 2); gone++;
+      }
+      return { ok: true, n: gone };
     }
     if (action === 'tcxExams') {
       const S = cxRows_('雲端作答', SUB_H).rows;

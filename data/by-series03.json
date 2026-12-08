@@ -51,6 +51,199 @@
     "by-series03/3-5-1.webp",
     "by-series03/3-5-2.webp"
    ]
+  },
+  {
+   "id": "EBY3-3-6-03-pdf",
+   "name": "(03)3-6  小數.pdf",
+   "type": "application/pdf",
+   "url": "by-series03/3-6.pdf",
+   "previews": [
+    "by-series03/3-6-1.webp",
+    "by-series03/3-6-2.webp"
+   ]
+  },
+  {
+   "id": "EBY4-4-1-03-pdf",
+   "name": "(03)4-1  大數-A(4-1-1~4-1-2).pdf",
+   "type": "application/pdf",
+   "url": "by-series03/4-1.pdf",
+   "previews": [
+    "by-series03/4-1-1.webp",
+    "by-series03/4-1-2.webp",
+    "by-series03/4-1-3.webp"
+   ]
+  },
+  {
+   "id": "EBY4-4-2-03-pdf",
+   "name": "(03)4-2  多位數直式乘法.pdf",
+   "type": "application/pdf",
+   "url": "by-series03/4-2.pdf",
+   "previews": [
+    "by-series03/4-2-1.webp",
+    "by-series03/4-2-2.webp"
+   ]
+  },
+  {
+   "id": "EBY4-4-3-03-pdf",
+   "name": "(03)4-3  多位數直式除法.pdf",
+   "type": "application/pdf",
+   "url": "by-series03/4-3.pdf",
+   "previews": [
+    "by-series03/4-3-1.webp",
+    "by-series03/4-3-2.webp",
+    "by-series03/4-3-3.webp"
+   ]
+  },
+  {
+   "id": "EBY4-4-4-03-pdf",
+   "name": "(03)4-4  整數四則運算.pdf",
+   "type": "application/pdf",
+   "url": "by-series03/4-4.pdf",
+   "previews": [
+    "by-series03/4-4-1.webp",
+    "by-series03/4-4-2.webp",
+    "by-series03/4-4-3.webp"
+   ]
+  },
+  {
+   "id": "EBY4-4-5-03-pdf",
+   "name": "(03)4-5  分數的計算.pdf",
+   "type": "application/pdf",
+   "url": "by-series03/4-5.pdf",
+   "previews": [
+    "by-series03/4-5-1.webp",
+    "by-series03/4-5-2.webp"
+   ]
+  },
+  {
+   "id": "EBY4-4-6-03-pdf",
+   "name": "(03)4-6  小數的加減與整數倍.pdf",
+   "type": "application/pdf",
+   "url": "by-series03/4-6.pdf",
+   "previews": [
+    "by-series03/4-6-1.webp",
+    "by-series03/4-6-2.webp"
+   ]
+  },
+  {
+   "id": "EBY5-5-1-03-pdf",
+   "name": "(03)5-1  整數四則運算.pdf",
+   "type": "application/pdf",
+   "url": "by-series03/5-1.pdf",
+   "previews": [
+    "by-series03/5-1-1.webp",
+    "by-series03/5-1-2.webp"
+   ]
+  },
+  {
+   "id": "EBY5-5-2-03-pdf",
+   "name": "(03)5-2  因數與倍數.pdf",
+   "type": "application/pdf",
+   "url": "by-series03/5-2.pdf",
+   "previews": [
+    "by-series03/5-2-1.webp",
+    "by-series03/5-2-2.webp"
+   ]
+  },
+  {
+   "id": "EBY5-5-3-03-pdf",
+   "name": "(03)5-3  異分母分數的加減.pdf",
+   "type": "application/pdf",
+   "url": "by-series03/5-3.pdf",
+   "previews": [
+    "by-series03/5-3-1.webp",
+    "by-series03/5-3-2.webp"
+   ]
+  },
+  {
+   "id": "EBY5-5-4-03-pdf",
+   "name": "(03)5-4  分數的乘與除.pdf",
+   "type": "application/pdf",
+   "url": "by-series03/5-4.pdf",
+   "previews": [
+    "by-series03/5-4-1.webp",
+    "by-series03/5-4-2.webp"
+   ]
+  },
+  {
+   "id": "EBY5-5-5-03-pdf",
+   "name": "(03)5-5  小數乘法.pdf",
+   "type": "application/pdf",
+   "url": "by-series03/5-5.pdf",
+   "previews": [
+    "by-series03/5-5-1.webp",
+    "by-series03/5-5-2.webp"
+   ]
+  },
+  {
+   "id": "EBY5-5-6-03-pdf",
+   "name": "(03)5-6  小數除法.pdf",
+   "type": "application/pdf",
+   "url": "by-series03/5-6.pdf",
+   "previews": [
+    "by-series03/5-6-1.webp",
+    "by-series03/5-6-2.webp"
+   ]
+  },
+  {
+   "id": "EBY6-6-1-03-pdf",
+   "name": "(03)6-1  最大公因數與最小公倍數.pdf",
+   "type": "application/pdf",
+   "url": "by-series03/6-1.pdf",
+   "previews": [
+    "by-series03/6-1-1.webp",
+    "by-series03/6-1-2.webp"
+   ]
+  },
+  {
+   "id": "EBY6-6-2-03-pdf",
+   "name": "(03)6-2  分數小數四則運算.pdf",
+   "type": "application/pdf",
+   "url": "by-series03/6-2.pdf",
+   "previews": [
+    "by-series03/6-2-1.webp",
+    "by-series03/6-2-2.webp"
+   ]
+  },
+  {
+   "id": "EBY6-6-3-03-pdf",
+   "name": "(03)6-3  比與比值.pdf",
+   "type": "application/pdf",
+   "url": "by-series03/6-3.pdf",
+   "previews": [
+    "by-series03/6-3-1.webp",
+    "by-series03/6-3-2.webp"
+   ]
+  },
+  {
+   "id": "EBY6-6-4-03-pdf",
+   "name": "(03)6-4  怎樣解題.pdf",
+   "type": "application/pdf",
+   "url": "by-series03/6-4.pdf",
+   "previews": [
+    "by-series03/6-4-1.webp",
+    "by-series03/6-4-2.webp"
+   ]
+  },
+  {
+   "id": "EBY6-6-5-03-pdf",
+   "name": "(03)6-5  列式與等式.pdf",
+   "type": "application/pdf",
+   "url": "by-series03/6-5.pdf",
+   "previews": [
+    "by-series03/6-5-1.webp",
+    "by-series03/6-5-2.webp"
+   ]
+  },
+  {
+   "id": "EBY6-6-6-03-pdf",
+   "name": "(03)6-6  分數小數混合四則運算.pdf",
+   "type": "application/pdf",
+   "url": "by-series03/6-6.pdf",
+   "previews": [
+    "by-series03/6-6-1.webp",
+    "by-series03/6-6-2.webp"
+   ]
   }
  ],
  "exams": [
@@ -2354,6 +2547,5926 @@
      "type": "text",
      "answer": "3/12|1/4",
      "points": 5,
+     "ok": true,
+     "math": true
+    }
+   ]
+  },
+  {
+   "id": "EBY3-3-6-03",
+   "sid": "EBY3-3-6-03",
+   "title": "03 博幼四則運算基礎檢測卷 3-6 小數",
+   "topic": "小數",
+   "grade": 3,
+   "unit": "3-6",
+   "series": "03",
+   "ver": 1,
+   "status": "published",
+   "sourcePdfName": "(03)3-6  小數.pdf",
+   "declTotal": "100",
+   "files": [
+    "EBY3-3-6-03-pdf"
+   ],
+   "items": [
+    {
+     "no": "一1(1)",
+     "text": "姊姊將一條緞帶分成 10 段，用來包裝禮物，請你根據她使用的多寡，將緞帶塗上顏色：\n包裝糖果用了 0.3 條緞帶。",
+     "type": "manual",
+     "answer": "",
+     "points": 4,
+     "ok": true,
+     "math": true,
+     "draw": "data/by-series03/q36-ribbon.webp",
+     "drawMode": "color",
+     "drawLabel": "點一下方格塗色，再點一下可以取消"
+    },
+    {
+     "no": "一1(2)",
+     "text": "姊姊將一條緞帶分成 10 段，用來包裝禮物，請你根據她使用的多寡，將緞帶塗上顏色：\n包裝餅乾用了 0.7 條緞帶。",
+     "type": "manual",
+     "answer": "",
+     "points": 4,
+     "ok": true,
+     "math": true,
+     "draw": "data/by-series03/q36-ribbon.webp",
+     "drawMode": "color",
+     "drawLabel": "點一下方格塗色，再點一下可以取消"
+    },
+    {
+     "no": "一2(1)",
+     "text": "媽媽買了 2 個蛋糕，各平分成 10 塊，拿給大明與小明吃，請你根據他們吃的多寡，將蛋糕塗上顏色：\n小明：我吃了 0.7 個蛋糕。",
+     "type": "manual",
+     "answer": "",
+     "points": 4,
+     "ok": true,
+     "math": true,
+     "draw": "data/by-series03/q36-cake.webp",
+     "drawMode": "color",
+     "drawLabel": "點一下蛋糕塊塗色，再點一下可以取消"
+    },
+    {
+     "no": "一2(2)",
+     "text": "媽媽買了 2 個蛋糕，各平分成 10 塊，拿給大明與小明吃，請你根據他們吃的多寡，將蛋糕塗上顏色：\n大明：我吃了 1.3 個蛋糕。",
+     "type": "manual",
+     "answer": "",
+     "points": 4,
+     "ok": true,
+     "math": true,
+     "draw": "data/by-series03/q36-cake.webp",
+     "drawMode": "color",
+     "drawLabel": "點一下蛋糕塊塗色，再點一下可以取消"
+    },
+    {
+     "no": "一2(3)",
+     "text": "小明吃了 0.7 個蛋糕，大明吃了 1.3 個蛋糕，誰吃的比較多？",
+     "type": "choice",
+     "answer": "B",
+     "points": 4,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": "A",
+       "t": "小明"
+      },
+      {
+       "k": "B",
+       "t": "大明"
+      }
+     ]
+    },
+    {
+     "no": "二1(1)-1",
+     "text": "把 1.2 記錄在定位板上（個位 . 十分位），括號 ( . ) 裡應填的小數是（　）。",
+     "type": "num",
+     "answer": "1.2",
+     "points": 3,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二1(1)-2",
+     "text": "把 0.2 記錄在定位板上（個位 . 十分位），括號 ( . ) 裡應填的小數是（　）。",
+     "type": "num",
+     "answer": "0.2",
+     "points": 3,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二1(1)-3",
+     "text": "1.2 和 0.2，數字大的是哪一個？",
+     "type": "choice",
+     "answer": "A",
+     "points": 3,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": "A",
+       "t": "1.2"
+      },
+      {
+       "k": "B",
+       "t": "0.2"
+      }
+     ]
+    },
+    {
+     "no": "二1(2)-1",
+     "text": "把 5.9 記錄在定位板上（個位 . 十分位），括號 ( . ) 裡應填的小數是（　）。",
+     "type": "num",
+     "answer": "5.9",
+     "points": 3,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二1(2)-2",
+     "text": "把 9.5 記錄在定位板上（個位 . 十分位），括號 ( . ) 裡應填的小數是（　）。",
+     "type": "num",
+     "answer": "9.5",
+     "points": 3,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二1(2)-3",
+     "text": "5.9 和 9.5，數字大的是哪一個？",
+     "type": "choice",
+     "answer": "B",
+     "points": 3,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": "A",
+       "t": "5.9"
+      },
+      {
+       "k": "B",
+       "t": "9.5"
+      }
+     ]
+    },
+    {
+     "no": "二2",
+     "text": "比比看，下面各條繩子中，長度小於 2 公分的是哪一條？",
+     "type": "choice",
+     "answer": "B",
+     "points": 3,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": "A",
+       "t": "2 公分的繩子"
+      },
+      {
+       "k": "B",
+       "t": "1.9 公分的繩子"
+      },
+      {
+       "k": "C",
+       "t": "2.1 公分的繩子"
+      }
+     ]
+    },
+    {
+     "no": "二3",
+     "text": "大家都用相同的杯子喝果汁，喝掉最多的是誰？",
+     "type": "choice",
+     "answer": "C",
+     "points": 3,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": "A",
+       "t": "大雄喝掉 5.7 杯果汁"
+      },
+      {
+       "k": "B",
+       "t": "小夫喝掉 1.7 杯果汁"
+      },
+      {
+       "k": "C",
+       "t": "小山喝掉 7.5 杯果汁"
+      }
+     ]
+    },
+    {
+     "no": "三1(1)",
+     "text": "在算式「3.5 − 0.6 = 2.8」中，數字 0.6 代表的名稱是？",
+     "type": "choice",
+     "answer": "ㄆ",
+     "points": 3,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": "ㄅ",
+       "t": "差"
+      },
+      {
+       "k": "ㄆ",
+       "t": "減數"
+      },
+      {
+       "k": "ㄇ",
+       "t": "被減數"
+      }
+     ]
+    },
+    {
+     "no": "三1(2)",
+     "text": "在算式「3.5 − 0.6 = 2.8」中，數字 2.8 代表的名稱是？",
+     "type": "choice",
+     "answer": "ㄅ",
+     "points": 3,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": "ㄅ",
+       "t": "差"
+      },
+      {
+       "k": "ㄆ",
+       "t": "減數"
+      },
+      {
+       "k": "ㄇ",
+       "t": "被減數"
+      }
+     ]
+    },
+    {
+     "no": "三1(3)",
+     "text": "在算式「3.5 − 0.6 = 2.8」中，數字 3.5 代表的名稱是？",
+     "type": "choice",
+     "answer": "ㄇ",
+     "points": 3,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": "ㄅ",
+       "t": "差"
+      },
+      {
+       "k": "ㄆ",
+       "t": "減數"
+      },
+      {
+       "k": "ㄇ",
+       "t": "被減數"
+      }
+     ]
+    },
+    {
+     "no": "三2(1)",
+     "text": "找出算式的答案：\n0.9  +  0.4 =　連到哪一個？",
+     "type": "choice",
+     "answer": "ㄅ",
+     "points": 3,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": "ㄅ",
+       "t": "1.3"
+      },
+      {
+       "k": "ㄆ",
+       "t": "3.2"
+      },
+      {
+       "k": "ㄇ",
+       "t": "4.6"
+      },
+      {
+       "k": "ㄈ",
+       "t": "8.5"
+      }
+     ]
+    },
+    {
+     "no": "三2(2)",
+     "text": "找出算式的答案：\n6.8  +  1.7 =　連到哪一個？",
+     "type": "choice",
+     "answer": "ㄈ",
+     "points": 3,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": "ㄅ",
+       "t": "1.3"
+      },
+      {
+       "k": "ㄆ",
+       "t": "3.2"
+      },
+      {
+       "k": "ㄇ",
+       "t": "4.6"
+      },
+      {
+       "k": "ㄈ",
+       "t": "8.5"
+      }
+     ]
+    },
+    {
+     "no": "三2(3)",
+     "text": "找出算式的答案：\n7.1  −  2.5 =　連到哪一個？",
+     "type": "choice",
+     "answer": "ㄇ",
+     "points": 3,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": "ㄅ",
+       "t": "1.3"
+      },
+      {
+       "k": "ㄆ",
+       "t": "3.2"
+      },
+      {
+       "k": "ㄇ",
+       "t": "4.6"
+      },
+      {
+       "k": "ㄈ",
+       "t": "8.5"
+      }
+     ]
+    },
+    {
+     "no": "三2(4)",
+     "text": "找出算式的答案：\n9.5  −  6.3 =　連到哪一個？",
+     "type": "choice",
+     "answer": "ㄆ",
+     "points": 3,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": "ㄅ",
+       "t": "1.3"
+      },
+      {
+       "k": "ㄆ",
+       "t": "3.2"
+      },
+      {
+       "k": "ㄇ",
+       "t": "4.6"
+      },
+      {
+       "k": "ㄈ",
+       "t": "8.5"
+      }
+     ]
+    },
+    {
+     "no": "四1",
+     "text": "10 個 0.1 合起來是 1，則 60 個 0.1 合起來是多少？",
+     "type": "num",
+     "answer": "6",
+     "points": 5,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "四2",
+     "text": "10 個 0.1 合起來是 1，則 7 個 1 和 29 個 0.1 合起來是多少？",
+     "type": "num",
+     "answer": "9.9",
+     "points": 5,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "四3",
+     "text": "一條緞帶長 2.6 公分，弟弟用了 2 條緞帶包禮物，請問他一共用了多少公分的緞帶？",
+     "type": "num",
+     "answer": "5.2",
+     "points": 5,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "四4",
+     "text": "桌上有一個大餅，哥哥吃了 0.7 個，妹妹吃了 0.3 個，請問哥哥比妹妹多吃了幾個大餅？",
+     "type": "num",
+     "answer": "0.4",
+     "points": 5,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "四5",
+     "text": "一包餅乾有 10 塊，胖虎昨天吃掉 4.5 包，而今天吃掉的比昨天少 1.6 包，請問胖虎今天吃掉幾包餅乾？",
+     "type": "num",
+     "answer": "2.9",
+     "points": 5,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "四6",
+     "text": "桌上有一瓶汽水，靜香喝掉 0.8 公升後，還剩下 5.8 公升，請問一瓶汽水原有幾公升？",
+     "type": "num",
+     "answer": "6.6",
+     "points": 5,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "四7",
+     "text": "一袋果凍有 10 顆，恩慈吃了 0.7 袋不夠，又吃了 0.3 袋，請問她一共吃了幾袋果凍？",
+     "type": "num",
+     "answer": "1",
+     "points": 5,
+     "ok": true,
+     "math": true
+    }
+   ]
+  },
+  {
+   "id": "EBY4-4-1-03",
+   "sid": "EBY4-4-1-03",
+   "title": "03 博幼四則運算基礎檢測卷 4-1 大數-A(4-1-1~4-1-2)",
+   "topic": "大數-A(4-1-1~4-1-2)",
+   "grade": 4,
+   "unit": "4-1",
+   "series": "03",
+   "ver": 1,
+   "status": "published",
+   "sourcePdfName": "(03)4-1  大數-A(4-1-1~4-1-2).pdf",
+   "declTotal": "100",
+   "files": [
+    "EBY4-4-1-03-pdf"
+   ],
+   "items": [
+    {
+     "no": "一1",
+     "text": "「一百億零一十」記作：（　）。",
+     "type": "num",
+     "answer": "10000000010",
+     "points": 3,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "一2",
+     "text": "「300450607809」讀作：（　）。\n（請用中文數字輸入）",
+     "type": "text",
+     "answer": "三千零四億五千零六十萬七千八百零九",
+     "points": 3,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "一3-1",
+     "text": "10 個百萬合起來，讀作：（　）。\n（請用中文數字輸入）",
+     "type": "text",
+     "answer": "一千萬",
+     "points": 3,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "一3-2",
+     "text": "一兆的 1/100 倍，讀作：（　）。\n（請用中文數字輸入）",
+     "type": "text",
+     "answer": "一百億",
+     "points": 3,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "一4(1)",
+     "text": "「304005」讀作哪一個？",
+     "type": "choice",
+     "answer": "ㄇ",
+     "points": 3,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": "ㄅ",
+       "t": "三百零四萬零五"
+      },
+      {
+       "k": "ㄆ",
+       "t": "三千零四十萬五千"
+      },
+      {
+       "k": "ㄇ",
+       "t": "三十萬四千零五"
+      },
+      {
+       "k": "ㄈ",
+       "t": "三百萬四千零五"
+      }
+     ]
+    },
+    {
+     "no": "一4(2)",
+     "text": "「3004005」讀作哪一個？",
+     "type": "choice",
+     "answer": "ㄈ",
+     "points": 3,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": "ㄅ",
+       "t": "三百零四萬零五"
+      },
+      {
+       "k": "ㄆ",
+       "t": "三千零四十萬五千"
+      },
+      {
+       "k": "ㄇ",
+       "t": "三十萬四千零五"
+      },
+      {
+       "k": "ㄈ",
+       "t": "三百萬四千零五"
+      }
+     ]
+    },
+    {
+     "no": "一4(3)",
+     "text": "「30405000」讀作哪一個？",
+     "type": "choice",
+     "answer": "ㄆ",
+     "points": 3,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": "ㄅ",
+       "t": "三百零四萬零五"
+      },
+      {
+       "k": "ㄆ",
+       "t": "三千零四十萬五千"
+      },
+      {
+       "k": "ㄇ",
+       "t": "三十萬四千零五"
+      },
+      {
+       "k": "ㄈ",
+       "t": "三百萬四千零五"
+      }
+     ]
+    },
+    {
+     "no": "一4(4)",
+     "text": "「3040005」讀作哪一個？",
+     "type": "choice",
+     "answer": "ㄅ",
+     "points": 3,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": "ㄅ",
+       "t": "三百零四萬零五"
+      },
+      {
+       "k": "ㄆ",
+       "t": "三千零四十萬五千"
+      },
+      {
+       "k": "ㄇ",
+       "t": "三十萬四千零五"
+      },
+      {
+       "k": "ㄈ",
+       "t": "三百萬四千零五"
+      }
+     ]
+    },
+    {
+     "no": "一5",
+     "text": "「20180714」中最左邊的 1 是最右邊的 1 的幾倍？（　）倍。",
+     "type": "num",
+     "answer": "10000",
+     "points": 3,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "一6-1",
+     "text": "「99887766554433」的百萬位是（　）。",
+     "type": "num",
+     "answer": "6",
+     "points": 3,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "一6-2",
+     "text": "「99887766554433」的十億位是（　）。",
+     "type": "num",
+     "answer": "7",
+     "points": 3,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "一6-3",
+     "text": "「99887766554433」的兆位是（　）。",
+     "type": "num",
+     "answer": "9",
+     "points": 3,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "一7-1",
+     "text": "填入適當的數：\n1518 萬→（　）→1718 萬→1818 萬→1918 萬→2018 萬\n第一個空格是（　）萬。",
+     "type": "num",
+     "answer": "1618",
+     "points": 3,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "一7-2",
+     "text": "填入適當的數：\n1518 萬→1618 萬→（　）→1818 萬→1918 萬→2018 萬\n空格是（　）萬。",
+     "type": "num",
+     "answer": "1718",
+     "points": 3,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "一7-3",
+     "text": "填入適當的數：\n1518 萬→1618 萬→1718 萬→1818 萬→1918 萬→（　）\n空格是（　）萬。",
+     "type": "num",
+     "answer": "2018",
+     "points": 3,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二1",
+     "text": "用直式算算看：\n13140000 + 5200000 =",
+     "type": "num",
+     "answer": "18340000",
+     "points": 5,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二2",
+     "text": "用直式算算看：\n3000000052 − 2999900072 =",
+     "type": "num",
+     "answer": "99980",
+     "points": 5,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二3",
+     "text": "用直式算算看：\n1354 萬 + 3210 萬 =（可以用「4564 萬」或阿拉伯數字作答）",
+     "type": "num",
+     "answer": "4564萬|45640000",
+     "points": 5,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二4",
+     "text": "用直式算算看：\n879 億 + 1236 億 =（可以用「○○億」或阿拉伯數字作答）",
+     "type": "num",
+     "answer": "2115億|211500000000",
+     "points": 5,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二5",
+     "text": "用直式算算看：\n1 兆 − 200 億 =（可以用「○○億」或阿拉伯數字作答）",
+     "type": "num",
+     "answer": "9800億|980000000000",
+     "points": 5,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二6",
+     "text": "用直式算算看：\n7 億 6192 萬 − 5 億 6401 萬 =（可以用「○億○○萬」或阿拉伯數字作答）",
+     "type": "num",
+     "answer": "1億9791萬|197910000",
+     "points": 5,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三1",
+     "text": "台積電公司 1 張股票價格為二十二萬四千五百元，請問小豪買了 10 張台積電的股票，請問共要多少元？",
+     "type": "num",
+     "answer": "2245000",
+     "points": 5,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三2",
+     "text": "上週大立光公司 1 張股票價格為 4450000 元，今天股市開盤漲價，大立光公司 1 張股票價格變成 5115000 元，請問大立光公司 1 張股票價格在這一週漲了多少元？",
+     "type": "num",
+     "answer": "665000",
+     "points": 5,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三3",
+     "text": "台北信義區新房價格每坪約 250 萬元，驊宣買了一套 100 坪的豪宅，請問驊宣買房要花多少元？（可以用「○億」或阿拉伯數字作答）",
+     "type": "num",
+     "answer": "2億5000萬|250000000|2.5億",
+     "points": 5,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三4",
+     "text": "下表為四家廠商最貴汽車(跑車)的價格：\n柯尼塞格　4 億 4850 萬元\n藍寶堅尼　4 億 4401 萬元\n阿斯頓馬丁　2 億 6910 萬元\n萊肯　4 億 0365 萬元\n請問：藍寶堅尼和柯尼塞格最貴汽車價格相差多少元？（阿拉伯數字或「○萬」皆可）",
+     "type": "num",
+     "answer": "449萬|4490000",
+     "points": 5,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三5",
+     "text": "下表為四家廠商最貴汽車(跑車)的價格：\n柯尼塞格　4 億 4850 萬元\n藍寶堅尼　4 億 4401 萬元\n阿斯頓馬丁　2 億 6910 萬元\n萊肯　4 億 0365 萬元\n若頤苹想買一台阿斯頓馬丁以及一台萊肯最貴的汽車，請問共要多少錢？（阿拉伯數字或「○億○○萬」皆可）",
+     "type": "num",
+     "answer": "6億7275萬|672750000",
+     "points": 5,
+     "ok": true,
+     "math": true
+    }
+   ]
+  },
+  {
+   "id": "EBY4-4-2-03",
+   "sid": "EBY4-4-2-03",
+   "title": "03 博幼四則運算基礎檢測卷 4-2 多位數直式乘法",
+   "topic": "多位數直式乘法",
+   "grade": 4,
+   "unit": "4-2",
+   "series": "03",
+   "ver": 1,
+   "status": "published",
+   "sourcePdfName": "(03)4-2  多位數直式乘法.pdf",
+   "declTotal": "100",
+   "files": [
+    "EBY4-4-2-03-pdf"
+   ],
+   "items": [
+    {
+     "no": "一1(1)",
+     "text": "博幼小百科一套 4 本賣 1200 元，零售每本賣 320 元。\n零買 4 本，總共需要（　）元。",
+     "type": "num",
+     "answer": "1280",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "一1(2)-1",
+     "text": "博幼小百科一套 4 本賣 1200 元，零售每本賣 320 元。\n買一套跟零買，哪種方式較便宜？",
+     "type": "choice",
+     "answer": "A",
+     "points": 4,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": "A",
+       "t": "買一套"
+      },
+      {
+       "k": "B",
+       "t": "零買"
+      }
+     ]
+    },
+    {
+     "no": "一1(2)-2",
+     "text": "博幼小百科一套 4 本賣 1200 元，零售每本賣 320 元。\n買一套跟零買，兩種相差（　）元。",
+     "type": "num",
+     "answer": "80",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "一2(1)",
+     "text": "博幼劇院　全票 360 元　半票 180 元\n阿飛買了 12 張半票要（　）元。",
+     "type": "num",
+     "answer": "2160",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "一2(2)",
+     "text": "博幼劇院　全票 360 元　半票 180 元\n老師買了 15 張全票要（　）元。",
+     "type": "num",
+     "answer": "5400",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "一3(1)",
+     "text": "在（　）中填入＞、＜或＝：\n99 × 50 （　） 50 × 101",
+     "type": "choice",
+     "answer": "<",
+     "points": 4,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": ">"
+      },
+      {
+       "k": "<"
+      },
+      {
+       "k": "="
+      }
+     ]
+    },
+    {
+     "no": "一3(2)",
+     "text": "在（　）中填入＞、＜或＝：\n123 × 35 （　） 35 × 123",
+     "type": "choice",
+     "answer": "=",
+     "points": 4,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": ">"
+      },
+      {
+       "k": "<"
+      },
+      {
+       "k": "="
+      }
+     ]
+    },
+    {
+     "no": "一3(3)",
+     "text": "在（　）中填入＞、＜或＝：\n101 × 30 （　） 3000",
+     "type": "choice",
+     "answer": ">",
+     "points": 4,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": ">"
+      },
+      {
+       "k": "<"
+      },
+      {
+       "k": "="
+      }
+     ]
+    },
+    {
+     "no": "二1",
+     "text": "用直式算算看：\n625 × 16 =",
+     "type": "num",
+     "answer": "10000",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二2",
+     "text": "用直式算算看：\n37 × 401 =",
+     "type": "num",
+     "answer": "14837",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二3",
+     "text": "用直式算算看：\n2090 × 8 =",
+     "type": "num",
+     "answer": "16720",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二4",
+     "text": "用直式算算看：\n7 × 2013 =",
+     "type": "num",
+     "answer": "14091",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二5",
+     "text": "用直式算算看：\n120 × 23 =",
+     "type": "num",
+     "answer": "2760",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二6",
+     "text": "用直式算算看：\n19 × 173 =",
+     "type": "num",
+     "answer": "3287",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二7",
+     "text": "用直式算算看：\n8 × 9000 =",
+     "type": "num",
+     "answer": "72000",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二8",
+     "text": "用直式算算看：\n700 × 50 =",
+     "type": "num",
+     "answer": "35000",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三1",
+     "text": "超商 1 盒乾拌麵有 30 包，超商進貨了 250 盒，總共有多少包乾拌麵？",
+     "type": "num",
+     "answer": "7500",
+     "points": 6,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三2",
+     "text": "1 組巧克力牛奶有 6 瓶，工廠生產了 2739 組，總共生產了幾瓶？",
+     "type": "num",
+     "answer": "16434",
+     "points": 6,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三3",
+     "text": "平常人走一步大約 95 公分，若小豪步行到 600 步遠的餐廳用餐，總共移動了多少公分？",
+     "type": "num",
+     "answer": "57000",
+     "points": 6,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三4",
+     "text": "優質夜市牛排的牛排 1 份要 150 元，老師帶學生去用餐，點了 23 份牛排，請問老師花了多少元？",
+     "type": "num",
+     "answer": "3450",
+     "points": 6,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三5",
+     "text": "一杯珍珠奶茶 50 元，老闆買了 168 杯珍珠奶茶請員工，老闆總共花了多少元？",
+     "type": "num",
+     "answer": "8400",
+     "points": 6,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三6",
+     "text": "中華電信推出每月付 469 元上網吃到飽方案，合約為期 24 個月，總共需要付多少元？",
+     "type": "num",
+     "answer": "11256",
+     "points": 6,
+     "ok": true,
+     "math": true
+    }
+   ]
+  },
+  {
+   "id": "EBY4-4-3-03",
+   "sid": "EBY4-4-3-03",
+   "title": "03 博幼四則運算基礎檢測卷 4-3 多位數直式除法",
+   "topic": "多位數直式除法",
+   "grade": 4,
+   "unit": "4-3",
+   "series": "03",
+   "ver": 1,
+   "status": "published",
+   "sourcePdfName": "(03)4-3  多位數直式除法.pdf",
+   "declTotal": "100",
+   "files": [
+    "EBY4-4-3-03-pdf"
+   ],
+   "items": [
+    {
+     "no": "一1",
+     "text": "□ ÷ 17 = 24…7，那麼 □ =（　）。",
+     "type": "num",
+     "answer": "415",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "一2(1)",
+     "text": "根據 72 ÷ 9 = 8，回答下列問題：\n720 ÷ 9 =（　）。",
+     "type": "num",
+     "answer": "80",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "一2(2)",
+     "text": "根據 72 ÷ 9 = 8，回答下列問題：\n720 ÷ 90 =（　）。",
+     "type": "num",
+     "answer": "8",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "一2(3)",
+     "text": "根據 72 ÷ 9 = 8，回答下列問題：\n7200 ÷ 9 =（　）。",
+     "type": "num",
+     "answer": "800",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "一3(1)",
+     "text": "在除法中用來檢驗答案是否正確的方法叫作什麼？",
+     "type": "choice",
+     "answer": "A",
+     "points": 4,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": "A",
+       "t": "驗算"
+      },
+      {
+       "k": "B",
+       "t": "反算"
+      },
+      {
+       "k": "C",
+       "t": "估商"
+      },
+      {
+       "k": "D",
+       "t": "試商"
+      }
+     ]
+    },
+    {
+     "no": "一3(2)",
+     "text": "在除法中為了更快找到答案，而進行估算的方法叫作什麼？",
+     "type": "choice",
+     "answer": "C",
+     "points": 4,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": "A",
+       "t": "驗算"
+      },
+      {
+       "k": "B",
+       "t": "反算"
+      },
+      {
+       "k": "C",
+       "t": "估商"
+      },
+      {
+       "k": "D",
+       "t": "試商"
+      }
+     ]
+    },
+    {
+     "no": "一4",
+     "text": "若 7 × 13 = 91，則 910 ÷ 13 =（　）。",
+     "type": "num",
+     "answer": "70",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二1",
+     "text": "用直式算算看：\n2219 ÷ 3 =",
+     "type": "text",
+     "answer": "739…2",
+     "points": 4,
+     "ok": true,
+     "math": true,
+     "responseLabel": "有餘數時寫成「商…餘數」，例如：6…2"
+    },
+    {
+     "no": "二2",
+     "text": "用直式算算看：\n1268 ÷ 9 =",
+     "type": "text",
+     "answer": "140…8",
+     "points": 4,
+     "ok": true,
+     "math": true,
+     "responseLabel": "有餘數時寫成「商…餘數」，例如：6…2"
+    },
+    {
+     "no": "二3",
+     "text": "用直式算算看：\n325 ÷ 18 =",
+     "type": "text",
+     "answer": "18…1",
+     "points": 4,
+     "ok": true,
+     "math": true,
+     "responseLabel": "有餘數時寫成「商…餘數」，例如：6…2"
+    },
+    {
+     "no": "二4",
+     "text": "用直式算算看：\n500 ÷ 64 =",
+     "type": "text",
+     "answer": "7…52",
+     "points": 4,
+     "ok": true,
+     "math": true,
+     "responseLabel": "有餘數時寫成「商…餘數」，例如：6…2"
+    },
+    {
+     "no": "二5",
+     "text": "用直式算算看：\n298 ÷ 17 =",
+     "type": "text",
+     "answer": "17…9",
+     "points": 4,
+     "ok": true,
+     "math": true,
+     "responseLabel": "有餘數時寫成「商…餘數」，例如：6…2"
+    },
+    {
+     "no": "二6",
+     "text": "用直式算算看：\n1188 ÷ 22 =",
+     "type": "num",
+     "answer": "54",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二7",
+     "text": "用直式算算看：\n710 ÷ 37 =",
+     "type": "text",
+     "answer": "19…7",
+     "points": 4,
+     "ok": true,
+     "math": true,
+     "responseLabel": "有餘數時寫成「商…餘數」，例如：6…2"
+    },
+    {
+     "no": "二8",
+     "text": "用直式算算看：\n900 ÷ 29 =",
+     "type": "text",
+     "answer": "31…1",
+     "points": 4,
+     "ok": true,
+     "math": true,
+     "responseLabel": "有餘數時寫成「商…餘數」，例如：6…2"
+    },
+    {
+     "no": "二9",
+     "text": "用直式算算看：\n3528 ÷ 7 =",
+     "type": "num",
+     "answer": "504",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三1",
+     "text": "NBA 職業籃球比賽 1 場有 48 分鐘，今年球季已經比了 912 分鐘，總共比了幾場？",
+     "type": "num",
+     "answer": "19",
+     "points": 6,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三2",
+     "text": "小新想趁暑期課輔背 1008 個英文單字，已知暑期課輔有 6 周，請問平均每周要背幾個單字？",
+     "type": "num",
+     "answer": "168",
+     "points": 6,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三3",
+     "text": "本梯軍隊入伍新兵有 611 人，若新兵每 47 人編成一排並安排 1 位老兵擔任排長，總共需要幾位老兵？",
+     "type": "num",
+     "answer": "13",
+     "points": 6,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三4-1",
+     "text": "博幼金門中心推廣節能減碳發送了 999 條手帕平分給 37 名學童，請問每人有幾條手帕？",
+     "type": "num",
+     "answer": "27",
+     "points": 3,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三4-2",
+     "text": "博幼金門中心推廣節能減碳發送了 999 條手帕平分給 37 名學童，請問還剩下多少條？",
+     "type": "num",
+     "answer": "0",
+     "points": 3,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三5",
+     "text": "一台 iPod touch 128GB 要 9590 元，小婷每天存 8 元，最少要幾天才夠買？",
+     "type": "num",
+     "answer": "1199",
+     "points": 6,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三6",
+     "text": "媽媽買了 6 隻土雞幫兒子進補，一共花了 2934 元，請問 1 隻土雞平均要多少元？",
+     "type": "num",
+     "answer": "489",
+     "points": 6,
+     "ok": true,
+     "math": true
+    }
+   ]
+  },
+  {
+   "id": "EBY4-4-4-03",
+   "sid": "EBY4-4-4-03",
+   "title": "03 博幼四則運算基礎檢測卷 4-4 整數四則運算",
+   "topic": "整數四則運算",
+   "grade": 4,
+   "unit": "4-4",
+   "series": "03",
+   "ver": 1,
+   "status": "published",
+   "sourcePdfName": "(03)4-4  整數四則運算.pdf",
+   "declTotal": "100",
+   "files": [
+    "EBY4-4-4-03-pdf"
+   ],
+   "items": [
+    {
+     "no": "一1(1)",
+     "text": "27 ÷ 3 × 4 =（　）× 4",
+     "type": "num",
+     "answer": "9",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "一1(2)",
+     "text": "79 − (35 − 33) = 79 −（　）",
+     "type": "num",
+     "answer": "2",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "一2(1)",
+     "text": "填入＞、＜或＝：\n200 − (100 − 50) （　） 200 − 100 + 50",
+     "type": "choice",
+     "answer": "=",
+     "points": 4,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": ">"
+      },
+      {
+       "k": "<"
+      },
+      {
+       "k": "="
+      }
+     ]
+    },
+    {
+     "no": "一2(2)",
+     "text": "填入＞、＜或＝：\n123 + (37 − 19) （　） (123 + 37) − 19",
+     "type": "choice",
+     "answer": "=",
+     "points": 4,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": ">"
+      },
+      {
+       "k": "<"
+      },
+      {
+       "k": "="
+      }
+     ]
+    },
+    {
+     "no": "一2(3)",
+     "text": "填入＞、＜或＝：\n36 ÷ (6 ÷ 2) （　） (36 ÷ 6) ÷ 2",
+     "type": "choice",
+     "answer": ">",
+     "points": 4,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": ">"
+      },
+      {
+       "k": "<"
+      },
+      {
+       "k": "="
+      }
+     ]
+    },
+    {
+     "no": "一2(4)",
+     "text": "填入＞、＜或＝：\n30 × 6 ÷ 2 （　） 30 × (6 ÷ 2)",
+     "type": "choice",
+     "answer": "=",
+     "points": 4,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": ">"
+      },
+      {
+       "k": "<"
+      },
+      {
+       "k": "="
+      }
+     ]
+    },
+    {
+     "no": "一3-1",
+     "text": "小芳有 72 顆糖果，分成 6 袋後，每 1 袋分成 3 小包，每 1 小包有幾顆糖？\n哪一個是正確的算式？",
+     "type": "choice",
+     "answer": "A",
+     "points": 2,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": "A",
+       "t": "72 ÷ 6 ÷ 3"
+      },
+      {
+       "k": "B",
+       "t": "72 ÷ (6 ÷ 3)"
+      }
+     ]
+    },
+    {
+     "no": "一3-2",
+     "text": "小芳有 72 顆糖果，分成 6 袋後，每 1 袋分成 3 小包，每 1 小包有幾顆糖？\n正確算式的答案是（　）顆。",
+     "type": "num",
+     "answer": "4",
+     "points": 2,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二1",
+     "text": "算算看：\n72 + 209 + 191 =",
+     "type": "num",
+     "answer": "472",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二2",
+     "text": "算算看：\n187 − 58 − 29 =",
+     "type": "num",
+     "answer": "100",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二3",
+     "text": "算算看：\n331 + 77 − 131 =",
+     "type": "num",
+     "answer": "277",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二4",
+     "text": "算算看：\n182 + (107 − 89) =",
+     "type": "num",
+     "answer": "200",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二5",
+     "text": "算算看：\n(174 ÷ 6) × 2 =",
+     "type": "num",
+     "answer": "58",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二6",
+     "text": "算算看：\n35 × (28 ÷ 7) =",
+     "type": "num",
+     "answer": "140",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二7",
+     "text": "算算看：\n18 + 2 × 9 =",
+     "type": "num",
+     "answer": "36",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二8",
+     "text": "算算看：\n45 − 15 × 3 =",
+     "type": "num",
+     "answer": "0",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二9",
+     "text": "算算看：\n25 × (4 − 2) =",
+     "type": "num",
+     "answer": "50",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三1",
+     "text": "（把作法用一個算式記下來）\n販賣機內原有礦泉水 368 瓶，上午體育課結束後被買走了 193 瓶，下午店員補貨放入了 232 瓶，請問販賣機現在有幾瓶礦泉水？",
+     "type": "num",
+     "answer": "407",
+     "points": 6,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三2",
+     "text": "（把作法用一個算式記下來）\n樹上有 98 片樹葉，早上掉落了 17 片，下午一陣風吹來，掉了 31 片，請問樹上樹葉剩下幾片？",
+     "type": "num",
+     "answer": "50",
+     "points": 6,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三3",
+     "text": "（把作法用一個算式記下來）\n一箱科學麵有 40 包，1 包科學麵要 59 元，請問一箱科學麵要多少元？",
+     "type": "num",
+     "answer": "2360",
+     "points": 6,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三4",
+     "text": "（把作法用一個算式記下來）\n彩虹花店有百合花 999 朵，將每 9 朵紮成一把，每 3 把紮成 1 束，請問有多少束百合花？",
+     "type": "num",
+     "answer": "37",
+     "points": 6,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三5",
+     "text": "（把作法用一個算式記下來）\n家裡有 268 斤米，媽媽去米店買了 32 斤米湊成整數後，每 60 斤米裝成一袋，請問可以裝多少袋？",
+     "type": "num",
+     "answer": "5",
+     "points": 6,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三6",
+     "text": "（把作法用一個算式記下來）\n紅茶有 3750 毫公升，老師裝了 450 毫公升以後，將剩下的紅茶平均分給 15 位小朋友，請問小朋友每人有多少毫公升？",
+     "type": "num",
+     "answer": "220",
+     "points": 6,
+     "ok": true,
+     "math": true
+    }
+   ]
+  },
+  {
+   "id": "EBY4-4-5-03",
+   "sid": "EBY4-4-5-03",
+   "title": "03 博幼四則運算基礎檢測卷 4-5 分數的計算",
+   "topic": "分數的計算",
+   "grade": 4,
+   "unit": "4-5",
+   "series": "03",
+   "ver": 1,
+   "status": "published",
+   "sourcePdfName": "(03)4-5  分數的計算.pdf",
+   "declTotal": "100",
+   "files": [
+    "EBY4-4-5-03-pdf"
+   ],
+   "items": [
+    {
+     "no": "一1",
+     "text": "4 3/5 是由（　）個 1/5 合起來的。",
+     "type": "num",
+     "answer": "23",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "一2",
+     "text": "13 ÷ 5 用分數表示是（　）。\n（假分數請用帶分數作答）",
+     "type": "num",
+     "answer": "2又3/5|13/5",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "一3",
+     "text": "13/3 = 13（　）1/3　【填入運算符號】",
+     "type": "choice",
+     "answer": "C",
+     "points": 4,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": "A",
+       "t": "＋"
+      },
+      {
+       "k": "B",
+       "t": "－"
+      },
+      {
+       "k": "C",
+       "t": "×"
+      },
+      {
+       "k": "D",
+       "t": "÷"
+      }
+     ]
+    },
+    {
+     "no": "一4",
+     "text": "5 3/4 = 5（　）3/4　【填入運算符號】",
+     "type": "choice",
+     "answer": "A",
+     "points": 4,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": "A",
+       "t": "＋"
+      },
+      {
+       "k": "B",
+       "t": "－"
+      },
+      {
+       "k": "C",
+       "t": "×"
+      },
+      {
+       "k": "D",
+       "t": "÷"
+      }
+     ]
+    },
+    {
+     "no": "一5",
+     "text": "3 1/3 = 4（　）2/3　【填入運算符號】",
+     "type": "choice",
+     "answer": "B",
+     "points": 4,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": "A",
+       "t": "＋"
+      },
+      {
+       "k": "B",
+       "t": "－"
+      },
+      {
+       "k": "C",
+       "t": "×"
+      },
+      {
+       "k": "D",
+       "t": "÷"
+      }
+     ]
+    },
+    {
+     "no": "一6",
+     "text": "9 個 2/5 合起來是（　）。\n（假分數請用帶分數作答）",
+     "type": "num",
+     "answer": "3又3/5",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "一7",
+     "text": "6/7 的 5 倍是（　）。\n（假分數請用帶分數作答）",
+     "type": "num",
+     "answer": "4又2/7",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二1",
+     "text": "算算看：\n（假分數請用帶分數作答）\n31/5 + 12/5 =",
+     "type": "num",
+     "answer": "8又3/5",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二2",
+     "text": "算算看：\n（假分數請用帶分數作答）\n5 2/3 + 5/3 =",
+     "type": "num",
+     "answer": "7又1/3",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二3",
+     "text": "算算看：\n（假分數請用帶分數作答）\n3 3/7 − 1 1/7 =",
+     "type": "num",
+     "answer": "2又2/7",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二4",
+     "text": "算算看：\n（假分數請用帶分數作答）\n32/9 − 7/9 =",
+     "type": "num",
+     "answer": "2又7/9",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二5",
+     "text": "算算看：\n（假分數請用帶分數作答）\n5 1/6 − 23/6 =",
+     "type": "num",
+     "answer": "1又1/3",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二6",
+     "text": "算算看：\n（假分數請用帶分數作答）\n2/9 × 5 =",
+     "type": "num",
+     "answer": "1又1/9",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二7",
+     "text": "算算看：\n（假分數請用帶分數作答）\n1 1/7 × 8 =",
+     "type": "num",
+     "answer": "9又1/7",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二8",
+     "text": "算算看：\n（假分數請用帶分數作答）\n11/3 × 2 =",
+     "type": "num",
+     "answer": "7又1/3",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二9",
+     "text": "算算看：\n（用分數作答）\n21 ÷ 5 =",
+     "type": "num",
+     "answer": "4又1/5",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二10",
+     "text": "算算看：\n（用分數作答）\n3 ÷ 6 =",
+     "type": "num",
+     "answer": "1/2",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三1-1",
+     "text": "1 箱礦泉水有 24 瓶，哥哥喝了 7 瓶，妹妹喝了 5 瓶，請問哥哥喝了幾箱？（用分數作答）",
+     "type": "num",
+     "answer": "7/24",
+     "points": 3,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三1-2",
+     "text": "1 箱礦泉水有 24 瓶，哥哥喝了 7 瓶，妹妹喝了 5 瓶，請問礦泉水剩下幾箱？（用分數作答）",
+     "type": "num",
+     "answer": "1/2",
+     "points": 3,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三2(1)",
+     "text": "小花和小新去公園散步，小花 1 步可以走 7/13 公尺，小新 1 步可以走 11/13 公尺。\n小花走 5 步的距離是多少公尺？（假分數請用帶分數作答）",
+     "type": "num",
+     "answer": "2又9/13",
+     "points": 3,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三2(2)",
+     "text": "小花和小新去公園散步，小花 1 步可以走 7/13 公尺，小新 1 步可以走 11/13 公尺。\n從同一地點同時往前走 5 步後，兩人相距多少公尺？（假分數請用帶分數作答）",
+     "type": "num",
+     "answer": "1又7/13",
+     "points": 3,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三3",
+     "text": "一桶水灑出來 1 2/7 公升後，裡面還有 3 5/7 公升，請問原來一桶水有多少公升？（假分數請用帶分數作答）",
+     "type": "num",
+     "answer": "5",
+     "points": 5,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三4",
+     "text": "1 包麵粉重 10 公斤，太陽烘焙行將 1 包麵粉分成 13 袋，每 1 袋重多少公斤？（寫出除法算式，用分數作答）",
+     "type": "num",
+     "answer": "10/13",
+     "points": 5,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三5",
+     "text": "1 袋綠豆有 60 斤，老師將 1 袋綠豆分成 25 包，每 1 包有多少斤？（寫出除法算式，用分數作答）",
+     "type": "num",
+     "answer": "2又2/5",
+     "points": 5,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三6",
+     "text": "一份雞排重 4/7 公斤，阿姨買了 8 份，總共重多少公斤？（假分數請用帶分數作答）",
+     "type": "num",
+     "answer": "4又4/7",
+     "points": 5,
+     "ok": true,
+     "math": true
+    }
+   ]
+  },
+  {
+   "id": "EBY4-4-6-03",
+   "sid": "EBY4-4-6-03",
+   "title": "03 博幼四則運算基礎檢測卷 4-6 小數的加減與整數倍",
+   "topic": "小數的加減與整數倍",
+   "grade": 4,
+   "unit": "4-6",
+   "series": "03",
+   "ver": 1,
+   "status": "published",
+   "sourcePdfName": "(03)4-6  小數的加減與整數倍.pdf",
+   "declTotal": "100",
+   "files": [
+    "EBY4-4-6-03-pdf"
+   ],
+   "items": [
+    {
+     "no": "一1-1",
+     "text": "0.6+0.6+0.6+0.6+0.6+0.6 是（　）個 0.6。",
+     "type": "num",
+     "answer": "6",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "一1-2",
+     "text": "0.6+0.6+0.6+0.6+0.6+0.6 用小數寫作（　）。",
+     "type": "num",
+     "answer": "3.6",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "一1-3",
+     "text": "用乘法算式可以記成 0.6 ×（　）=（3.6）。\n括號裡應填的數是（　）。",
+     "type": "num",
+     "answer": "6",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "一1-4",
+     "text": "用乘法算式可以記成 0.6 × 6 =（　）。\n括號裡應填的數是（　）。",
+     "type": "num",
+     "answer": "3.6",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "一2-1",
+     "text": "8 個 0.1 的 6 倍是（　）個 0.1。",
+     "type": "num",
+     "answer": "48",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "一2-2",
+     "text": "8 個 0.1 的 6 倍，用小數寫作（　）。",
+     "type": "num",
+     "answer": "4.8",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "一3(1)",
+     "text": "比比看：\n0.3 + 3 （　） 0.3 × 3",
+     "type": "choice",
+     "answer": ">",
+     "points": 4,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": ">"
+      },
+      {
+       "k": "<"
+      },
+      {
+       "k": "="
+      }
+     ]
+    },
+    {
+     "no": "一3(2)",
+     "text": "比比看：\n1.4 × 4 （　） 1.4 + 4",
+     "type": "choice",
+     "answer": ">",
+     "points": 4,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": ">"
+      },
+      {
+       "k": "<"
+      },
+      {
+       "k": "="
+      }
+     ]
+    },
+    {
+     "no": "一3(3)",
+     "text": "比比看：\n0.059 − 0.03 （　） 0.016 + 0.02",
+     "type": "choice",
+     "answer": "<",
+     "points": 4,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": ">"
+      },
+      {
+       "k": "<"
+      },
+      {
+       "k": "="
+      }
+     ]
+    },
+    {
+     "no": "二1",
+     "text": "用直式算算看：\n2.51 + 0.7 =",
+     "type": "num",
+     "answer": "3.21",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二2",
+     "text": "用直式算算看：\n3.65 + 0.4 =",
+     "type": "num",
+     "answer": "4.05",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二3",
+     "text": "用直式算算看：\n20.15 − 0.5 =",
+     "type": "num",
+     "answer": "19.65",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二4",
+     "text": "用直式算算看：\n32.16 − 5.9 =",
+     "type": "num",
+     "answer": "26.26",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二5",
+     "text": "用直式算算看：\n21.4 × 6 =",
+     "type": "num",
+     "answer": "128.4",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二6",
+     "text": "用直式算算看：\n0.53 × 3 =",
+     "type": "num",
+     "answer": "1.59",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二7",
+     "text": "用直式算算看：\n0.07 × 4 =",
+     "type": "num",
+     "answer": "0.28",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三1",
+     "text": "學校舉辦咖哩飯大胃王比賽，阿肥總共吃了 3.12 公斤的咖哩飯，小胖總共吃了 2.9 公斤的咖哩飯，兩個人共吃了多少公斤？",
+     "type": "num",
+     "answer": "6.02",
+     "points": 6,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三2",
+     "text": "學校比賽丟飛盤擲遠，阿呆的飛盤飛了 19.2 公尺，阿瓜的飛盤飛了 21.17 公尺，兩人的飛盤飛行的距離相差多少公尺？",
+     "type": "num",
+     "answer": "1.97",
+     "points": 6,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三3",
+     "text": "做一個蛋糕需要 0.375 包的麵粉，若要做 8 個需要多少包的麵粉？",
+     "type": "num",
+     "answer": "3",
+     "points": 6,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三4",
+     "text": "一條緞帶有 10 公尺，殊霆剪去 4.15 公尺做成腰帶，請問緞帶還剩多少公尺？",
+     "type": "num",
+     "answer": "5.85",
+     "points": 6,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三5",
+     "text": "班上練習大隊接力賽跑，第一棒用了 0.57 分鐘，第二棒用了 0.63 分鐘，請問這兩棒共用了幾分鐘？",
+     "type": "num",
+     "answer": "1.2",
+     "points": 6,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三6",
+     "text": "胖妞進行瘦身計畫，若胖妞每天減少 0.012 公斤，兩周後胖妞能瘦幾公斤？",
+     "type": "num",
+     "answer": "0.168",
+     "points": 6,
+     "ok": true,
+     "math": true
+    }
+   ]
+  },
+  {
+   "id": "EBY5-5-1-03",
+   "sid": "EBY5-5-1-03",
+   "title": "03 博幼四則運算基礎檢測卷 5-1 整數四則運算",
+   "topic": "整數四則運算",
+   "grade": 5,
+   "unit": "5-1",
+   "series": "03",
+   "ver": 1,
+   "status": "published",
+   "sourcePdfName": "(03)5-1  整數四則運算.pdf",
+   "declTotal": "100",
+   "files": [
+    "EBY5-5-1-03-pdf"
+   ],
+   "items": [
+    {
+     "no": "一1-1",
+     "text": "籠子裡有 7 隻兔子，籠子外有 5 隻兔子，每隻兔子都有 4 條腿，全部的兔子共有幾條腿？\n哪一個算式正確？",
+     "type": "choice",
+     "answer": "B",
+     "points": 2,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": "A",
+       "t": "4 × (7 × 5)"
+      },
+      {
+       "k": "B",
+       "t": "4 × (7 + 5)"
+      }
+     ]
+    },
+    {
+     "no": "一1-2",
+     "text": "籠子裡有 7 隻兔子，籠子外有 5 隻兔子，每隻兔子都有 4 條腿，全部的兔子共有（　）條腿。",
+     "type": "num",
+     "answer": "48",
+     "points": 2,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "一2-1",
+     "text": "1 袋巧克力球有 12 顆，小宜有 8 袋，送給朋友 20 顆後，小宜還剩幾顆巧克力球？\n哪一個算式正確？",
+     "type": "choice",
+     "answer": "A",
+     "points": 2,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": "A",
+       "t": "12 × 8 − 20"
+      },
+      {
+       "k": "B",
+       "t": "12 × 8 + 20"
+      }
+     ]
+    },
+    {
+     "no": "一2-2",
+     "text": "1 袋巧克力球有 12 顆，小宜有 8 袋，送給朋友 20 顆後，小宜還剩（　）顆巧克力球。",
+     "type": "num",
+     "answer": "76",
+     "points": 2,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二(1)",
+     "text": "在括號中填入＞、＜或＝：\n4 × 2 + 11 × 2 （　） 15 × 2",
+     "type": "choice",
+     "answer": "=",
+     "points": 3,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": ">"
+      },
+      {
+       "k": "<"
+      },
+      {
+       "k": "="
+      }
+     ]
+    },
+    {
+     "no": "二(2)",
+     "text": "在括號中填入＞、＜或＝：\n3 × 7 × 4 （　） 3 × (7 × 4)",
+     "type": "choice",
+     "answer": "=",
+     "points": 3,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": ">"
+      },
+      {
+       "k": "<"
+      },
+      {
+       "k": "="
+      }
+     ]
+    },
+    {
+     "no": "二(3)",
+     "text": "在括號中填入＞、＜或＝：\n48 ÷ 4 ÷ 2 （　） 48 ÷ (4 ÷ 2)",
+     "type": "choice",
+     "answer": "<",
+     "points": 3,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": ">"
+      },
+      {
+       "k": "<"
+      },
+      {
+       "k": "="
+      }
+     ]
+    },
+    {
+     "no": "二(4)",
+     "text": "在括號中填入＞、＜或＝：\n7 × 4 − 5 × 4 （　） (7 − 5) × 4",
+     "type": "choice",
+     "answer": "=",
+     "points": 3,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": ">"
+      },
+      {
+       "k": "<"
+      },
+      {
+       "k": "="
+      }
+     ]
+    },
+    {
+     "no": "三1",
+     "text": "用直式算算看：\n342 ÷ 18 − 9 × 2 =",
+     "type": "num",
+     "answer": "1",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三2",
+     "text": "用直式算算看：\n123 × 69 + 77 × 69 =",
+     "type": "num",
+     "answer": "13800",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三3",
+     "text": "用直式算算看：\n1992 + 48 ÷ 24 − 20 =",
+     "type": "num",
+     "answer": "1974",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三4",
+     "text": "用直式算算看：\n360 × 4 ÷ 48 ÷ 2 =",
+     "type": "num",
+     "answer": "15",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三5",
+     "text": "用直式算算看：\n450 × 2800 =",
+     "type": "num",
+     "answer": "1260000",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三6",
+     "text": "用直式算算看：\n762 − 132 × 6 ÷ 8 =",
+     "type": "num",
+     "answer": "663",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三7",
+     "text": "用直式算算看：\n38220000 ÷ 7800 =",
+     "type": "num",
+     "answer": "4900",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三8",
+     "text": "用直式算算看：\n138 ÷ 23 + 322 ÷ 23 =",
+     "type": "num",
+     "answer": "20",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三9",
+     "text": "用直式算算看：\n257 × 134 =",
+     "type": "num",
+     "answer": "34438",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三10",
+     "text": "用直式算算看：\n8505 ÷ 315 =",
+     "type": "num",
+     "answer": "27",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "四1",
+     "text": "印刷機平均每分鐘可印出 12 張，某次會議需要 72 份文件，一份文件有 7 張，平均要印多少分鐘？",
+     "type": "num",
+     "answer": "42",
+     "points": 5,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "四2",
+     "text": "精裝小說一本 365 元，平裝小說一本 215 元，各買 12 本，相差多少元？",
+     "type": "num",
+     "answer": "1800",
+     "points": 5,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "四3",
+     "text": "爸爸存款有 2508800 元，每臺電腦 51200 元，請問爸爸最多可以買幾臺電腦？",
+     "type": "num",
+     "answer": "49",
+     "points": 5,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "四4",
+     "text": "媽媽到市場買東西。一盒鮮肉水餃有 20 個，賣 220 元；一盒鮮蝦水餃有 12 個，賣 180 元，算算看，一個鮮肉水餃比一個鮮蝦水餃便宜多少元？",
+     "type": "num",
+     "answer": "4",
+     "points": 5,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "四5",
+     "text": "1 瓶鮮奶有 2400 毫升，飲料店今天跟廠商進貨 110 瓶，總共進貨多少毫升？",
+     "type": "num",
+     "answer": "264000",
+     "points": 5,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "四6",
+     "text": "籃球 1 個的售價是 399 元，強強身上有 4500 元，請問最多可以買幾個籃球？",
+     "type": "num",
+     "answer": "11",
+     "points": 5,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "四7",
+     "text": "飲料一箱有 24 瓶，張媽媽買 6 箱，一共花了 1728 元，平均一瓶飲料要多少元？",
+     "type": "num",
+     "answer": "12",
+     "points": 5,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "四8",
+     "text": "老師買了 372 張色紙，發給同學摺紙星星用掉 126 張，摺紙鶴用掉 193 張，還剩下多少張色紙？",
+     "type": "num",
+     "answer": "53",
+     "points": 5,
+     "ok": true,
+     "math": true
+    }
+   ]
+  },
+  {
+   "id": "EBY5-5-2-03",
+   "sid": "EBY5-5-2-03",
+   "title": "03 博幼四則運算基礎檢測卷 5-2 因數與倍數",
+   "topic": "因數與倍數",
+   "grade": 5,
+   "unit": "5-2",
+   "series": "03",
+   "ver": 1,
+   "status": "published",
+   "sourcePdfName": "(03)5-2  因數與倍數.pdf",
+   "declTotal": "100",
+   "files": [
+    "EBY5-5-2-03-pdf"
+   ],
+   "items": [
+    {
+     "no": "一1",
+     "text": "下面哪些數字是 48 的因數？\n（可複選，共 6 個）",
+     "type": "multi",
+     "answer": "ㄅ,ㄆ,ㄈ,ㄊ,ㄌ,ㄎ",
+     "points": 4,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": "ㄅ",
+       "t": "3"
+      },
+      {
+       "k": "ㄆ",
+       "t": "6"
+      },
+      {
+       "k": "ㄇ",
+       "t": "7"
+      },
+      {
+       "k": "ㄈ",
+       "t": "8"
+      },
+      {
+       "k": "ㄉ",
+       "t": "9"
+      },
+      {
+       "k": "ㄊ",
+       "t": "12"
+      },
+      {
+       "k": "ㄋ",
+       "t": "14"
+      },
+      {
+       "k": "ㄌ",
+       "t": "16"
+      },
+      {
+       "k": "ㄍ",
+       "t": "18"
+      },
+      {
+       "k": "ㄎ",
+       "t": "24"
+      },
+      {
+       "k": "ㄏ",
+       "t": "28"
+      }
+     ]
+    },
+    {
+     "no": "一2",
+     "text": "下面哪些數字是 6 的倍數？\n（可複選，共 5 個）",
+     "type": "multi",
+     "answer": "ㄅ,ㄇ,ㄋ,ㄌ,ㄍ",
+     "points": 4,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": "ㄅ",
+       "t": "6"
+      },
+      {
+       "k": "ㄆ",
+       "t": "8"
+      },
+      {
+       "k": "ㄇ",
+       "t": "24"
+      },
+      {
+       "k": "ㄈ",
+       "t": "26"
+      },
+      {
+       "k": "ㄉ",
+       "t": "29"
+      },
+      {
+       "k": "ㄊ",
+       "t": "32"
+      },
+      {
+       "k": "ㄋ",
+       "t": "36"
+      },
+      {
+       "k": "ㄌ",
+       "t": "48"
+      },
+      {
+       "k": "ㄍ",
+       "t": "54"
+      },
+      {
+       "k": "ㄎ",
+       "t": "56"
+      }
+     ]
+    },
+    {
+     "no": "二1(1)",
+     "text": "45 的因數有（　）。",
+     "type": "text",
+     "answer": "1,3,5,9,15,45",
+     "points": 4,
+     "ok": true,
+     "math": true,
+     "responseLabel": "由小到大填寫，用逗號隔開，例如：1,2,3"
+    },
+    {
+     "no": "二1(2)",
+     "text": "18 的因數有（　）。",
+     "type": "text",
+     "answer": "1,2,3,6,9,18",
+     "points": 4,
+     "ok": true,
+     "math": true,
+     "responseLabel": "由小到大填寫，用逗號隔開，例如：1,2,3"
+    },
+    {
+     "no": "二1(3)",
+     "text": "45 和 18 的公因數有（　）。",
+     "type": "text",
+     "answer": "1,3,9",
+     "points": 4,
+     "ok": true,
+     "math": true,
+     "responseLabel": "由小到大填寫，用逗號隔開，例如：1,2,3"
+    },
+    {
+     "no": "二2(1)",
+     "text": "從下面整數中找出適當的數：\n21、30、42、55、60、65、87\n是 3 的倍數有（　）。",
+     "type": "text",
+     "answer": "21,30,42,60,87",
+     "points": 4,
+     "ok": true,
+     "math": true,
+     "responseLabel": "由小到大填寫，用逗號隔開，例如：1,2,3"
+    },
+    {
+     "no": "二2(2)",
+     "text": "從下面整數中找出適當的數：\n21、30、42、55、60、65、87\n是 5 的倍數有（　）。",
+     "type": "text",
+     "answer": "30,55,60,65",
+     "points": 4,
+     "ok": true,
+     "math": true,
+     "responseLabel": "由小到大填寫，用逗號隔開，例如：1,2,3"
+    },
+    {
+     "no": "二2(3)",
+     "text": "從下面整數中找出適當的數：\n21、30、42、55、60、65、87\n是 3 和 5 的公倍數有（　）。",
+     "type": "text",
+     "answer": "30,60",
+     "points": 4,
+     "ok": true,
+     "math": true,
+     "responseLabel": "由小到大填寫，用逗號隔開，例如：1,2,3"
+    },
+    {
+     "no": "二3",
+     "text": "能同時整除 12 和 42 的數有（　）。",
+     "type": "text",
+     "answer": "1,2,3,6",
+     "points": 4,
+     "ok": true,
+     "math": true,
+     "responseLabel": "由小到大填寫，用逗號隔開，例如：1,2,3"
+    },
+    {
+     "no": "二4",
+     "text": "24 和 30 的最小公倍數是（　）。",
+     "type": "num",
+     "answer": "120",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二5",
+     "text": "40 最大的因數是（　）。",
+     "type": "num",
+     "answer": "40",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二6",
+     "text": "能被 2 整除的二位數中，最小的是（　）。",
+     "type": "num",
+     "answer": "10",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二7",
+     "text": "是 16 的因數，也是 24 的因數中，最大的數是（　）。",
+     "type": "num",
+     "answer": "8",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二8",
+     "text": "二位數中，有幾個 15 的倍數？（　）個。",
+     "type": "num",
+     "answer": "6",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二9(1)",
+     "text": "222、360、585、638、804\n上面哪些是 2 的倍數？\n（可複選，共 4 個）",
+     "type": "multi",
+     "answer": "ㄅ,ㄆ,ㄈ,ㄉ",
+     "points": 4,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": "ㄅ",
+       "t": "222"
+      },
+      {
+       "k": "ㄆ",
+       "t": "360"
+      },
+      {
+       "k": "ㄇ",
+       "t": "585"
+      },
+      {
+       "k": "ㄈ",
+       "t": "638"
+      },
+      {
+       "k": "ㄉ",
+       "t": "804"
+      }
+     ]
+    },
+    {
+     "no": "二9(2)",
+     "text": "222、360、585、638、804\n上面哪些是 5 的倍數？\n（可複選，共 2 個）",
+     "type": "multi",
+     "answer": "ㄆ,ㄇ",
+     "points": 4,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": "ㄅ",
+       "t": "222"
+      },
+      {
+       "k": "ㄆ",
+       "t": "360"
+      },
+      {
+       "k": "ㄇ",
+       "t": "585"
+      },
+      {
+       "k": "ㄈ",
+       "t": "638"
+      },
+      {
+       "k": "ㄉ",
+       "t": "804"
+      }
+     ]
+    },
+    {
+     "no": "三1",
+     "text": "有 25 朵花，要分成幾束，才可以使每束花分到的數量一樣多，又可以剛好分完？請將分法一一寫下來。\n（寫出所有可能的束數）",
+     "type": "text",
+     "answer": "1,5,25",
+     "points": 6,
+     "ok": true,
+     "math": true,
+     "responseLabel": "由小到大填寫束數，用逗號隔開，例如：1,2,3"
+    },
+    {
+     "no": "三2",
+     "text": "博幼國小的學生每 12 人排成一排，剛好排完，如果學生人數最接近 750 人又比 750 人多，會是多少人？",
+     "type": "num",
+     "answer": "756",
+     "points": 6,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三3",
+     "text": "有一個三位數，它的最大因數和最小因數相加是 784，這個三位數是多少？",
+     "type": "num",
+     "answer": "783",
+     "points": 6,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三4",
+     "text": "26 和 39 這兩個數的所有公因數，加起來的和是多少？",
+     "type": "num",
+     "answer": "14",
+     "points": 6,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三5",
+     "text": "有 27 枝螢光筆和 54 枝原子筆要平分給幾個同學，每個人分到的筆要一樣多，且剛好分完，最多可以平分給幾個同學？",
+     "type": "num",
+     "answer": "27",
+     "points": 6,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三6",
+     "text": "有一籃柳丁，數量大約在 160 個～200 個之間，每 12 個一數、16 個一數剛好可以數完。這籃柳丁可能有多少個？",
+     "type": "num",
+     "answer": "192",
+     "points": 6,
+     "ok": true,
+     "math": true
+    }
+   ]
+  },
+  {
+   "id": "EBY5-5-3-03",
+   "sid": "EBY5-5-3-03",
+   "title": "03 博幼四則運算基礎檢測卷 5-3 異分母分數的加減",
+   "topic": "異分母分數的加減",
+   "grade": 5,
+   "unit": "5-3",
+   "series": "03",
+   "ver": 1,
+   "status": "published",
+   "sourcePdfName": "(03)5-3  異分母分數的加減.pdf",
+   "declTotal": "100",
+   "files": [
+    "EBY5-5-3-03-pdf"
+   ],
+   "items": [
+    {
+     "no": "一1",
+     "text": "比一比，在（　）裡填上＞、＜或＝：\n5/6 （　） 4/5",
+     "type": "choice",
+     "answer": ">",
+     "points": 3,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": ">"
+      },
+      {
+       "k": "<"
+      },
+      {
+       "k": "="
+      }
+     ]
+    },
+    {
+     "no": "一2",
+     "text": "比一比，在（　）裡填上＞、＜或＝：\n1 4/9 （　） 2 4/11",
+     "type": "choice",
+     "answer": "<",
+     "points": 3,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": ">"
+      },
+      {
+       "k": "<"
+      },
+      {
+       "k": "="
+      }
+     ]
+    },
+    {
+     "no": "一3",
+     "text": "比一比，在（　）裡填上＞、＜或＝：\n3/8 （　） 8/16",
+     "type": "choice",
+     "answer": "<",
+     "points": 3,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": ">"
+      },
+      {
+       "k": "<"
+      },
+      {
+       "k": "="
+      }
+     ]
+    },
+    {
+     "no": "一4",
+     "text": "比一比，在（　）裡填上＞、＜或＝：\n2 2/3 （　） 2 3/4",
+     "type": "choice",
+     "answer": "<",
+     "points": 3,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": ">"
+      },
+      {
+       "k": "<"
+      },
+      {
+       "k": "="
+      }
+     ]
+    },
+    {
+     "no": "二1",
+     "text": "請把和 4/6 相等的分數圈起來。\n（可複選，共 3 個）",
+     "type": "multi",
+     "answer": "ㄆ,ㄈ,ㄊ",
+     "points": 3,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": "ㄅ",
+       "t": "1/2"
+      },
+      {
+       "k": "ㄆ",
+       "t": "2/3"
+      },
+      {
+       "k": "ㄇ",
+       "t": "3/4"
+      },
+      {
+       "k": "ㄈ",
+       "t": "6/9"
+      },
+      {
+       "k": "ㄉ",
+       "t": "7/10"
+      },
+      {
+       "k": "ㄊ",
+       "t": "8/12"
+      }
+     ]
+    },
+    {
+     "no": "二2",
+     "text": "請把和 1 3/4 相等的分數圈起來。\n（可複選，共 4 個）",
+     "type": "multi",
+     "answer": "ㄆ,ㄇ,ㄉ,ㄊ",
+     "points": 3,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": "ㄅ",
+       "t": "5/3"
+      },
+      {
+       "k": "ㄆ",
+       "t": "7/4"
+      },
+      {
+       "k": "ㄇ",
+       "t": "21/12"
+      },
+      {
+       "k": "ㄈ",
+       "t": "1 5/8"
+      },
+      {
+       "k": "ㄉ",
+       "t": "1 12/16"
+      },
+      {
+       "k": "ㄊ",
+       "t": "1 15/20"
+      }
+     ]
+    },
+    {
+     "no": "三1",
+     "text": "把分子、分母同除一個比 1 大的整數，這一的動作叫做什麼？",
+     "type": "choice",
+     "answer": "A",
+     "points": 3,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": "A",
+       "t": "約分"
+      },
+      {
+       "k": "B",
+       "t": "擴分"
+      }
+     ]
+    },
+    {
+     "no": "三2-1",
+     "text": "一包彈珠有 56 顆。6/8 包 =（　）/56 包。\n括號裡應填的數是（　）。",
+     "type": "num",
+     "answer": "42",
+     "points": 3,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三2-2",
+     "text": "一包彈珠有 56 顆。6/8 包 = 3/（　）包。\n括號裡應填的數是（　）。",
+     "type": "num",
+     "answer": "4",
+     "points": 3,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三2-3",
+     "text": "一包彈珠有 56 顆。6/8 包 =（　）/28 包。\n括號裡應填的數是（　）。",
+     "type": "num",
+     "answer": "21",
+     "points": 3,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "四1",
+     "text": "計算題：（答案需將假分數換為帶分數）\n3 3/8 − 1 1/3 =",
+     "type": "num",
+     "answer": "2又1/24",
+     "points": 5,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "四2",
+     "text": "計算題：（答案需將假分數換為帶分數）\n2/3 + 3/5 =",
+     "type": "num",
+     "answer": "1又4/15",
+     "points": 5,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "四3",
+     "text": "計算題：（答案需將假分數換為帶分數）\n7/39 − 1/13 =",
+     "type": "num",
+     "answer": "4/39",
+     "points": 5,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "四4",
+     "text": "計算題：（答案需將假分數換為帶分數）\n4/5 + 1 1/2 =",
+     "type": "num",
+     "answer": "2又3/10",
+     "points": 5,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "四5",
+     "text": "計算題：（答案需將假分數換為帶分數）\n6 2/7 − 3 4/9 =",
+     "type": "num",
+     "answer": "2又53/63",
+     "points": 5,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "四6",
+     "text": "計算題：（答案需將假分數換為帶分數）\n7 7/16 − 6 15/24 =",
+     "type": "num",
+     "answer": "13/16",
+     "points": 5,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "四7",
+     "text": "計算題：（答案需將假分數換為帶分數）\n2 3/5 + 1 1/4 =",
+     "type": "num",
+     "answer": "3又17/20",
+     "points": 5,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "四8",
+     "text": "計算題：（答案需將假分數換為帶分數）\n7 1/8 − 2 5/9 =",
+     "type": "num",
+     "answer": "4又41/72",
+     "points": 5,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "五1",
+     "text": "紅色緞帶長 3 5/8 公尺，橘色緞帶長 1 2/5 公尺，紅色緞帶比橘色緞帶長多少公尺？（答案需將假分數換為帶分數）",
+     "type": "num",
+     "answer": "2又9/40",
+     "points": 6,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "五2",
+     "text": "小明家餐廳面積有 19 4/5 平方公尺，客廳面積比餐廳面積大 20 1/4 平方公尺，客廳有多少平方公尺？（答案需將假分數換為帶分數）",
+     "type": "num",
+     "answer": "40又1/20",
+     "points": 6,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "五3",
+     "text": "一盒草莓有 60 顆。均均買了 1/5 盒，小強買了 5/12 盒，合起來一共有多少盒草莓？",
+     "type": "num",
+     "answer": "37/60",
+     "points": 6,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "五4",
+     "text": "一包麵粉重 1 1/8 公斤，一包糖比一包麵粉輕 1/6 公斤，一包糖是多少公斤？",
+     "type": "num",
+     "answer": "23/24",
+     "points": 6,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "五5",
+     "text": "一瓶果汁的容量是 1 公升。小博喝了 2/8 瓶，小幼喝了 5/20 瓶，誰喝的果汁比較多？",
+     "type": "choice",
+     "answer": "C",
+     "points": 6,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": "A",
+       "t": "小博"
+      },
+      {
+       "k": "B",
+       "t": "小幼"
+      },
+      {
+       "k": "C",
+       "t": "一樣多"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "EBY5-5-4-03",
+   "sid": "EBY5-5-4-03",
+   "title": "03 博幼四則運算基礎檢測卷 5-4 分數的乘與除",
+   "topic": "分數的乘與除",
+   "grade": 5,
+   "unit": "5-4",
+   "series": "03",
+   "ver": 1,
+   "status": "published",
+   "sourcePdfName": "(03)5-4  分數的乘與除.pdf",
+   "declTotal": "100",
+   "files": [
+    "EBY5-5-4-03-pdf"
+   ],
+   "items": [
+    {
+     "no": "一1",
+     "text": "把答案相同的連起來：\n9/7 × 13/13　連到哪一個？",
+     "type": "choice",
+     "answer": "ㄇ",
+     "points": 2,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": "ㄅ",
+       "t": "4"
+      },
+      {
+       "k": "ㄆ",
+       "t": "4/10"
+      },
+      {
+       "k": "ㄇ",
+       "t": "1 2/7"
+      },
+      {
+       "k": "ㄈ",
+       "t": "7/6"
+      },
+      {
+       "k": "ㄉ",
+       "t": "5/8"
+      }
+     ]
+    },
+    {
+     "no": "一2",
+     "text": "把答案相同的連起來：\n6 × 2/3　連到哪一個？",
+     "type": "choice",
+     "answer": "ㄅ",
+     "points": 2,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": "ㄅ",
+       "t": "4"
+      },
+      {
+       "k": "ㄆ",
+       "t": "4/10"
+      },
+      {
+       "k": "ㄇ",
+       "t": "1 2/7"
+      },
+      {
+       "k": "ㄈ",
+       "t": "7/6"
+      },
+      {
+       "k": "ㄉ",
+       "t": "5/8"
+      }
+     ]
+    },
+    {
+     "no": "一3",
+     "text": "把答案相同的連起來：\n7/10 × 1 2/3　連到哪一個？",
+     "type": "choice",
+     "answer": "ㄈ",
+     "points": 2,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": "ㄅ",
+       "t": "4"
+      },
+      {
+       "k": "ㄆ",
+       "t": "4/10"
+      },
+      {
+       "k": "ㄇ",
+       "t": "1 2/7"
+      },
+      {
+       "k": "ㄈ",
+       "t": "7/6"
+      },
+      {
+       "k": "ㄉ",
+       "t": "5/8"
+      }
+     ]
+    },
+    {
+     "no": "一4",
+     "text": "把答案相同的連起來：\n4/5 ÷ 2　連到哪一個？",
+     "type": "choice",
+     "answer": "ㄆ",
+     "points": 2,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": "ㄅ",
+       "t": "4"
+      },
+      {
+       "k": "ㄆ",
+       "t": "4/10"
+      },
+      {
+       "k": "ㄇ",
+       "t": "1 2/7"
+      },
+      {
+       "k": "ㄈ",
+       "t": "7/6"
+      },
+      {
+       "k": "ㄉ",
+       "t": "5/8"
+      }
+     ]
+    },
+    {
+     "no": "一5",
+     "text": "把答案相同的連起來：\n1 1/4 ÷ 2　連到哪一個？",
+     "type": "choice",
+     "answer": "ㄉ",
+     "points": 2,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": "ㄅ",
+       "t": "4"
+      },
+      {
+       "k": "ㄆ",
+       "t": "4/10"
+      },
+      {
+       "k": "ㄇ",
+       "t": "1 2/7"
+      },
+      {
+       "k": "ㄈ",
+       "t": "7/6"
+      },
+      {
+       "k": "ㄉ",
+       "t": "5/8"
+      }
+     ]
+    },
+    {
+     "no": "二1",
+     "text": "比一比，在（　）裡填上＞、＜或＝：\n5 1/3 × 2 （　） 5 1/3",
+     "type": "choice",
+     "answer": ">",
+     "points": 2,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": ">"
+      },
+      {
+       "k": "<"
+      },
+      {
+       "k": "="
+      }
+     ]
+    },
+    {
+     "no": "二2",
+     "text": "比一比，在（　）裡填上＞、＜或＝：\n4/5 × 5/8 （　） 4/5",
+     "type": "choice",
+     "answer": "<",
+     "points": 2,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": ">"
+      },
+      {
+       "k": "<"
+      },
+      {
+       "k": "="
+      }
+     ]
+    },
+    {
+     "no": "二3",
+     "text": "比一比，在（　）裡填上＞、＜或＝：\n3/11 × 7/7 （　） 3/11 × 1",
+     "type": "choice",
+     "answer": "=",
+     "points": 2,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": ">"
+      },
+      {
+       "k": "<"
+      },
+      {
+       "k": "="
+      }
+     ]
+    },
+    {
+     "no": "二4",
+     "text": "比一比，在（　）裡填上＞、＜或＝：\n3/5 ÷ 9 （　） 1/9 × 3/5",
+     "type": "choice",
+     "answer": "=",
+     "points": 2,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": ">"
+      },
+      {
+       "k": "<"
+      },
+      {
+       "k": "="
+      }
+     ]
+    },
+    {
+     "no": "二5",
+     "text": "比一比，在（　）裡填上＞、＜或＝：\n1 3/4 ÷ 2 （　） 1 1/7",
+     "type": "choice",
+     "answer": "<",
+     "points": 2,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": ">"
+      },
+      {
+       "k": "<"
+      },
+      {
+       "k": "="
+      }
+     ]
+    },
+    {
+     "no": "三1",
+     "text": "計算題：（以最簡分數作答，並將假分數換為帶分數）\n22/19 × 38/33 =",
+     "type": "num",
+     "answer": "1又1/3",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三2",
+     "text": "計算題：（以最簡分數作答，並將假分數換為帶分數）\n3 5/17 × 7/28 =",
+     "type": "num",
+     "answer": "14/17",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三3",
+     "text": "計算題：（以最簡分數作答，並將假分數換為帶分數）\n7/15 × 8/21 =",
+     "type": "num",
+     "answer": "8/45",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三4",
+     "text": "計算題：（以最簡分數作答，並將假分數換為帶分數）\n101 × 1 1/3 =",
+     "type": "num",
+     "answer": "134又2/3",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三5",
+     "text": "計算題：（以最簡分數作答，並將假分數換為帶分數）\n2 2/5 × 15 =",
+     "type": "num",
+     "answer": "36",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三6",
+     "text": "計算題：（以最簡分數作答，並將假分數換為帶分數）\n2/5 ÷ 5 =",
+     "type": "num",
+     "answer": "2/25",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三7",
+     "text": "計算題：（以最簡分數作答，並將假分數換為帶分數）\n18/7 ÷ 3 =",
+     "type": "num",
+     "answer": "6/7",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三8",
+     "text": "計算題：（以最簡分數作答，並將假分數換為帶分數）\n1 5/6 ÷ 4 =",
+     "type": "num",
+     "answer": "11/24",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三9",
+     "text": "計算題：（以最簡分數作答，並將假分數換為帶分數）\n16/17 ÷ 8 =",
+     "type": "num",
+     "answer": "2/17",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三10",
+     "text": "計算題：（以最簡分數作答，並將假分數換為帶分數）\n2 2/5 ÷ 6 =",
+     "type": "num",
+     "answer": "2/5",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三11",
+     "text": "計算題：（以最簡分數作答，並將假分數換為帶分數）\n1 1/3 × 4 3/4 =",
+     "type": "num",
+     "answer": "6又1/3",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "四1",
+     "text": "（以最簡分數作答，並將假分數換為帶分數）\n一瓶牛奶有 2 1/3 公升，煮奶茶用了 5/6 瓶，共用了幾公升？",
+     "type": "num",
+     "answer": "1又17/18",
+     "points": 6,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "四2",
+     "text": "（以最簡分數作答，並將假分數換為帶分數）\n草莓一公斤 51 元，阿姨買了 3 2/3 公斤的草莓，一共要付多少元？",
+     "type": "num",
+     "answer": "187",
+     "points": 6,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "四3",
+     "text": "（以最簡分數作答，並將假分數換為帶分數）\n把 6/7 塊蔥油餅平分給 3 人，每人可得幾塊蔥油餅？",
+     "type": "num",
+     "answer": "2/7",
+     "points": 6,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "四4",
+     "text": "（以最簡分數作答，並將假分數換為帶分數）\n蘋果每公斤 60 元，水梨每公斤 70 元，媽媽各買 3 4/5 公斤，共要付多少元？",
+     "type": "num",
+     "answer": "494",
+     "points": 6,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "四5",
+     "text": "（以最簡分數作答，並將假分數換為帶分數）\n爸爸買一個披薩，哥哥先吃了 1/6 個，妹妹吃剩下披薩的 1/3，妹妹吃了幾個披薩？",
+     "type": "num",
+     "answer": "5/18",
+     "points": 6,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "四6",
+     "text": "（以最簡分數作答，並將假分數換為帶分數）\n媽媽用 2 公升的檸檬水和 4 1/8 公升的紅茶，混合成一桶檸檬紅茶，紅茶是檸檬水的幾倍？",
+     "type": "num",
+     "answer": "2又1/16",
+     "points": 6,
+     "ok": true,
+     "math": true
+    }
+   ]
+  },
+  {
+   "id": "EBY5-5-5-03",
+   "sid": "EBY5-5-5-03",
+   "title": "03 博幼四則運算基礎檢測卷 5-5 小數乘法",
+   "topic": "小數乘法",
+   "grade": 5,
+   "unit": "5-5",
+   "series": "03",
+   "ver": 1,
+   "status": "published",
+   "sourcePdfName": "(03)5-5  小數乘法.pdf",
+   "declTotal": "100",
+   "files": [
+    "EBY5-5-5-03-pdf"
+   ],
+   "items": [
+    {
+     "no": "一1",
+     "text": "比一比，在（　）裡填上＞、＜或＝：\n5.0912 （　） 五點零九二九",
+     "type": "choice",
+     "answer": "<",
+     "points": 2,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": ">"
+      },
+      {
+       "k": "<"
+      },
+      {
+       "k": "="
+      }
+     ]
+    },
+    {
+     "no": "一2",
+     "text": "比一比，在（　）裡填上＞、＜或＝：\n三點零零四七六 （　） 30.476",
+     "type": "choice",
+     "answer": "<",
+     "points": 2,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": ">"
+      },
+      {
+       "k": "<"
+      },
+      {
+       "k": "="
+      }
+     ]
+    },
+    {
+     "no": "一3",
+     "text": "比一比，在（　）裡填上＞、＜或＝：\n18.12 （　） 1.812",
+     "type": "choice",
+     "answer": ">",
+     "points": 2,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": ">"
+      },
+      {
+       "k": "<"
+      },
+      {
+       "k": "="
+      }
+     ]
+    },
+    {
+     "no": "一4",
+     "text": "比一比，在（　）裡填上＞、＜或＝：\n4.004 （　） 4 個 1 和 4 個 0.001 合起來",
+     "type": "choice",
+     "answer": "=",
+     "points": 2,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": ">"
+      },
+      {
+       "k": "<"
+      },
+      {
+       "k": "="
+      }
+     ]
+    },
+    {
+     "no": "一5",
+     "text": "比一比，在（　）裡填上＞、＜或＝：\n1.03 × 9.02 （　） 1.03",
+     "type": "choice",
+     "answer": ">",
+     "points": 2,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": ">"
+      },
+      {
+       "k": "<"
+      },
+      {
+       "k": "="
+      }
+     ]
+    },
+    {
+     "no": "二1",
+     "text": "有一個三位小數，它的十位數字和百分位數字的和，剛好是 7，這個三位小數是下面哪一個？",
+     "type": "choice",
+     "answer": "B",
+     "points": 2,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": "A",
+       "t": "甲：33.251"
+      },
+      {
+       "k": "B",
+       "t": "乙：65.413"
+      },
+      {
+       "k": "C",
+       "t": "丙：24.115"
+      }
+     ]
+    },
+    {
+     "no": "二2",
+     "text": "小數中「百分位」比「千分位」大還是小？",
+     "type": "choice",
+     "answer": "A",
+     "points": 2,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": "A",
+       "t": "大"
+      },
+      {
+       "k": "B",
+       "t": "小"
+      }
+     ]
+    },
+    {
+     "no": "二3(1)",
+     "text": "410 × 206 = 84460，則 4.1 × 20.6 =（　）。",
+     "type": "num",
+     "answer": "84.46",
+     "points": 2,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二3(2)",
+     "text": "410 × 206 = 84460，則 0.41 × 2.06 =（　）。",
+     "type": "num",
+     "answer": "0.8446",
+     "points": 2,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二4",
+     "text": "10.24 × 8.2 算出答案後，積的小數位數有（　）位。",
+     "type": "num",
+     "answer": "3",
+     "points": 2,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三1",
+     "text": "2.015 + 3.0081 =",
+     "type": "num",
+     "answer": "5.0231",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三2",
+     "text": "20.1357 + 5.2512 =",
+     "type": "num",
+     "answer": "25.3869",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三3",
+     "text": "11.024 − 8.2366 =",
+     "type": "num",
+     "answer": "2.7874",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三4",
+     "text": "1.2586 − 0.0062 =",
+     "type": "num",
+     "answer": "1.2524",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三5",
+     "text": "0.723 + 7 =",
+     "type": "num",
+     "answer": "7.723",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三6",
+     "text": "11.6 × 0.4 =",
+     "type": "num",
+     "answer": "4.64",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三7",
+     "text": "47 × 2.14 =",
+     "type": "num",
+     "answer": "100.58",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三8",
+     "text": "3.45 × 1.56 =",
+     "type": "num",
+     "answer": "5.382",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三9",
+     "text": "0.7 × 22.14 =",
+     "type": "num",
+     "answer": "15.498",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三10",
+     "text": "0.81 × 1000 =",
+     "type": "num",
+     "answer": "810",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "四1-1",
+     "text": "一袋蘋果重 15.0251 公斤，一袋橘子重 16.008 公斤，哪一袋比較重？",
+     "type": "choice",
+     "answer": "B",
+     "points": 4,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": "A",
+       "t": "蘋果"
+      },
+      {
+       "k": "B",
+       "t": "橘子"
+      }
+     ]
+    },
+    {
+     "no": "四1-2",
+     "text": "一袋蘋果重 15.0251 公斤，一袋橘子重 16.008 公斤，相差多少公斤？",
+     "type": "num",
+     "answer": "0.9829",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "四2",
+     "text": "冰箱裡原來有一瓶容量 2 公升的鮮奶，昨天喝掉了一些，還剩下 0.482 瓶，一共喝掉了多少公升的鮮奶？",
+     "type": "num",
+     "answer": "1.036",
+     "points": 8,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "四3",
+     "text": "做 1 個蛋糕需要 0.845 公斤的麵粉，做 12 個蛋糕需要多少公斤的麵粉？",
+     "type": "num",
+     "answer": "10.14",
+     "points": 8,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "四4",
+     "text": "一包綠豆的重量是 7 公斤，一包粉圓的重量是這包綠豆重量的 1.02 倍，綠豆和粉圓總共多少公斤？",
+     "type": "num",
+     "answer": "14.14",
+     "points": 8,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "四5",
+     "text": "優酪乳一瓶有 1.58 公升，那麼 20 瓶共有幾公升？",
+     "type": "num",
+     "answer": "31.6",
+     "points": 8,
+     "ok": true,
+     "math": true
+    }
+   ]
+  },
+  {
+   "id": "EBY5-5-6-03",
+   "sid": "EBY5-5-6-03",
+   "title": "03 博幼四則運算基礎檢測卷 5-6 小數除法",
+   "topic": "小數除法",
+   "grade": 5,
+   "unit": "5-6",
+   "series": "03",
+   "ver": 1,
+   "status": "published",
+   "sourcePdfName": "(03)5-6  小數除法.pdf",
+   "declTotal": "100",
+   "files": [
+    "EBY5-5-6-03-pdf"
+   ],
+   "items": [
+    {
+     "no": "一1",
+     "text": "比一比，在（　）裡填上＞、＜或＝：\n11.2 ÷ 8 （　） 10.4 ÷ 8",
+     "type": "choice",
+     "answer": ">",
+     "points": 2,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": ">"
+      },
+      {
+       "k": "<"
+      },
+      {
+       "k": "="
+      }
+     ]
+    },
+    {
+     "no": "一2",
+     "text": "比一比，在（　）裡填上＞、＜或＝：\n8.4 ÷ 6 （　） 84 ÷ 6",
+     "type": "choice",
+     "answer": "<",
+     "points": 2,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": ">"
+      },
+      {
+       "k": "<"
+      },
+      {
+       "k": "="
+      }
+     ]
+    },
+    {
+     "no": "一3",
+     "text": "比一比，在（　）裡填上＞、＜或＝：\n5.8 ÷ 2 （　） 5.8 ÷ 4",
+     "type": "choice",
+     "answer": ">",
+     "points": 2,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": ">"
+      },
+      {
+       "k": "<"
+      },
+      {
+       "k": "="
+      }
+     ]
+    },
+    {
+     "no": "一4",
+     "text": "比一比，在（　）裡填上＞、＜或＝：\n28.3 ÷ 5 （　） 5.67",
+     "type": "choice",
+     "answer": "<",
+     "points": 2,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": ">"
+      },
+      {
+       "k": "<"
+      },
+      {
+       "k": "="
+      }
+     ]
+    },
+    {
+     "no": "一5",
+     "text": "比一比，在（　）裡填上＞、＜或＝：\n1.55 （　） 55%",
+     "type": "choice",
+     "answer": ">",
+     "points": 2,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": ">"
+      },
+      {
+       "k": "<"
+      },
+      {
+       "k": "="
+      }
+     ]
+    },
+    {
+     "no": "一6",
+     "text": "比一比，在（　）裡填上＞、＜或＝：\n125% （　） 5/4",
+     "type": "choice",
+     "answer": "=",
+     "points": 2,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": ">"
+      },
+      {
+       "k": "<"
+      },
+      {
+       "k": "="
+      }
+     ]
+    },
+    {
+     "no": "一7",
+     "text": "比一比，在（　）裡填上＞、＜或＝：\n10/9 （　） 109%",
+     "type": "choice",
+     "answer": ">",
+     "points": 2,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": ">"
+      },
+      {
+       "k": "<"
+      },
+      {
+       "k": "="
+      }
+     ]
+    },
+    {
+     "no": "一8",
+     "text": "比一比，在（　）裡填上＞、＜或＝：\n4/5 （　） 80%",
+     "type": "choice",
+     "answer": "=",
+     "points": 2,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": ">"
+      },
+      {
+       "k": "<"
+      },
+      {
+       "k": "="
+      }
+     ]
+    },
+    {
+     "no": "二1(1)",
+     "text": "若「99.44 ÷ 8 = 12.43」，回答下列問題：\n9944 ÷ 80 =（　）",
+     "type": "num",
+     "answer": "124.3",
+     "points": 2,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二1(2)",
+     "text": "若「99.44 ÷ 8 = 12.43」，回答下列問題：\n994.4 ÷ 8 =（　）",
+     "type": "num",
+     "answer": "124.3",
+     "points": 2,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二1(3)",
+     "text": "若「99.44 ÷ 8 = 12.43」，回答下列問題：\n99.44 ÷ 80 =（　）",
+     "type": "num",
+     "answer": "1.243",
+     "points": 2,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二2",
+     "text": "11/20 表示成百分率是（　）%。",
+     "type": "num",
+     "answer": "55",
+     "points": 2,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二3",
+     "text": "39% 表示成小數是（　）。",
+     "type": "num",
+     "answer": "0.39",
+     "points": 2,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二4",
+     "text": "24/32 表示成小數是（　）。",
+     "type": "num",
+     "answer": "0.75",
+     "points": 2,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二5",
+     "text": "同一樣物品，定價「打六折」和「60% off」，哪一種比較便宜？",
+     "type": "choice",
+     "answer": "B",
+     "points": 2,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": "A",
+       "t": "打六折"
+      },
+      {
+       "k": "B",
+       "t": "60% off"
+      }
+     ]
+    },
+    {
+     "no": "三1",
+     "text": "（以小數作答）\n45.3 ÷ 3 =",
+     "type": "num",
+     "answer": "15.1",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三2",
+     "text": "（以小數作答）\n9 ÷ 15 =",
+     "type": "num",
+     "answer": "0.6",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三3",
+     "text": "（以小數作答）\n14 ÷ 25 =",
+     "type": "num",
+     "answer": "0.56",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三4",
+     "text": "（以小數作答）\n143.1 ÷ 9 =",
+     "type": "num",
+     "answer": "15.9",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三5",
+     "text": "（以小數作答）\n20.7 ÷ 9 =",
+     "type": "num",
+     "answer": "2.3",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三6",
+     "text": "（以小數作答）\n3 ÷ 60 =",
+     "type": "num",
+     "answer": "0.05",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三7",
+     "text": "（以小數作答）\n5 ÷ 8 =",
+     "type": "num",
+     "answer": "0.625",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三8",
+     "text": "（以小數作答）\n42 ÷ 80 =",
+     "type": "num",
+     "answer": "0.525",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三9",
+     "text": "（以小數作答）\n3.99 ÷ 7 =",
+     "type": "num",
+     "answer": "0.57",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三10",
+     "text": "（以小數作答）\n8.64 ÷ 16 =",
+     "type": "num",
+     "answer": "0.54",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "四1",
+     "text": "一大包紅豆重 40 公斤，平分裝成 32 袋，每袋重多少公斤？（本題以小數作答）",
+     "type": "num",
+     "answer": "1.25",
+     "points": 5,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "四2",
+     "text": "雞蛋一箱有 250 個，如果運送過程中的損壞率是 2.5%，運送 20 箱雞蛋，可能會損壞幾個？",
+     "type": "num",
+     "answer": "125",
+     "points": 5,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "四3",
+     "text": "蛋糕師傅做了 8 個相同的蛋糕，共用掉了 17.92 公斤的麵粉，製作一個這樣的蛋糕要用掉多少公斤的麵粉？（本題以小數作答）",
+     "type": "num",
+     "answer": "2.24",
+     "points": 5,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "四4",
+     "text": "70 平方公尺的土地，其中的 65% 用來種蔬菜，而且種蔬菜的土地中又有 30% 是種高麗菜。求種高麗菜的面積是多少平方公尺？（本題以小數作答）",
+     "type": "num",
+     "answer": "13.65",
+     "points": 5,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "四5",
+     "text": "五年甲班全班 16 人的體重共重 622 公斤，那麼每人的平均體重是幾公斤？（本題以小數作答）",
+     "type": "num",
+     "answer": "38.875",
+     "points": 5,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "四6",
+     "text": "果汁一桶 14.5 公升，平分成 5 瓶，一瓶是幾公升？（本題以小數作答）",
+     "type": "num",
+     "answer": "2.9",
+     "points": 5,
+     "ok": true,
+     "math": true
+    }
+   ]
+  },
+  {
+   "id": "EBY6-6-1-03",
+   "sid": "EBY6-6-1-03",
+   "title": "03 博幼四則運算基礎檢測卷 6-1 最大公因數與最小公倍數",
+   "topic": "最大公因數與最小公倍數",
+   "grade": 6,
+   "unit": "6-1",
+   "series": "03",
+   "ver": 1,
+   "status": "published",
+   "sourcePdfName": "(03)6-1  最大公因數與最小公倍數.pdf",
+   "declTotal": "100",
+   "files": [
+    "EBY6-6-1-03-pdf"
+   ],
+   "items": [
+    {
+     "no": "一1-1",
+     "text": "完成質因數分解：54 = 6 ×（　）。\n括號裡應填的數是（　）。",
+     "type": "num",
+     "answer": "9",
+     "points": 3,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "一1-2",
+     "text": "完成質因數分解：6 =（　）× 3。\n括號裡應填的數是（　）。",
+     "type": "num",
+     "answer": "2",
+     "points": 3,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "一1-3",
+     "text": "完成質因數分解：9 = 3 ×（　）。\n括號裡應填的數是（　）。",
+     "type": "num",
+     "answer": "3",
+     "points": 3,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "一2-1",
+     "text": "完成下列式子：28 = 1 ×（　）。",
+     "type": "num",
+     "answer": "28",
+     "points": 3,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "一2-2",
+     "text": "完成下列式子：28 =（　）× 14。",
+     "type": "num",
+     "answer": "2",
+     "points": 3,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "一2-3",
+     "text": "完成下列式子：28 =（　）×（　）。\n（兩個空格填寫的數字用「×」連起來，例如：4×7）",
+     "type": "text",
+     "answer": "4×7|7×4",
+     "points": 6,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "一3",
+     "text": "若甲、乙兩數互質，則甲、乙兩數的最大公因數為（　）。",
+     "type": "num",
+     "answer": "1",
+     "points": 3,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "一4",
+     "text": "任意兩個正整數最小的公因數為（　）。",
+     "type": "num",
+     "answer": "1",
+     "points": 3,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "一5",
+     "text": "數字（　）為所有非零整數的倍數。",
+     "type": "num",
+     "answer": "0",
+     "points": 3,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二1(1)",
+     "text": "用短除法求最大公因數：(9, 10) =（　）",
+     "type": "num",
+     "answer": "1",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二1(2)",
+     "text": "用短除法求最大公因數：(14, 91) =（　）",
+     "type": "num",
+     "answer": "7",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二1(3)",
+     "text": "用短除法求最大公因數：(36, 60) =（　）",
+     "type": "num",
+     "answer": "12",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二1(4)",
+     "text": "用短除法求最大公因數：(84, 120) =（　）",
+     "type": "num",
+     "answer": "12",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二2(1)",
+     "text": "用短除法求最小公倍數：[40, 75] =（　）",
+     "type": "num",
+     "answer": "600",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二2(2)",
+     "text": "用短除法求最小公倍數：[24, 72] =（　）",
+     "type": "num",
+     "answer": "72",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二2(3)",
+     "text": "用短除法求最小公倍數：[20, 36] =（　）",
+     "type": "num",
+     "answer": "180",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二2(4)",
+     "text": "用短除法求最小公倍數：[11, 12] =（　）",
+     "type": "num",
+     "answer": "132",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二3(1)",
+     "text": "求 3×5×7×7 與 2×3×5×7 的最大公因數。（答案請用質因數分解回答，例如：2×3）",
+     "type": "text",
+     "answer": "3×5×7|3×7×5|5×3×7|5×7×3|7×3×5|7×5×3|105",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二3(2)",
+     "text": "求 3×5×7×7 與 2×3×5×7 的最小公倍數。（答案請用質因數分解回答，例如：2×3）",
+     "type": "text",
+     "answer": "2×3×5×7×7|2×3×7×5×7|2×3×7×7×5|2×5×3×7×7|2×5×7×3×7|2×5×7×7×3|2×7×3×5×7|2×7×3×7×5|2×7×5×3×7|2×7×5×7×3|2×7×7×3×5|2×7×7×5×3|3×2×5×7×7|3×2×7×5×7|3×2×7×7×5|3×5×2×7×7|3×5×7×2×7|3×5×7×7×2|3×7×2×5×7|3×7×2×7×5|3×7×5×2×7|3×7×5×7×2|3×7×7×2×5|3×7×7×5×2|5×2×3×7×7|5×2×7×3×7|5×2×7×7×3|5×3×2×7×7|5×3×7×2×7|5×3×7×7×2|5×7×2×3×7|5×7×2×7×3|5×7×3×2×7|5×7×3×7×2|5×7×7×2×3|5×7×7×3×2|7×2×3×5×7|7×2×3×7×5|7×2×5×3×7|7×2×5×7×3|7×2×7×3×5|7×2×7×5×3|7×3×2×5×7|7×3×2×7×5|7×3×5×2×7|7×3×5×7×2|7×3×7×2×5|7×3×7×5×2|7×5×2×3×7|7×5×2×7×3|7×5×3×2×7|7×5×3×7×2|7×5×7×2×3|7×5×7×3×2|7×7×2×3×5|7×7×2×5×3|7×7×3×2×5|7×7×3×5×2|7×7×5×2×3|7×7×5×3×2|1470",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三1",
+     "text": "有一疊撲克牌，每 6 張一數或每 7 張一數，都剛好可以數完，請問這疊撲克牌最少有幾張？",
+     "type": "num",
+     "answer": "42",
+     "points": 5,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三2",
+     "text": "一包糖果，平均分給 15 位或 36 位小朋友都剛好分完，請問這包糖果最少有多少顆？",
+     "type": "num",
+     "answer": "180",
+     "points": 5,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三3",
+     "text": "甲、乙兩人繞著周長 400 公尺的圓形運動場慢跑，甲每 8 分鐘跑完一圈，乙每 12 分鐘跑完一圈。今兩人同時從起點出發，請問下一次兩人在起點相遇是幾分鐘後？",
+     "type": "num",
+     "answer": "24",
+     "points": 5,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三4",
+     "text": "將 36 顆蘋果和 63 顆水梨平均放在數個水果籃裡，全部分完，而且每個水果籃裡的蘋果數量一樣多，每個水果籃裡的水梨數量也一樣多，請問最多可以有幾個水果籃？",
+     "type": "num",
+     "answer": "9",
+     "points": 5,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三5",
+     "text": "長方形的公佈欄長 294 公分、寬 180 公分，要貼滿大小相同的正方形色紙(邊長為整數)且邊與邊切齊不重疊，請問色紙的邊長最大為幾公分？",
+     "type": "num",
+     "answer": "6",
+     "points": 5,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三6",
+     "text": "數字 54 和數字 96 可以同時被一個整數整除，請問這個整數最大是多少？",
+     "type": "num",
+     "answer": "6",
+     "points": 5,
+     "ok": true,
+     "math": true
+    }
+   ]
+  },
+  {
+   "id": "EBY6-6-2-03",
+   "sid": "EBY6-6-2-03",
+   "title": "03 博幼四則運算基礎檢測卷 6-2 分數小數四則運算",
+   "topic": "分數小數四則運算",
+   "grade": 6,
+   "unit": "6-2",
+   "series": "03",
+   "ver": 1,
+   "status": "published",
+   "sourcePdfName": "(03)6-2  分數小數四則運算.pdf",
+   "declTotal": "100",
+   "files": [
+    "EBY6-6-2-03-pdf"
+   ],
+   "items": [
+    {
+     "no": "一1-1",
+     "text": "甲：3.14÷1　乙：3.14÷0.23　丙：3.14÷1.04\n由大到小在括號中填入甲、乙、丙代號：\n第一個括號（最大）應填？",
+     "type": "choice",
+     "answer": "B",
+     "points": 4,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": "A",
+       "t": "甲"
+      },
+      {
+       "k": "B",
+       "t": "乙"
+      },
+      {
+       "k": "C",
+       "t": "丙"
+      }
+     ]
+    },
+    {
+     "no": "一1-2",
+     "text": "甲：3.14÷1　乙：3.14÷0.23　丙：3.14÷1.04\n由大到小在括號中填入甲、乙、丙代號：\n第二個括號應填？",
+     "type": "choice",
+     "answer": "A",
+     "points": 4,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": "A",
+       "t": "甲"
+      },
+      {
+       "k": "B",
+       "t": "乙"
+      },
+      {
+       "k": "C",
+       "t": "丙"
+      }
+     ]
+    },
+    {
+     "no": "一1-3",
+     "text": "甲：3.14÷1　乙：3.14÷0.23　丙：3.14÷1.04\n由大到小在括號中填入甲、乙、丙代號：\n第三個括號（最小）應填？",
+     "type": "choice",
+     "answer": "C",
+     "points": 4,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": "A",
+       "t": "甲"
+      },
+      {
+       "k": "B",
+       "t": "乙"
+      },
+      {
+       "k": "C",
+       "t": "丙"
+      }
+     ]
+    },
+    {
+     "no": "一2-1",
+     "text": "2.34 ÷ 5.6 =（　）÷ 56",
+     "type": "num",
+     "answer": "23.4",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "一2-2",
+     "text": "2.34 ÷ 5.6 =（　）÷ 0.56",
+     "type": "num",
+     "answer": "0.234",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二1(1)",
+     "text": "計算下列各式的值：\n6 ÷ 1/4 =",
+     "type": "num",
+     "answer": "24",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二1(2)",
+     "text": "計算下列各式的值：\n3 3/4 ÷ 3/4 =",
+     "type": "num",
+     "answer": "5",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二1(3)",
+     "text": "計算下列各式的值：\n5/9 ÷ 20/27 =",
+     "type": "num",
+     "answer": "3/4",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二1(4)",
+     "text": "計算下列各式的值：\n2 4/7 ÷ 9/35 =",
+     "type": "num",
+     "answer": "10",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二1(5)",
+     "text": "計算下列各式的值：\n3 1/6 ÷ 2 1/9 =",
+     "type": "num",
+     "answer": "1又1/2",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二1(6)",
+     "text": "計算下列各式的值：\n34 ÷ 1.7 =",
+     "type": "num",
+     "answer": "20",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二1(7)",
+     "text": "計算下列各式的值：\n2.56 ÷ 3.2 =",
+     "type": "num",
+     "answer": "0.8",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二1(8)",
+     "text": "計算下列各式的值：\n62.5 ÷ 1.25 =",
+     "type": "num",
+     "answer": "50",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二2-1",
+     "text": "求商到整數位，並寫出餘數：5.67 ÷ 4.3\n商是（　）。",
+     "type": "num",
+     "answer": "1",
+     "points": 2,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二2-2",
+     "text": "求商到整數位，並寫出餘數：5.67 ÷ 4.3\n餘數是（　）。",
+     "type": "num",
+     "answer": "1.37",
+     "points": 2,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二3",
+     "text": "用四捨五入法，求商至小數點後第一位：7.2 ÷ 4.32 ≈（　）。",
+     "type": "num",
+     "answer": "1.7",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三1",
+     "text": "桌上有一張長方形紙片，長為 4 3/5 公分，面積為 3 1/15 平方公分，請問此長方形紙片的寬為多少公分？（長方形面積 = 長 × 寬）",
+     "type": "num",
+     "answer": "2/3",
+     "points": 8,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三2(1)",
+     "text": "一包麵粉重 23.4 公斤，錢老闆覺得太重了，想分裝成 5.6 公斤一袋，請問共可裝滿幾袋？",
+     "type": "num",
+     "answer": "4",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三2(2)",
+     "text": "一包麵粉重 23.4 公斤，錢老闆覺得太重了，想分裝成 5.6 公斤一袋，請問還剩下多少公斤的麵粉？",
+     "type": "num",
+     "answer": "1",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三3",
+     "text": "1 瓶汽水有 1 1/2 公升，小華喝掉了 15/22 公升，相當於喝掉多少瓶汽水？",
+     "type": "num",
+     "answer": "5/11",
+     "points": 8,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三4",
+     "text": "奕彤的年齡是虢貞年齡的 3/4 倍。若奕彤 24 歲，請問虢貞幾歲？",
+     "type": "num",
+     "answer": "32",
+     "points": 8,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三5",
+     "text": "將一條繩子剪成長度相等的 5 段，其中 4 段的長度和為 2 2/5 公尺，請問這條繩子未剪前的長度是多少公尺？",
+     "type": "num",
+     "answer": "3",
+     "points": 8,
+     "ok": true,
+     "math": true
+    }
+   ]
+  },
+  {
+   "id": "EBY6-6-3-03",
+   "sid": "EBY6-6-3-03",
+   "title": "03 博幼四則運算基礎檢測卷 6-3 比與比值",
+   "topic": "比與比值",
+   "grade": 6,
+   "unit": "6-3",
+   "series": "03",
+   "ver": 1,
+   "status": "published",
+   "sourcePdfName": "(03)6-3  比與比值.pdf",
+   "declTotal": "100",
+   "files": [
+    "EBY6-6-3-03-pdf"
+   ],
+   "items": [
+    {
+     "no": "一1(1)-1",
+     "text": "「1 斤柳丁 20 元，2 斤柳丁 40 元，3 斤柳丁 60 元、…」\n柳丁重量(斤)：1　2　3　4　5\n價格(元)：　20　40　60　（　）　（　）\n完成表格：4 斤柳丁的價格是（　）元。",
+     "type": "num",
+     "answer": "80",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "一1(1)-2",
+     "text": "「1 斤柳丁 20 元，2 斤柳丁 40 元，3 斤柳丁 60 元、…」\n柳丁重量(斤)：1　2　3　4　5\n價格(元)：　20　40　60　（　）　（　）\n完成表格：5 斤柳丁的價格是（　）元。",
+     "type": "num",
+     "answer": "100",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "一1(2)",
+     "text": "柳丁重量與價錢的比值是多少？（　）\n（用分數或小數作答）",
+     "type": "num",
+     "answer": "1/20|0.05",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "一1(3)",
+     "text": "請問柳丁的重量與價格是否成正比？",
+     "type": "choice",
+     "answer": "A",
+     "points": 4,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": "A",
+       "t": "是"
+      },
+      {
+       "k": "B",
+       "t": "否"
+      }
+     ]
+    },
+    {
+     "no": "一2",
+     "text": "和 4：3 相等的比有幾個？",
+     "type": "choice",
+     "answer": "D",
+     "points": 4,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": "A",
+       "t": "1 個"
+      },
+      {
+       "k": "B",
+       "t": "2 個"
+      },
+      {
+       "k": "C",
+       "t": "3 個"
+      },
+      {
+       "k": "D",
+       "t": "無限多個"
+      }
+     ]
+    },
+    {
+     "no": "一3",
+     "text": "甲：200c.c 的柳丁原汁＋300c.c 的水\n乙：100c.c 的柳丁原汁＋150c.c 的水\n丙：120c.c 的柳丁原汁＋180c.c 的水\n丁：300c.c 的柳丁原汁＋400c.c 的水\n請問哪三個人調出來的柳橙汁濃度是一樣的？",
+     "type": "choice",
+     "answer": "A",
+     "points": 4,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": "A",
+       "t": "甲、乙、丙"
+      },
+      {
+       "k": "B",
+       "t": "甲、乙、丁"
+      },
+      {
+       "k": "C",
+       "t": "甲、丙、丁"
+      },
+      {
+       "k": "D",
+       "t": "乙、丙、丁"
+      }
+     ]
+    },
+    {
+     "no": "二1(1)",
+     "text": "求出最簡整數比：24：60 =（　）\n（例如：2:3）",
+     "type": "text",
+     "answer": "2:5|2：5",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二1(2)",
+     "text": "求出最簡整數比：21：91 =（　）\n（例如：2:3）",
+     "type": "text",
+     "answer": "3:13|3：13",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二2(1)",
+     "text": "求出比值（化成最簡分數）：30：48 =（　）",
+     "type": "num",
+     "answer": "5/8",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二2(2)",
+     "text": "求出比值（化成最簡分數）：20：85 =（　）",
+     "type": "num",
+     "answer": "4/17",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二3(1)",
+     "text": "求出 □ 的值：1：3＝□：21",
+     "type": "num",
+     "answer": "7",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二3(2)",
+     "text": "求出 □ 的值：4：7＝20：□",
+     "type": "num",
+     "answer": "35",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二3(3)",
+     "text": "求出 □ 的值：7：□＝28：40",
+     "type": "num",
+     "answer": "10",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二3(4)",
+     "text": "求出 □ 的值：□：3＝60：15",
+     "type": "num",
+     "answer": "12",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二3(5)",
+     "text": "求出 □ 的值：15：27＝□：36",
+     "type": "num",
+     "answer": "20",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二3(6)",
+     "text": "求出 □ 的值：30：45＝20：□",
+     "type": "num",
+     "answer": "30",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三1",
+     "text": "補習班有 96 位學生，其中男生有 45 人，女生有 51 人，請問男生對女生人數的比值是多少？（化成最簡分數）",
+     "type": "num",
+     "answer": "15/17",
+     "points": 6,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三2",
+     "text": "某班戴眼鏡的學生人數與不戴眼鏡的學生人數比是 3：5，如果戴眼鏡的學生有 12 人，請問全班有幾人？",
+     "type": "num",
+     "answer": "32",
+     "points": 6,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三3",
+     "text": "一個長方形畫框的長為 120 公分，而長與寬的長度比為 12：7，請問畫框的寬為多少公分？",
+     "type": "num",
+     "answer": "70",
+     "points": 6,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三4-1",
+     "text": "有 3 打原子筆，以 5：4 的比例分給姊妹二人，請問姊姊得幾枝原子筆？",
+     "type": "num",
+     "answer": "20",
+     "points": 3,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三4-2",
+     "text": "有 3 打原子筆，以 5：4 的比例分給姊妹二人，請問妹妹得幾枝原子筆？",
+     "type": "num",
+     "answer": "16",
+     "points": 3,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三5",
+     "text": "牛奶盒上建議泡牛奶的方式為：600 c.c 的水要加 5 匙奶粉。今博幼某課輔班要用 3000c.c 的水來泡牛奶，若是按照牛奶盒上泡牛奶的建議，要加幾匙的奶粉？",
+     "type": "num",
+     "answer": "25",
+     "points": 6,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三6",
+     "text": "已知西瓜的重量與價錢成正比，若一顆 6 斤的西瓜賣 120 元。請問音寧買了一顆 8 斤的西瓜，要付多少元？",
+     "type": "num",
+     "answer": "160",
+     "points": 6,
+     "ok": true,
+     "math": true
+    }
+   ]
+  },
+  {
+   "id": "EBY6-6-4-03",
+   "sid": "EBY6-6-4-03",
+   "title": "03 博幼四則運算基礎檢測卷 6-4 怎樣解題",
+   "topic": "怎樣解題",
+   "grade": 6,
+   "unit": "6-4",
+   "series": "03",
+   "ver": 1,
+   "status": "published",
+   "sourcePdfName": "(03)6-4  怎樣解題.pdf",
+   "declTotal": "100",
+   "files": [
+    "EBY6-6-4-03-pdf"
+   ],
+   "items": [
+    {
+     "no": "一1-1",
+     "text": "彈珠超人將彈珠按照圖形排列的規則排列，請問圖(九)會用到（　）顆彈珠。",
+     "type": "num",
+     "answer": "36",
+     "points": 4,
+     "ok": true,
+     "math": true,
+     "img": "data/by-series03/q64-1.webp",
+     "imgAlt": "彈珠排列：圖(一)到圖(三)"
+    },
+    {
+     "no": "一1-2",
+     "text": "彈珠超人將彈珠按照圖形排列的規則排列，請問圖(十)會用到（　）顆彈珠。",
+     "type": "num",
+     "answer": "40",
+     "points": 4,
+     "ok": true,
+     "math": true,
+     "img": "data/by-series03/q64-1.webp",
+     "imgAlt": "彈珠排列：圖(一)到圖(三)"
+    },
+    {
+     "no": "一2-1",
+     "text": "以琳將正方形磁磚依圖(1)、圖(2)、圖(3)的規律排成大正方形，試問圖(9)需要使用（　）片磁磚。",
+     "type": "num",
+     "answer": "100",
+     "points": 4,
+     "ok": true,
+     "math": true,
+     "img": "data/by-series03/q64-2.webp",
+     "imgAlt": "磁磚排列：圖(1)到圖(3)"
+    },
+    {
+     "no": "一2-2",
+     "text": "以琳將正方形磁磚依圖(1)、圖(2)、圖(3)的規律排成大正方形，試問圖(10)需要使用（　）片磁磚。",
+     "type": "num",
+     "answer": "121",
+     "points": 4,
+     "ok": true,
+     "math": true,
+     "img": "data/by-series03/q64-2.webp",
+     "imgAlt": "磁磚排列：圖(1)到圖(3)"
+    },
+    {
+     "no": "一3",
+     "text": "把一條繩子摺成等長的 3 摺，用剪刀剪 4 刀，共可剪成（　）段。",
+     "type": "num",
+     "answer": "15",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "一4-1",
+     "text": "租車公司有 7 人座和 5 人座兩種車子，博幼基金會員工旅遊有 62 人參加，租了 10 輛車剛好坐滿，則一共租了（　）輛 7 人座的車子。",
+     "type": "num",
+     "answer": "6",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "一4-2",
+     "text": "租車公司有 7 人座和 5 人座兩種車子，博幼基金會員工旅遊有 62 人參加，租了 10 輛車剛好坐滿，則一共租了（　）輛 5 人座的車子。",
+     "type": "num",
+     "answer": "4",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "一5-1",
+     "text": "路邊的電線桿排成一排，相鄰兩根電線桿之間的距離是 6 公尺，則第 11 根到第 20 根電線桿之間有（　）個間隔。",
+     "type": "num",
+     "answer": "9",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "一5-2",
+     "text": "路邊的電線桿排成一排，相鄰兩根電線桿之間的距離是 6 公尺，則第 11 根到第 20 根電線桿之間的距離為（　）公尺。",
+     "type": "num",
+     "answer": "54",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "一6-1",
+     "text": "郭靖的年齡和楊過的年齡相差 55 歲，請問當郭靖的年齡恰好是楊過年齡 6 倍的時候，此時郭靖（　）歲。",
+     "type": "num",
+     "answer": "66",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "一6-2",
+     "text": "郭靖的年齡和楊過的年齡相差 55 歲，請問當郭靖的年齡恰好是楊過年齡 6 倍的時候，此時楊過（　）歲。",
+     "type": "num",
+     "answer": "11",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "一7(1)",
+     "text": "△☆☆◇◇◇△☆☆◇◇◇△☆☆◇◇◇…\n圖形每（　）個循環一次。",
+     "type": "num",
+     "answer": "6",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "一7(2)",
+     "text": "△☆☆◇◇◇△☆☆◇◇◇△☆☆◇◇◇…\n排到第 50 個的圖形為（　）。\n（請輸入 △、☆ 或 ◇）",
+     "type": "text",
+     "answer": "☆",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "一7(3)",
+     "text": "△☆☆◇◇◇△☆☆◇◇◇△☆☆◇◇◇…\n若這排圖形總共有 88 個，請問 ◇ 出現（　）次。",
+     "type": "num",
+     "answer": "43",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "一8",
+     "text": "已知小幼有 150 元，且小幼的錢是小博的 5 倍，則小博有（　）元。",
+     "type": "num",
+     "answer": "30",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二1",
+     "text": "博幼基金會的女員工人數是男員工人數的 4 倍，男員工有 50 人，請問男員工與女員工共有多少人？",
+     "type": "num",
+     "answer": "250",
+     "points": 5,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二2",
+     "text": "博幼基金會數學心算大賽，去年的參賽人數是 110 人，今年報名參加的人數比去年增加 0.2 倍，請問今年心算大賽有多少人報名參加？",
+     "type": "num",
+     "answer": "132",
+     "points": 5,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二3",
+     "text": "芸樺今年 18 歲，柏璁今年 14 歲，請問幾年後兩人的年齡和會是 40 歲？",
+     "type": "num",
+     "answer": "4",
+     "points": 5,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二4",
+     "text": "博幼書局的大特價，全面打 5 折，明龍買了一本打完折後 300 元的故事書，請問這本故事書的原價是多少元？",
+     "type": "num",
+     "answer": "600",
+     "points": 5,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二5",
+     "text": "音樂廳裡的座位，按照號碼從第一行第一列開始坐，每一列有 14 個座位，坐滿後再坐到下一列。貝多芬拿到的座位號碼是 130 號，請問貝多芬坐在第幾行第幾列？\n（例如：第3行第5列）",
+     "type": "text",
+     "answer": "第4行第10列|4行10列|第10行第4列|10行4列",
+     "points": 5,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二6",
+     "text": "在 512 公尺長的道路兩旁，每隔 32 公尺擺 1 張椅子，頭尾兩端都要擺，請問這條道路的兩旁總共擺了幾張椅子？",
+     "type": "num",
+     "answer": "34",
+     "points": 5,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二7",
+     "text": "將 10 張長 20 公分的紙用膠水黏接起來，塗膠水的接口處重疊 2 公分，請問 10 張紙全部黏接完後，全長是多少公分？",
+     "type": "num",
+     "answer": "182",
+     "points": 5,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二8",
+     "text": "有一個圓形公園，李伯伯想沿著公園的周圍種 42 棵樹，且每兩棵樹之間的間隔距離都相同。陳奶奶要在每兩棵樹中間各設置 1 張長椅，請問在這個圓形公園的周圍，總共可以設置多少張長椅？",
+     "type": "num",
+     "answer": "42",
+     "points": 5,
+     "ok": true,
+     "math": true
+    }
+   ]
+  },
+  {
+   "id": "EBY6-6-5-03",
+   "sid": "EBY6-6-5-03",
+   "title": "03 博幼四則運算基礎檢測卷 6-5 列式與等式",
+   "topic": "列式與等式",
+   "grade": 6,
+   "unit": "6-5",
+   "series": "03",
+   "ver": 1,
+   "status": "published",
+   "sourcePdfName": "(03)6-5  列式與等式.pdf",
+   "declTotal": "100",
+   "files": [
+    "EBY6-6-5-03-pdf"
+   ],
+   "items": [
+    {
+     "no": "一1",
+     "text": "依題目敘述列出算式或等式。\n冰箱裡原有 x 瓶果汁，媽媽又買了 7 瓶果汁放進冰箱，請問現在冰箱裡共有（　）瓶果汁。\n（請寫出算式或等式，未知數用 x）",
+     "type": "text",
+     "answer": "x+7|7+x",
+     "points": 3,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "一2",
+     "text": "依題目敘述列出算式或等式。\n媽媽買了 x 個蘋果，哥哥先吃掉了 7 顆蘋果，請問還剩下（　）顆蘋果。\n（請寫出算式或等式，未知數用 x）",
+     "type": "text",
+     "answer": "x-7",
+     "points": 3,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "一3",
+     "text": "依題目敘述列出算式或等式。\n老師將 x 顆糖果平分給 7 位小朋友，請問每位小朋友拿到（　）顆糖果。\n（請寫出算式或等式，未知數用 x）",
+     "type": "text",
+     "answer": "x÷7|x/7",
+     "points": 3,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "一4",
+     "text": "依題目敘述列出算式或等式。\n一個箱子裡裝有 x 顆水梨，爸爸買了 7 箱，請問爸爸總共買了（　）顆水梨。\n（請寫出算式或等式，未知數用 x）",
+     "type": "text",
+     "answer": "x×7|7×x|7x|x7",
+     "points": 3,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "一5",
+     "text": "依題目敘述列出算式或等式。\n妹妹的年齡是 x 歲，爸爸的年齡是妹妹的 3 倍少 9 歲，請問爸爸（　）歲。\n（請寫出算式或等式，未知數用 x）",
+     "type": "text",
+     "answer": "x×3-9|3×x-9|3x-9",
+     "points": 3,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "一6",
+     "text": "依題目敘述列出算式或等式。\n姊姊有一條 x 公分的緞帶，包禮物時用掉了 40 公分，剩下的緞帶平均分成 4 段，每段長 12 公分，請依題目列出等式。\n（請寫出算式或等式，未知數用 x）",
+     "type": "text",
+     "answer": "(x-40)÷4=12|(x-40)/4=12|12=(x-40)÷4|(x-40)÷4＝12",
+     "points": 3,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "一7",
+     "text": "依題目敘述列出算式或等式。\n已知籠子裡總共有 30 隻雞，其中公雞 x 隻、母雞 20 隻，請依題目列出等式。\n（請寫出算式或等式，未知數用 x）",
+     "type": "text",
+     "answer": "x+20=30|20+x=30|30=x+20|30=20+x|30-x=20|30-20=x",
+     "points": 3,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "一8",
+     "text": "依題目敘述列出算式或等式。\n某數加 3，再乘以 4 等於 20，若用 x 表示某數，請依題目列出等式。\n（請寫出算式或等式，未知數用 x）",
+     "type": "text",
+     "answer": "(x+3)×4=20|4×(x+3)=20|20=(x+3)×4|20=4×(x+3)",
+     "points": 3,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二1(1)",
+     "text": "求出下列各小題的值：\n當 x = 7 時，15 + x =",
+     "type": "num",
+     "answer": "22",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二1(2)",
+     "text": "求出下列各小題的值：\n當 x = 8 時，48 ÷ x =",
+     "type": "num",
+     "answer": "6",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二1(3)",
+     "text": "求出下列各小題的值：\n當 x = 9 時，19 − x =",
+     "type": "num",
+     "answer": "10",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二1(4)",
+     "text": "求出下列各小題的值：\n當 x = 10 時，x × 6 =",
+     "type": "num",
+     "answer": "60",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二1(5)",
+     "text": "求出下列各小題的值：\n當 x = 11 時，(14 + x) ÷ 5 =",
+     "type": "num",
+     "answer": "5",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二1(6)",
+     "text": "求出下列各小題的值：\n當 x = 12 時，3 × x + 5 =",
+     "type": "num",
+     "answer": "41",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二2(1)",
+     "text": "求出下列各小題中 x 的值：\nx − 11 = 5",
+     "type": "num",
+     "answer": "16",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二2(2)",
+     "text": "求出下列各小題中 x 的值：\n10 + x = 23",
+     "type": "num",
+     "answer": "13",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二2(3)",
+     "text": "求出下列各小題中 x 的值：\nx × 9 = 108",
+     "type": "num",
+     "answer": "12",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二2(4)",
+     "text": "求出下列各小題中 x 的值：\nx ÷ 8 = 7",
+     "type": "num",
+     "answer": "56",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三1-1",
+     "text": "一張電影票 x 元，柏璁一家 6 個人去看電影，共付了 1500 元，請問一張電影票多少元？\n請依題目列出等式：",
+     "type": "text",
+     "answer": "x×6=1500|6×x=1500|1500=x×6|1500=6×x|1500÷x=6|1500÷6=x|x=1500÷6",
+     "points": 3,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三1-2",
+     "text": "一張電影票 x 元，柏璁一家 6 個人去看電影，共付了 1500 元，請問一張電影票多少元？\n再算算看，x =（　）。",
+     "type": "num",
+     "answer": "250",
+     "points": 3,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三2-1",
+     "text": "端午節到了，言傑老師準備了 x 顆粽子分送給班上 9 位學生，若每位學生拿到了 3 顆粽子，請問言傑老師一共準備了幾顆粽子？\n請依題目列出等式：",
+     "type": "text",
+     "answer": "x÷9=3|x/9=3|3=x÷9|9×3=x|x=9×3|3×9=x",
+     "points": 3,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三2-2",
+     "text": "端午節到了，言傑老師準備了 x 顆粽子分送給班上 9 位學生，若每位學生拿到了 3 顆粽子，請問言傑老師一共準備了幾顆粽子？\n再算算看，x =（　）。",
+     "type": "num",
+     "answer": "27",
+     "points": 3,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三3-1",
+     "text": "海綿寶寶現在有 x 元，若是他再存 250 元，就能購買一個 600 元的海灘遊俠公仔，請問海綿寶寶現在有多少元？\n請依題目列出等式：",
+     "type": "text",
+     "answer": "x+250=600|250+x=600|600=x+250|600=250+x|600-250=x|x=600-250|600-x=250",
+     "points": 3,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三3-2",
+     "text": "海綿寶寶現在有 x 元，若是他再存 250 元，就能購買一個 600 元的海灘遊俠公仔，請問海綿寶寶現在有多少元？\n再算算看，x =（　）。",
+     "type": "num",
+     "answer": "350",
+     "points": 3,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三4-1",
+     "text": "章魚哥蒐集了 x 顆彈珠，拿了 25 顆跟派大星換了一把薩克斯風後，還剩下 33 顆彈珠，請問章魚哥原本蒐集了幾顆彈珠？\n請依題目列出等式：",
+     "type": "text",
+     "answer": "x-25=33|33=x-25|x=33+25|25+33=x|33+25=x|x-33=25",
+     "points": 3,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三4-2",
+     "text": "章魚哥蒐集了 x 顆彈珠，拿了 25 顆跟派大星換了一把薩克斯風後，還剩下 33 顆彈珠，請問章魚哥原本蒐集了幾顆彈珠？\n再算算看，x =（　）。",
+     "type": "num",
+     "answer": "58",
+     "points": 3,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三5-1",
+     "text": "媽媽在市場買了一箱 x 元的葡萄，結帳時媽媽給店員 1000 元，店員找了 550 元給媽媽，請問葡萄一箱多少元？\n請依題目列出等式：",
+     "type": "text",
+     "answer": "1000-x=550|550=1000-x|x+550=1000|550+x=1000|1000=x+550|1000=550+x|1000-550=x|x=1000-550",
+     "points": 3,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三5-2",
+     "text": "媽媽在市場買了一箱 x 元的葡萄，結帳時媽媽給店員 1000 元，店員找了 550 元給媽媽，請問葡萄一箱多少元？\n再算算看，x =（　）。",
+     "type": "num",
+     "answer": "450",
+     "points": 3,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三6-1",
+     "text": "一包巧克力有 90 顆，正忠老師將一包巧克力平分給 x 位小朋友，每位小朋友分得 10 顆，請問有幾位小朋友拿到巧克力？\n請依題目列出等式：",
+     "type": "text",
+     "answer": "90÷x=10|90/x=10|10=90÷x|x×10=90|10×x=90|90=x×10|90=10×x|90÷10=x|x=90÷10",
+     "points": 3,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三6-2",
+     "text": "一包巧克力有 90 顆，正忠老師將一包巧克力平分給 x 位小朋友，每位小朋友分得 10 顆，請問有幾位小朋友拿到巧克力？\n再算算看，x =（　）。",
+     "type": "num",
+     "answer": "9",
+     "points": 3,
+     "ok": true,
+     "math": true
+    }
+   ]
+  },
+  {
+   "id": "EBY6-6-6-03",
+   "sid": "EBY6-6-6-03",
+   "title": "03 博幼四則運算基礎檢測卷 6-6 分數小數混合四則運算",
+   "topic": "分數小數混合四則運算",
+   "grade": 6,
+   "unit": "6-6",
+   "series": "03",
+   "ver": 1,
+   "status": "published",
+   "sourcePdfName": "(03)6-6  分數小數混合四則運算.pdf",
+   "declTotal": "100",
+   "files": [
+    "EBY6-6-6-03-pdf"
+   ],
+   "items": [
+    {
+     "no": "一1",
+     "text": "已知 6 2/3 × 5 7/8 − 2 2/9 × 5 7/8 = (6 2/3 − 2 2/9) × □，請問 □ =（　）。\n（假分數請用帶分數作答）",
+     "type": "text",
+     "answer": "5又7/8|47/8",
+     "points": 2,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "一2",
+     "text": "已知 2/3 × 2 7/8 + 2/3 × 3 4/5 = 2/3 × (△ + 3 4/5)，請問 △ =（　）。\n（假分數請用帶分數作答）",
+     "type": "text",
+     "answer": "2又7/8|23/8",
+     "points": 2,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "一3",
+     "text": "已知 1/3 ÷ 5/4 = 1/3 × ○，請問 ○ =（　）。",
+     "type": "text",
+     "answer": "4/5",
+     "points": 2,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "一4",
+     "text": "若甲 × 1/3 = 乙 × 1/4 = 丙 × 1/5，且甲、乙、丙三數皆為正數，請問甲、乙、丙三數的大小關係為何？",
+     "type": "choice",
+     "answer": "A",
+     "points": 2,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": "A",
+       "t": "甲 < 乙 < 丙"
+      },
+      {
+       "k": "B",
+       "t": "甲 > 乙 > 丙"
+      },
+      {
+       "k": "C",
+       "t": "乙 < 甲 < 丙"
+      },
+      {
+       "k": "D",
+       "t": "丙 < 乙 < 甲"
+      }
+     ]
+    },
+    {
+     "no": "一5(1)",
+     "text": "在（　）中填入＞、＜或＝：\n1/2 × 1/3 × 1/4 （　） 1/3 × 1/4 × 1/5",
+     "type": "choice",
+     "answer": ">",
+     "points": 2,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": ">"
+      },
+      {
+       "k": "<"
+      },
+      {
+       "k": "="
+      }
+     ]
+    },
+    {
+     "no": "一5(2)",
+     "text": "在（　）中填入＞、＜或＝：\n2.6 ÷ 7 + 4.4 ÷ 7 （　） (2.6 + 4.4) ÷ 7",
+     "type": "choice",
+     "answer": "=",
+     "points": 2,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": ">"
+      },
+      {
+       "k": "<"
+      },
+      {
+       "k": "="
+      }
+     ]
+    },
+    {
+     "no": "一5(3)",
+     "text": "在（　）中填入＞、＜或＝：\n3/4 − (1/3 + 1/6) （　） 3/4 − 1/3 − 1/6",
+     "type": "choice",
+     "answer": "=",
+     "points": 2,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": ">"
+      },
+      {
+       "k": "<"
+      },
+      {
+       "k": "="
+      }
+     ]
+    },
+    {
+     "no": "一5(4)",
+     "text": "在（　）中填入＞、＜或＝：\n3/5 ÷ (5/6 × 3/4) （　） 3/5 ÷ 5/6 ÷ 3/4",
+     "type": "choice",
+     "answer": "=",
+     "points": 2,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": ">"
+      },
+      {
+       "k": "<"
+      },
+      {
+       "k": "="
+      }
+     ]
+    },
+    {
+     "no": "一5(5)",
+     "text": "在（　）中填入＞、＜或＝：\n6.5 + (5.2 − 4.3) （　） 6.5 + 5.2 + 4.3",
+     "type": "choice",
+     "answer": "<",
+     "points": 2,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": ">"
+      },
+      {
+       "k": "<"
+      },
+      {
+       "k": "="
+      }
+     ]
+    },
+    {
+     "no": "一5(6)",
+     "text": "在（　）中填入＞、＜或＝：\n0.63 ÷ 0.7 （　） 0.63 ÷ 7/10",
+     "type": "choice",
+     "answer": "=",
+     "points": 2,
+     "ok": true,
+     "math": true,
+     "options": [
+      {
+       "k": ">"
+      },
+      {
+       "k": "<"
+      },
+      {
+       "k": "="
+      }
+     ]
+    },
+    {
+     "no": "二1",
+     "text": "4 3/4 − 2 1/3 + 3 5/6 =",
+     "type": "num",
+     "answer": "6又1/4",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二2",
+     "text": "3 2/3 + (4 7/15 − 2 1/5) =",
+     "type": "num",
+     "answer": "5又14/15",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二3",
+     "text": "3 3/8 ÷ 1 4/5 × 5 1/3 =",
+     "type": "num",
+     "answer": "10",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二4",
+     "text": "2 2/5 × (3 5/9 ÷ 1 1/15) =",
+     "type": "num",
+     "answer": "8",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二5",
+     "text": "2 1/7 × 5 1/4 − 1 2/3 × 5 1/4 =",
+     "type": "num",
+     "answer": "2又1/2",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二6",
+     "text": "1 1/2 ÷ 2 2/3 + 1 1/2 ÷ 4 4/5 =",
+     "type": "num",
+     "answer": "7/8",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二7",
+     "text": "7.89 − (4.56 − 2.34) =",
+     "type": "num",
+     "answer": "5.67",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二8",
+     "text": "1.08 ÷ 9 × 0.5 =",
+     "type": "num",
+     "answer": "0.06",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二9",
+     "text": "7.6 × 4.5 + 7.6 × 5.5 =",
+     "type": "num",
+     "answer": "76",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "二10",
+     "text": "5 1/4 × (0.6 − 2/5) =\n（可以用分數或小數作答）",
+     "type": "num",
+     "answer": "1.05",
+     "points": 4,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三1",
+     "text": "姊姊買了 1 包 2 3/4 公斤的糖果，先分給妹妹 0.75 公斤的糖果，再分給弟弟 1 1/8 公斤的糖果，請問姊姊最後剩下多少公斤的糖果？",
+     "type": "num",
+     "answer": "7/8",
+     "points": 8,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三2",
+     "text": "芸樺老師將 3 1/2 公升的牛奶和 2.5 公升的紅茶混合成一大桶奶茶之後，再平分成 10 杯給課輔班的 10 位小朋友喝，請問每位小朋友分到幾公升的奶茶？",
+     "type": "num",
+     "answer": "0.6",
+     "points": 8,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三3",
+     "text": "某台車子每 0.5 公升的汽油可以行駛 1.2 公里，請問此台車子加了 40 2/3 公升的汽油後，能夠行駛幾公里？",
+     "type": "num",
+     "answer": "97.6",
+     "points": 8,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三4",
+     "text": "游泳池裡有兩條水管可注水，已知甲水管每分鐘可注水 12 5/14 公升，乙水管每分鐘可注水 18 3/7 公升。今天甲、乙兩水管同時注水 3 1/2 分鐘，請問游泳池裡共注水多少公升？（假分數請用帶分數作答）",
+     "type": "num",
+     "answer": "107又3/4",
+     "points": 8,
+     "ok": true,
+     "math": true
+    },
+    {
+     "no": "三5",
+     "text": "一罐草莓果醬重 5 8/9 公斤，一罐葡萄果醬重 4 2/3 公斤，阿榮買了 6 罐草莓果醬放進甲籃子中、買了 6 罐葡萄果醬放進乙籃子中，請問甲、乙兩個籃子相差幾公斤？（假分數請用帶分數作答）",
+     "type": "num",
+     "answer": "7又1/3",
+     "points": 8,
      "ok": true,
      "math": true
     }

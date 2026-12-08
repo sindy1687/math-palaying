@@ -1,0 +1,243 @@
+{
+ "kind": "mf-formal-exam",
+ "v": 1,
+ "files": [
+  {
+   "id": "EBY1-1-4-01-pdf",
+   "name": "(01)1-4  100以內的加減.pdf",
+   "type": "application/pdf",
+   "url": "by-grade1/1-4.pdf",
+   "previews": [
+    "by-grade1/1-4-1.webp",
+    "by-grade1/1-4-2.webp"
+   ]
+  }
+ ],
+ "exams": [
+  {
+   "id": "EBY1-1-4-01",
+   "sid": "EBY1-1-4-01",
+   "title": "01 博幼四則運算基礎檢測卷 1-4 100以內的加減",
+   "topic": "100以內的加減",
+   "grade": 1,
+   "unit": "1-4",
+   "ver": 1,
+   "status": "published",
+   "sourcePdfName": "(01)1-4  100以內的加減.pdf",
+   "declTotal": "100",
+   "files": [
+    "EBY1-1-4-01-pdf"
+   ],
+   "items": [
+    {
+     "no": "一1(1)",
+     "text": "數一數，寫出正確的金額。\n有（　）元。",
+     "type": "num",
+     "answer": "71",
+     "points": 3,
+     "ok": true,
+     "img": "data/by-grade1/coins-1.webp",
+     "imgAlt": "硬幣排列圖"
+    },
+    {
+     "no": "一1(2)",
+     "text": "數一數，寫出正確的金額。\n有（　）元。",
+     "type": "num",
+     "answer": "29",
+     "points": 3,
+     "ok": true,
+     "img": "data/by-grade1/coins-2.webp",
+     "imgAlt": "硬幣排列圖"
+    },
+    {
+     "no": "一1(3)",
+     "text": "數一數，寫出正確的金額。\n有（　）元。",
+     "type": "num",
+     "answer": "36",
+     "points": 3,
+     "ok": true,
+     "img": "data/by-grade1/coins-3.webp",
+     "imgAlt": "硬幣排列圖"
+    },
+    {
+     "no": "一1(4)",
+     "text": "數一數，寫出正確的金額。\n有（　）元。",
+     "type": "num",
+     "answer": "42",
+     "points": 3,
+     "ok": true,
+     "img": "data/by-grade1/coins-4.webp",
+     "imgAlt": "硬幣排列圖"
+    },
+    {
+     "no": "一2(1)-1",
+     "text": "根據提示，寫出正確的數字。\n8 ＋ 9 ＝ 17\n（　）− 9 ＝ 8",
+     "type": "num",
+     "answer": "17",
+     "points": 3,
+     "ok": true
+    },
+    {
+     "no": "一2(1)-2",
+     "text": "根據提示，寫出正確的數字。\n8 ＋ 9 ＝ 17\n17 −（　）＝ 9",
+     "type": "num",
+     "answer": "8",
+     "points": 3,
+     "ok": true
+    },
+    {
+     "no": "一2(2)-1",
+     "text": "根據提示，寫出正確的數字。\n13 − 6 ＝ 7\n7 ＋ 6 ＝（　）",
+     "type": "num",
+     "answer": "13",
+     "points": 3,
+     "ok": true
+    },
+    {
+     "no": "一2(2)-2",
+     "text": "根據提示，寫出正確的數字。\n13 − 6 ＝ 7\n13 − 7 ＝（　）",
+     "type": "num",
+     "answer": "6",
+     "points": 3,
+     "ok": true
+    },
+    {
+     "no": "二1",
+     "text": "52 ＋ 6 ＝（　）",
+     "type": "num",
+     "answer": "58",
+     "points": 4,
+     "ok": true
+    },
+    {
+     "no": "二2",
+     "text": "48 ＋ 9 ＝（　）",
+     "type": "num",
+     "answer": "57",
+     "points": 4,
+     "ok": true
+    },
+    {
+     "no": "二3",
+     "text": "63 − 3 ＝（　）",
+     "type": "num",
+     "answer": "60",
+     "points": 4,
+     "ok": true
+    },
+    {
+     "no": "二4",
+     "text": "36 − 8 ＝（　）",
+     "type": "num",
+     "answer": "28",
+     "points": 4,
+     "ok": true
+    },
+    {
+     "no": "二5",
+     "text": "27 ＋ 7 ＝（　）",
+     "type": "num",
+     "answer": "34",
+     "points": 4,
+     "ok": true
+    },
+    {
+     "no": "二6",
+     "text": "39 − 5 ＝（　）",
+     "type": "num",
+     "answer": "34",
+     "points": 4,
+     "ok": true
+    },
+    {
+     "no": "二7",
+     "text": "90 − 10 ＝（　）",
+     "type": "num",
+     "answer": "80",
+     "points": 4,
+     "ok": true
+    },
+    {
+     "no": "二8",
+     "text": "56 ＋ 40 ＝（　）",
+     "type": "num",
+     "answer": "96",
+     "points": 4,
+     "ok": true
+    },
+    {
+     "no": "二9",
+     "text": "81 − 6 ＝（　）",
+     "type": "num",
+     "answer": "75",
+     "points": 4,
+     "ok": true
+    },
+    {
+     "no": "三1",
+     "text": "魚缸裡原本有 5 條魚，哥哥又放了 26 條進去，請問現在魚缸裡一共有幾條魚？",
+     "type": "num",
+     "answer": "31",
+     "points": 5,
+     "ok": true
+    },
+    {
+     "no": "三2",
+     "text": "樹上有 34 隻毛毛蟲，如果地上的毛毛蟲比樹上的多了 10 隻，請問地上有幾隻毛毛蟲？",
+     "type": "num",
+     "answer": "44",
+     "points": 5,
+     "ok": true
+    },
+    {
+     "no": "三3",
+     "text": "大雄原本有 46 張卡片，被胖虎拿走了 9 張，請問大雄還剩下幾張卡片？",
+     "type": "num",
+     "answer": "37",
+     "points": 5,
+     "ok": true
+    },
+    {
+     "no": "三4",
+     "text": "維尼有 67 顆糖果，如果瑞比的糖果比維尼少了 7 顆，請問瑞比有幾顆糖果？",
+     "type": "num",
+     "answer": "60",
+     "points": 5,
+     "ok": true
+    },
+    {
+     "no": "三5",
+     "text": "小蕾有 33 張貼紙，小蕾比小琴少了 20 張，請問小琴有幾張貼紙？",
+     "type": "num",
+     "answer": "53",
+     "points": 5,
+     "ok": true
+    },
+    {
+     "no": "三6",
+     "text": "某松鼠族群裡有 91 隻灰松鼠和 8 隻黑松鼠，請問族群裡的灰松鼠比黑松鼠多了幾隻？",
+     "type": "num",
+     "answer": "83",
+     "points": 5,
+     "ok": true
+    },
+    {
+     "no": "三7",
+     "text": "阿丁買了 16 朵玫瑰花，阿奇買了 4 朵，阿玉買了 29 朵，請問三人一共買了幾朵玫瑰花？",
+     "type": "num",
+     "answer": "49",
+     "points": 5,
+     "ok": true
+    },
+    {
+     "no": "三8",
+     "text": "貨架上原有 18 罐汽水，被買走 6 罐後，店員又補上了 11 罐，請問現在貨架上一共有幾罐汽水？",
+     "type": "num",
+     "answer": "23",
+     "points": 5,
+     "ok": true
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,1005 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LINE 貼圖裁剪工具</title>
+  <script src="./mobile.js"></script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f0f4f8;
+      --card: #ffffff;
+      --text: #333;
+      --muted: #666;
+      --line: #e3e8ee;
+      --blue: #64b5f6;
+      --blue-dark: #42a5f5;
+      --blue-ink: #01579b;
+      --blue-soft: #e3f2fd;
+      --green: #66bb6a;
+      --green-dark: #4caf50;
+      --red: #e57373;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Segoe UI", "微軟正黑體", Arial, sans-serif;
+      background: var(--bg);
+      margin: 0;
+      padding: 0 20px 40px;
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* 導航列 */
+    nav { width: 100%; padding: 15px 0; margin-bottom: 10px; }
+    nav div { max-width: 900px; margin: 0 auto; display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; }
+    nav a {
+      padding: 10px 20px; border: 2px solid var(--blue); background: var(--blue-soft);
+      color: var(--blue-ink); text-decoration: none; font-weight: bold; border-radius: 5px;
+      box-shadow: 0 2px 5px rgba(0,0,0,.1); min-width: 120px; text-align: center;
+      transition: background-color .2s, box-shadow .2s;
+    }
+    nav a:hover { background: #bbdefb; box-shadow: 0 4px 8px rgba(0,0,0,.15); }
+    nav a[aria-current="page"] { background: #64b5f6; color: #fff; }
+
+    #container {
+      background: var(--card); padding: 25px; border-radius: 12px;
+      box-shadow: 0 6px 20px rgba(0,0,0,.1); max-width: 900px; width: 100%;
+    }
+    #header { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 20px; }
+    #title {
+      background: linear-gradient(135deg, #e0f7fa, #fff9c4); text-align: center;
+      padding: 10px 18px; border-radius: 10px; font-size: 22px; margin: 0;
+      box-shadow: 1px 1px 5px rgba(0,0,0,.1);
+    }
+    #countDisplay {
+      padding: 8px 12px; background: #e1f5fe; color: var(--blue-ink); border-radius: 5px;
+      font-weight: bold; font-size: 15px; border: 1px solid #b3e5fc;
+    }
+    #countDisplay small { font-weight: normal; color: var(--muted); }
+
+    /* 上傳區 */
+    #dropZone {
+      border: 2px dashed #b0bec5; border-radius: 10px; padding: 22px; text-align: center;
+      cursor: pointer; color: var(--muted); transition: background-color .2s, border-color .2s;
+    }
+    #dropZone.drag, #dropZone:hover { background: var(--blue-soft); border-color: var(--blue); }
+    #dropZone strong { color: var(--blue-ink); font-size: 17px; }
+    #upload { display: none; }
+
+    h3 { margin: 26px 0 12px; font-size: 17px; }
+    .panel { border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin-top: 16px; }
+    .panel-title { font-weight: bold; margin-bottom: 12px; color: var(--blue-ink); }
+
+    /* 表單 */
+    .fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px 14px; }
+    .field label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+    .field input, .field select {
+      width: 100%; padding: 7px 8px; border: 1px solid #cfd8dc; border-radius: 6px; font-size: 15px; background: #fff;
+    }
+    .checks { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 14px; align-items: center; }
+    .checks label { display: flex; align-items: center; gap: 6px; font-size: 15px; cursor: pointer; }
+    .checks input[type="range"] { width: 120px; }
+    .hint { font-size: 13px; color: var(--muted); margin-top: 10px; line-height: 1.5; }
+
+    /* 模式分頁 */
+    .tabs { display: flex; gap: 8px; margin-top: 20px; }
+    .tab {
+      flex: 1; padding: 11px; border: 2px solid var(--line); background: #fafbfc; border-radius: 8px;
+      font-size: 16px; font-weight: bold; cursor: pointer; color: var(--muted);
+    }
+    .tab.active { border-color: var(--blue); background: var(--blue-soft); color: var(--blue-ink); }
+    .mode { display: none; }
+    .mode.active { display: block; }
+
+    /* 按鈕 */
+    .btn {
+      padding: 10px 20px; border: none; border-radius: 6px; font-weight: bold; font-size: 15px;
+      cursor: pointer; transition: background-color .2s; color: #fff; background: var(--blue);
+    }
+    .btn:hover { background: var(--blue-dark); }
+    .btn.big { padding: 13px 30px; font-size: 18px; }
+    .btn.green { background: var(--green); }
+    .btn.green:hover { background: var(--green-dark); }
+    .btn.gray { background: #e0e0e0; color: #333; }
+    .btn.gray:hover { background: #d5d5d5; }
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; align-items: center; }
+
+    /* 格線畫布 */
+    #gridWrap { margin-top: 14px; text-align: center; }
+    #gridCanvas { max-width: 100%; height: auto; border-radius: 6px; cursor: move; touch-action: none; background: repeating-conic-gradient(#eee 0 25%, #fff 0 50%) 0 0/16px 16px; }
+
+    #manualWrap { margin-top: 14px; max-height: 70vh; }
+    #manualImg { display: block; max-width: 100%; }
+
+    .empty { color: var(--muted); text-align: center; padding: 30px 10px; }
+
+    /* 結果 */
+    #preview { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 14px; }
+    .preview-block {
+      position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px;
+      padding: 10px; border-radius: 8px; border: 1px solid #eee; box-shadow: 0 2px 8px rgba(0,0,0,.08);
+    }
+    .preview-block canvas {
+      width: 100%; height: auto; border: 1px solid #ddd; border-radius: 4px;
+      background: repeating-conic-gradient(#eee 0 25%, #fff 0 50%) 0 0/12px 12px;
+    }
+    .preview-block .name { font-size: 13px; color: var(--muted); }
+    .downloadBtn {
+      width: 100%; padding: 7px 10px; background: #81c784; color: #fff; text-decoration: none;
+      border-radius: 5px; font-weight: bold; font-size: 14px; text-align: center;
+    }
+    .downloadBtn:hover { background: var(--green); }
+    .card-actions { display: flex; gap: 6px; width: 100%; }
+    .card-actions .downloadBtn, .card-actions .shareOne { flex: 1; min-width: 0; white-space: nowrap; padding: 7px 2px; font-size: 13px; }
+    .shareOne {
+      flex: 1; padding: 7px 6px; border: none; border-radius: 5px; background: var(--blue); color: #fff;
+      font-weight: bold; font-size: 14px; cursor: pointer;
+    }
+    .shareOne:hover { background: var(--blue-dark); }
+    .delBtn {
+      position: absolute; top: 4px; right: 4px; width: 26px; height: 26px; border-radius: 50%;
+      border: none; background: rgba(0,0,0,.45); color: #fff; cursor: pointer; font-size: 14px; line-height: 26px;
+    }
+    .delBtn:hover { background: var(--red); }
+    .starBtn {
+      position: absolute; top: 4px; left: 4px; height: 26px; padding: 0 9px; border-radius: 13px;
+      border: none; background: rgba(0,0,0,.35); color: #fff; cursor: pointer; font-size: 12px;
+    }
+    .starBtn:hover { background: rgba(0,0,0,.55); }
+    .preview-block.is-main { border-color: #ffb300; box-shadow: 0 0 0 2px #ffb300; }
+    .preview-block.is-main .starBtn { background: #ffb300; color: #333; font-weight: bold; }
+    #zipMsg { font-size: 14px; color: var(--muted); }
+
+    .info {
+      margin-top: 30px; padding: 15px; background: #f5f5f5; border-radius: 8px;
+      font-size: 15px; line-height: 1.6; border: 1px solid #eee;
+    }
+    .info strong { color: #007bff; }
+    .ext-links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+    .ext-links a {
+      padding: 10px 20px; border: 2px solid var(--blue); border-radius: 5px; text-decoration: none;
+      color: #007bff; font-size: 16px; transition: background-color .2s, color .2s;
+    }
+    .ext-links a:hover { background: var(--blue); color: #fff; }
+    .ext-links a.canva { border-color: #81c784; color: var(--green-dark); }
+    .ext-links a.canva:hover { background: #81c784; color: #fff; }
+
+    #toast {
+      position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #333; color: #fff;
+      padding: 10px 18px; border-radius: 8px; font-size: 14px; opacity: 0; pointer-events: none; transition: opacity .25s;
+    }
+    #toast.show { opacity: .92; }
+
+    @media (max-width: 600px) {
+      body { padding: 0 12px 20px; }
+      #container { padding: 15px; }
+      #title { font-size: 19px; }
+      nav div { gap: 10px; }
+      nav a { min-width: unset; flex-grow: 1; padding: 8px 12px; font-size: 15px; }
+      .btn.big { width: 100%; }
+      #preview { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <nav>
+    <div>
+      <a href="./index.html">🏠 主頁</a>
+      <a href="./sticker.html" aria-current="page">✂️ 貼圖裁切</a>
+      <a href="./cropper.html">📑Main & Tab 切割</a>
+      <a href="./prompts.html">📝 GPT 指令集</a>
+      <a href="./publish.html">🚀 上架小幫手</a>
+    </div>
+  </nav>
+
+  <div id="container">
+    <div id="header">
+      <h2 id="title">🎨 LINE 貼圖裁剪工具 ✂️</h2>
+      <div id="countDisplay">目前裁切張數：0</div>
+    </div>
+
+    <div id="dropZone">
+      <strong>📂 點此選擇圖片</strong><br>
+      或把圖片拖曳到這裡 / 直接 Ctrl+V 貼上
+      <input type="file" id="upload" accept="image/*">
+    </div>
+
+    <!-- 輸出設定 -->
+    <div class="panel">
+      <div class="panel-title">⚙️ 輸出設定</div>
+      <div class="fields">
+        <div class="field">
+          <label for="preset">尺寸預設</label>
+          <select id="preset">
+            <option value="370x320">LINE 貼圖 370×320（最大）</option>
+            <option value="320x320" selected>正方形 320×320</option>
+            <option value="240x240">主要圖片 240×240</option>
+            <option value="96x74">聊天室標籤 96×74</option>
+            <option value="custom">自訂</option>
+          </select>
+        </div>
+        <div class="field"><label for="outW">輸出寬 (px)</label><input type="number" id="outW" value="320" min="10" step="2"></div>
+        <div class="field"><label for="outH">輸出高 (px)</label><input type="number" id="outH" value="320" min="10" step="2"></div>
+        <div class="field"><label for="margin">留白 (px)</label><input type="number" id="margin" value="10" min="0" step="1"></div>
+      </div>
+      <div class="checks">
+        <label><input type="checkbox" id="optTrim" checked> 🎯 智慧置中（自動找圖案並置中）</label>
+        <label><input type="checkbox" id="optRemoveBg" checked> 🪄 背景去背（轉透明）</label>
+        <label>容許度 <input type="range" id="tolerance" min="3" max="120" value="15"> <span id="tolVal">15</span></label>
+      </div>
+      <div class="hint">
+        智慧置中：每格裡自動偵測圖案範圍，等比縮放後置中，解決 AI 圖「圖案偏一邊」的問題；空白格會自動略過。<br>
+        背景去背：LINE 貼圖必須是透明背景，建議保持開啟。會從邊緣往內把和背景相近的顏色變透明，貼圖內部的白色會保留。<br>容許度：淺灰、淺藍背景用 15（保留白色描邊）；綠幕可以調到 40；米白背景要降到 5。去不乾淨就調高，吃到圖案就調低。
+      </div>
+    </div>
+
+    <!-- 模式 -->
+    <div class="tabs">
+      <button class="tab active" data-mode="grid">🔲 格線自動裁切</button>
+      <button class="tab" data-mode="manual">✂️ 手動裁切</button>
+    </div>
+
+    <div class="mode active" id="mode-grid">
+      <div class="panel">
+        <div class="fields">
+          <div class="field"><label for="cols">欄數（橫）</label><input type="number" id="cols" value="3" min="1" max="20"></div>
+          <div class="field"><label for="rows">列數（直）</label><input type="number" id="rows" value="3" min="1" max="20"></div>
+          <div class="field"><label for="cellW">每格寬 (px)</label><input type="number" id="cellW" value="0" min="1"></div>
+          <div class="field"><label for="cellH">每格高 (px)</label><input type="number" id="cellH" value="0" min="1"></div>
+          <div class="field"><label for="offX">起點 X</label><input type="number" id="offX" value="0"></div>
+          <div class="field"><label for="offY">起點 Y</label><input type="number" id="offY" value="0"></div>
+          <div class="field"><label for="gapX">水平間距</label><input type="number" id="gapX" value="0" min="0"></div>
+          <div class="field"><label for="gapY">垂直間距</label><input type="number" id="gapY" value="0" min="0"></div>
+        </div>
+        <div class="btn-row">
+          <button class="btn" id="detectBtn">🤖 自動偵測位置</button>
+          <button class="btn gray" id="evenBtn">⚖️ 依欄列平均分割</button>
+          <button class="btn gray" id="fillBtn">📐 依格子大小算欄列</button>
+          <span id="imgInfo" class="hint" style="margin:0"></span>
+        </div>
+        <div class="hint" id="modeHint"></div>
+        <div id="gridWrap">
+          <div class="empty" id="gridEmpty">先上傳一張圖片</div>
+          <canvas id="gridCanvas" style="display:none"></canvas>
+        </div>
+        <div class="btn-row" style="justify-content:center">
+          <button class="btn big" id="gridCropBtn" disabled>✂️ 一鍵裁切全部格子</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="mode" id="mode-manual">
+      <div class="panel">
+        <div class="checks" style="margin-top:0">
+          <label><input type="checkbox" id="lockRatio" checked> 鎖定為輸出比例</label>
+        </div>
+        <div id="manualWrap">
+          <div class="empty" id="manualEmpty">先上傳一張圖片</div>
+          <img id="manualImg" alt="" style="display:none">
+        </div>
+        <div class="btn-row" style="justify-content:center">
+          <button class="btn big" id="manualCropBtn" disabled>✂️ 裁切此區（Enter）</button>
+        </div>
+      </div>
+    </div>
+
+    <h3>裁剪結果：</h3>
+    <div class="btn-row" style="margin-top:0;margin-bottom:14px">
+      <button class="btn green" id="zipBtn" disabled>📦 全部下載（ZIP）</button>
+      <button class="btn gray" id="clearBtn">🗑️ 全部清除</button>
+      <button class="btn" id="shareBtn" hidden>📤 分享 / 存到相簿</button>
+      <span id="zipMsg"></span>
+      <a href="./publish.html" id="nextStep" style="font-weight:bold;color:var(--blue-ink)" hidden>下一步：上架小幫手 →</a>
+    </div>
+    <div id="preview"></div>
+    <div class="empty" id="previewEmpty">還沒有裁切結果</div>
+
+    <div class="info">
+      <strong>用 GPT 做 LINE 貼圖？裁切工具才是關鍵！</strong><br><br>
+      GPT 產圖超方便，一句「生成九宮格貼圖」就能搞定。但常常圖案位置會偏，無法直接使用。<br><br>
+      🔧 <strong>特色簡介：</strong><br>
+      設定欄列或格子大小，一鍵自動切出每一格<br>
+      智慧置中：自動找到圖案、等比縮放置中，偏掉也不怕<br>
+      純色背景一鍵去背，符合 LINE 透明背景規格<br>
+      支援手動裁切、拖曳上傳、Ctrl+V 貼上<br>
+      全部打包 ZIP 下載，檔名 01.png、02.png… 直接符合 LINE 上架<br><br>
+      LINE 貼圖規格：最大 370×320、PNG 透明背景、每張需留約 10px 邊距，數量為 8 / 16 / 24 / 32 / 40 張。<br><br>
+      裁好後還能用 Canva 加字，或匯入 LINE 貼圖 App 編輯，整個流程超順手！
+    </div>
+
+    <div class="ext-links">
+      <a href="https://drive.google.com/file/d/19ERSRPrJbUP3rgLil2B9uUQYvNvsN4vC/view?usp=drive_link" target="_blank">圖片縮小320×320 下載</a>
+      <a class="canva" href="https://www.canva.com/join/wnl-zmy-bwn" target="_blank">前往 Canva 編輯貼圖</a>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script>
+    const $ = id => document.getElementById(id);
+    const state = { img: null, results: [], mode: 'grid', cropper: null, detected: null };
+
+    // ---------- 小工具 ----------
+    const num = id => parseInt($(id).value, 10) || 0;
+    const pad = n => String(n).padStart(2, '0');
+    let toastTimer;
+    function toast(msg) {
+      const t = $('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+    }
+
+    function getOptions() {
+      return {
+        // LINE 要求寬高都是偶數
+        outW: Math.max(10, Math.round(num('outW') / 2) * 2),
+        outH: Math.max(10, Math.round(num('outH') / 2) * 2),
+        margin: Math.max(0, num('margin')),
+        trim: $('optTrim').checked,
+        removeBg: $('optRemoveBg').checked,
+        tol: num('tolerance')
+      };
+    }
+
+    // ---------- 載入圖片 ----------
+    function loadFile(file) {
+      if (!file || !file.type.startsWith('image/')) return toast('請選擇圖片檔');
+      const reader = new FileReader();
+      reader.onload = e => loadImageFromURL(e.target.result);
+      reader.readAsDataURL(file);
+    }
+
+    function loadImageFromURL(url) {
+      const img = new Image();
+      img.onload = () => {
+        state.img = img;
+        $('imgInfo').textContent = `原圖 ${img.naturalWidth} × ${img.naturalHeight}`;
+        $('gridEmpty').style.display = 'none';
+        $('gridCanvas').style.display = 'inline-block';
+        $('gridCropBtn').disabled = false;
+        $('manualEmpty').style.display = 'none';
+        $('manualCropBtn').disabled = false;
+        // 先試自動偵測，抓不到再用平均分割
+        if (!autoDetect(true)) evenSplit();
+        $('manualImg').src = url;
+        if (state.mode === 'manual') initCropper();
+        else destroyCropper();
+      };
+      img.src = url;
+    }
+
+    const dropZone = $('dropZone');
+    dropZone.addEventListener('click', () => $('upload').click());
+    $('upload').addEventListener('change', e => { loadFile(e.target.files[0]); e.target.value = ''; });
+    dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag'); });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag'));
+    dropZone.addEventListener('drop', e => {
+      e.preventDefault();
+      dropZone.classList.remove('drag');
+      loadFile(e.dataTransfer.files[0]);
+    });
+    document.addEventListener('paste', e => {
+      const item = [...(e.clipboardData?.items || [])].find(i => i.type.startsWith('image/'));
+      if (item) loadFile(item.getAsFile());
+    });
+
+    // ---------- 輸出設定 ----------
+    $('preset').addEventListener('change', () => {
+      const v = $('preset').value;
+      if (v === 'custom') return;
+      const [w, h] = v.split('x');
+      $('outW').value = w;
+      $('outH').value = h;
+      $('margin').value = v === '96x74' ? 2 : 10;
+      onOutputSizeChange();
+    });
+    ['outW', 'outH'].forEach(id => $(id).addEventListener('input', () => {
+      $('preset').value = 'custom';
+      onOutputSizeChange();
+    }));
+    $('tolerance').addEventListener('input', () => $('tolVal').textContent = $('tolerance').value);
+
+    function onOutputSizeChange() {
+      if (state.cropper && $('lockRatio').checked) state.cropper.setAspectRatio(num('outW') / num('outH'));
+    }
+
+    // ---------- 核心：處理一塊區域 ----------
+    // sx, sy, sw, sh 為原圖座標；回傳輸出的 canvas，若是空白格則回傳 null
+    function processRegion(sx, sy, sw, sh, opt, skipEmpty) {
+      const img = state.img;
+      // 夾在圖片範圍內
+      const x0 = Math.max(0, Math.round(sx)), y0 = Math.max(0, Math.round(sy));
+      const x1 = Math.min(img.naturalWidth, Math.round(sx + sw)), y1 = Math.min(img.naturalHeight, Math.round(sy + sh));
+      const w = x1 - x0, h = y1 - y0;
+      if (w < 2 || h < 2) return null;
+
+      const src = document.createElement('canvas');
+      src.width = w; src.height = h;
+      const sctx = src.getContext('2d', { willReadFrequently: true });
+      sctx.drawImage(img, x0, y0, w, h, 0, 0, w, h);
+      const data = sctx.getImageData(0, 0, w, h);
+      const bg = sampleBackground(data);
+
+      if (opt.removeBg) {
+        floodClear(data, bg, opt.tol);
+        sctx.putImageData(data, 0, 0);
+      }
+
+      let box = { x: 0, y: 0, w, h };
+      if (opt.trim) {
+        const b = contentBox(data, bg, opt.tol, opt.removeBg);
+        if (!b) { if (skipEmpty) return null; }
+        else box = b;
+      }
+
+      const out = document.createElement('canvas');
+      out.width = opt.outW; out.height = opt.outH;
+      const octx = out.getContext('2d');
+      // 未去背時，用原背景色填滿留白，避免出現一圈透明框
+      if (!opt.removeBg && (opt.trim || opt.margin > 0)) {
+        octx.fillStyle = `rgba(${bg[0]},${bg[1]},${bg[2]},${bg[3] / 255})`;
+        octx.fillRect(0, 0, out.width, out.height);
+      }
+      const availW = Math.max(1, opt.outW - opt.margin * 2);
+      const availH = Math.max(1, opt.outH - opt.margin * 2);
+      const scale = Math.min(availW / box.w, availH / box.h);
+      const dw = box.w * scale, dh = box.h * scale;
+      octx.imageSmoothingEnabled = true;
+      octx.imageSmoothingQuality = 'high';
+      octx.drawImage(src, box.x, box.y, box.w, box.h, (opt.outW - dw) / 2, (opt.outH - dh) / 2, dw, dh);
+      return out;
+    }
+
+    // 取四個角落的平均色當作背景色
+    function sampleBackground({ data, width: w, height: h }) {
+      const corners = [0, w - 1, (h - 1) * w, h * w - 1];
+      const sum = [0, 0, 0, 0];
+      corners.forEach(i => { for (let k = 0; k < 4; k++) sum[k] += data[i * 4 + k]; });
+      return sum.map(v => Math.round(v / 4));
+    }
+
+    function isBgPixel(px, p, bg, t2) {
+      if (px[p + 3] < 16) return true;
+      const dr = px[p] - bg[0], dg = px[p + 1] - bg[1], db = px[p + 2] - bg[2];
+      return dr * dr + dg * dg + db * db <= t2;
+    }
+
+    // 從邊緣開始把相近背景色的像素變透明（不會吃掉圖案內部的白色）
+    function floodClear({ data: px, width: w, height: h }, bg, tol) {
+      const t2 = tol * tol * 3;
+      const seen = new Uint8Array(w * h);
+      const stack = [];
+      for (let x = 0; x < w; x++) stack.push(x, (h - 1) * w + x);
+      for (let y = 0; y < h; y++) stack.push(y * w, y * w + w - 1);
+      while (stack.length) {
+        const i = stack.pop();
+        if (seen[i]) continue;
+        seen[i] = 1;
+        if (!isBgPixel(px, i * 4, bg, t2)) continue;
+        px[i * 4 + 3] = 0;
+        const x = i % w, y = (i - x) / w;
+        if (x > 0) stack.push(i - 1);
+        if (x < w - 1) stack.push(i + 1);
+        if (y > 0) stack.push(i - w);
+        if (y < h - 1) stack.push(i + w);
+      }
+    }
+
+    // 找出圖案（非背景）的範圍
+    function contentBox({ data: px, width: w, height: h }, bg, tol, alphaOnly) {
+      const t2 = tol * tol * 3;
+      let minX = w, minY = h, maxX = -1, maxY = -1;
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const p = (y * w + x) * 4;
+          const solid = alphaOnly ? px[p + 3] >= 16 : !isBgPixel(px, p, bg, t2);
+          if (solid) {
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+          }
+        }
+      }
+      if (maxX < 0) return null;
+      // 太小的雜點不算圖案
+      if ((maxX - minX) * (maxY - minY) < w * h * 0.002) return null;
+      return { x: minX, y: minY, w: maxX - minX + 1, h: maxY - minY + 1 };
+    }
+
+    // ---------- 格線模式 ----------
+    const gridCanvas = $('gridCanvas');
+    const gridIds = ['cols', 'rows', 'cellW', 'cellH', 'offX', 'offY', 'gapX', 'gapY'];
+    gridIds.forEach(id => $(id).addEventListener('input', () => { state.detected = null; drawGrid(); }));
+
+    // 目前要裁切的方框：自動偵測結果優先，否則用格線
+    const currentRects = () => state.detected || cellRects(getGrid());
+
+    // ---------- 自動偵測位置 ----------
+    // 先用「找空白帶切割」（適合排成格子的貼圖，就算貼圖靠很近也行），
+    // 不行再用「相連區塊」（適合散落擺放的貼圖）。回傳是否成功
+    function autoDetect(silent) {
+      const img = state.img;
+      if (!img) return false;
+      const W = img.naturalWidth, H = img.naturalHeight;
+      const s = Math.min(1, 1600 / Math.max(W, H)); // 太大的圖先縮小
+      const w = Math.max(1, Math.round(W * s)), h = Math.max(1, Math.round(H * s));
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const ctx = c.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(img, 0, 0, w, h);
+      const data = ctx.getImageData(0, 0, w, h);
+      const bg = sampleBackground(data);
+      // 偵測時容許度至少 20，避免 JPG 雜訊讓背景被當成圖案
+      const t2 = Math.max(20, num('tolerance')) ** 2 * 3;
+
+      const mask = new Uint8Array(w * h);
+      for (let i = 0; i < w * h; i++) mask[i] = isBgPixel(data.data, i * 4, bg, t2) ? 0 : 1;
+
+      let boxes = mergeSmallBoxes(xyCutBoxes(mask, w, h));
+      if (boxes.length < 2) boxes = mergeSmallBoxes(componentBoxes(mask, w, h));
+
+      // 只抓到一整塊（例如背景不是純色）就算失敗
+      if (boxes.length < 2) {
+        if (!silent) toast('偵測不到分開的貼圖，請改用格線分割或調整容許度');
+        return false;
+      }
+
+      // 依閱讀順序排序：先分列（中心點落在同一列範圍的算同列），再由左到右
+      boxes.sort((a, b) => a.y0 - b.y0);
+      const rows = [];
+      boxes.forEach(b => {
+        const cy = (b.y0 + b.y1) / 2;
+        const row = rows.find(rw => cy >= rw.y0 && cy <= rw.y1);
+        if (row) { row.items.push(b); row.y0 = Math.min(row.y0, b.y0); row.y1 = Math.max(row.y1, b.y1); }
+        else rows.push({ y0: b.y0, y1: b.y1, items: [b] });
+      });
+      rows.sort((a, b) => a.y0 - b.y0);
+
+      const pad = Math.round(4 / s); // 四周多留一點，不要切到邊
+      state.detected = rows.flatMap(rw => rw.items.sort((a, b) => a.x0 - b.x0)).map(b => {
+        const x = Math.max(0, Math.floor(b.x0 / s) - pad), y = Math.max(0, Math.floor(b.y0 / s) - pad);
+        return {
+          x, y,
+          w: Math.min(W, Math.ceil((b.x1 + 1) / s) + pad) - x,
+          h: Math.min(H, Math.ceil((b.y1 + 1) / s) + pad) - y
+        };
+      });
+      drawGrid();
+      if (!silent) toast(`偵測到 ${state.detected.length} 張貼圖`);
+      return true;
+    }
+
+    // 遞迴切割：找整條都是背景的橫帶／直帶當分隔線，一直切到切不動為止
+    function xyCutBoxes(mask, w, h) {
+      const boxes = [];
+      const minGap = Math.max(2, Math.round(Math.min(w, h) * 0.003));
+
+      // 回傳某方向上有圖案的區段 [起, 迄]（相對座標）
+      function segments(x0, y0, x1, y1, alongY) {
+        const len = alongY ? y1 - y0 + 1 : x1 - x0 + 1;
+        const span = alongY ? x1 - x0 + 1 : y1 - y0 + 1;
+        const thr = Math.max(1, span * 0.004); // 一條線上少於 0.4% 是圖案就當作空白
+        const prof = new Int32Array(len);
+        for (let y = y0; y <= y1; y++)
+          for (let x = x0; x <= x1; x++)
+            if (mask[y * w + x]) prof[alongY ? y - y0 : x - x0]++;
+        const segs = [];
+        let start = -1, end = -1, gap = 0;
+        for (let i = 0; i < len; i++) {
+          if (prof[i] > thr) {
+            if (start < 0) start = i;
+            end = i; gap = 0;
+          } else if (start >= 0 && ++gap >= minGap) {
+            segs.push([start, end]); start = -1;
+          }
+        }
+        if (start >= 0) segs.push([start, end]);
+        return segs;
+      }
+
+      function cut(x0, y0, x1, y1, depth) {
+        for (const alongY of [true, false]) {
+          const segs = segments(x0, y0, x1, y1, alongY);
+          if (!segs.length) return;
+          if (segs.length > 1 && depth < 12) {
+            segs.forEach(([a, b]) => alongY ? cut(x0, y0 + a, x1, y0 + b, depth + 1) : cut(x0 + a, y0, x0 + b, y1, depth + 1));
+            return;
+          }
+          // 只有一段：把範圍縮到剛好包住圖案
+          const [a, b] = segs[0];
+          if (alongY) { y1 = y0 + b; y0 += a; } else { x1 = x0 + b; x0 += a; }
+        }
+        boxes.push({ x0, y0, x1, y1 });
+      }
+
+      cut(0, 0, w - 1, h - 1, 0);
+      return boxes;
+    }
+
+    // 相連區塊：先膨脹讓同一張貼圖的零件黏在一起，再找每一塊的範圍
+    function componentBoxes(mask, w, h) {
+      const m = dilate(mask, w, h, Math.max(2, Math.round(Math.min(w, h) * 0.012)));
+      const label = new Int32Array(w * h);
+      const queue = new Int32Array(w * h);
+      const boxes = [];
+      for (let start = 0; start < w * h; start++) {
+        if (!m[start] || label[start]) continue;
+        const id = boxes.length + 1;
+        let head = 0, tail = 0;
+        queue[tail++] = start; label[start] = id;
+        const b = { x0: w, y0: h, x1: 0, y1: 0 };
+        while (head < tail) {
+          const i = queue[head++];
+          const x = i % w, y = (i - x) / w;
+          if (x < b.x0) b.x0 = x; if (x > b.x1) b.x1 = x;
+          if (y < b.y0) b.y0 = y; if (y > b.y1) b.y1 = y;
+          const nb = [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, y > 0 ? i - w : -1, y < h - 1 ? i + w : -1];
+          for (const j of nb) if (j >= 0 && m[j] && !label[j]) { label[j] = id; queue[tail++] = j; }
+        }
+        boxes.push(b);
+      }
+      // 重疊的方框合併
+      let merged = true;
+      while (merged) {
+        merged = false;
+        outer: for (let a = 0; a < boxes.length; a++)
+          for (let k = a + 1; k < boxes.length; k++) {
+            const A = boxes[a], B = boxes[k];
+            if (A.x0 <= B.x1 && B.x0 <= A.x1 && A.y0 <= B.y1 && B.y0 <= A.y1) {
+              boxes[a] = unionBox(A, B);
+              boxes.splice(k, 1);
+              merged = true;
+              break outer;
+            }
+          }
+      }
+      return boxes;
+    }
+
+    const boxArea = b => (b.x1 - b.x0 + 1) * (b.y1 - b.y0 + 1);
+    const unionBox = (A, B) => ({ x0: Math.min(A.x0, B.x0), y0: Math.min(A.y0, B.y0), x1: Math.max(A.x1, B.x1), y1: Math.max(A.y1, B.y1) });
+
+    // 太小的方框（被切開的文字、愛心、雜點）併到最近的大方框
+    function mergeSmallBoxes(boxes) {
+      if (boxes.length < 2) return boxes;
+      const areas = boxes.map(boxArea).sort((a, b) => a - b);
+      const ref = areas[Math.floor(areas.length * 0.75)]; // 用前 25% 大的當基準
+      const big = boxes.filter(b => boxArea(b) >= ref * 0.3);
+      const small = boxes.filter(b => boxArea(b) < ref * 0.3);
+      small.forEach(sb => {
+        if (boxArea(sb) < ref * 0.002) return; // 雜點直接丟掉
+        const dist = b => Math.max(0, b.x0 - sb.x1, sb.x0 - b.x1) + Math.max(0, b.y0 - sb.y1, sb.y0 - b.y1);
+        let best = 0;
+        big.forEach((b, i) => { if (dist(b) < dist(big[best])) best = i; });
+        big[best] = unionBox(big[best], sb);
+      });
+      return big;
+    }
+
+    function dilate(mask, w, h, r) {
+      const tmp = new Uint8Array(w * h), out = new Uint8Array(w * h);
+      for (let y = 0; y < h; y++) {           // 水平方向
+        let last = -1e9;
+        for (let x = 0; x < w; x++) if (mask[y * w + x]) last = x; else if (x - last <= r) tmp[y * w + x] = 1;
+        last = 1e9;
+        for (let x = w - 1; x >= 0; x--) { if (mask[y * w + x]) { last = x; tmp[y * w + x] = 1; } else if (last - x <= r) tmp[y * w + x] = 1; }
+      }
+      for (let x = 0; x < w; x++) {           // 垂直方向
+        let last = -1e9;
+        for (let y = 0; y < h; y++) if (tmp[y * w + x]) last = y; else if (y - last <= r) out[y * w + x] = 1;
+        last = 1e9;
+        for (let y = h - 1; y >= 0; y--) { if (tmp[y * w + x]) { last = y; out[y * w + x] = 1; } else if (last - y <= r) out[y * w + x] = 1; }
+      }
+      return out;
+    }
+
+    $('detectBtn').addEventListener('click', () => autoDetect(false));
+
+    function getGrid() {
+      return {
+        cols: Math.max(1, num('cols')), rows: Math.max(1, num('rows')),
+        cw: Math.max(1, num('cellW')), ch: Math.max(1, num('cellH')),
+        ox: num('offX'), oy: num('offY'), gx: num('gapX'), gy: num('gapY')
+      };
+    }
+
+    function cellRects(g) {
+      const rects = [];
+      for (let r = 0; r < g.rows; r++)
+        for (let c = 0; c < g.cols; c++)
+          rects.push({ x: g.ox + c * (g.cw + g.gx), y: g.oy + r * (g.ch + g.gy), w: g.cw, h: g.ch });
+      return rects;
+    }
+
+    function evenSplit() {
+      if (!state.img) return;
+      const g = getGrid();
+      const W = state.img.naturalWidth, H = state.img.naturalHeight;
+      state.detected = null;
+      $('offX').value = 0; $('offY').value = 0;
+      $('cellW').value = Math.floor((W - (g.cols - 1) * g.gx) / g.cols);
+      $('cellH').value = Math.floor((H - (g.rows - 1) * g.gy) / g.rows);
+      drawGrid();
+    }
+
+    function fillBySize() {
+      if (!state.img) return;
+      const g = getGrid();
+      const W = state.img.naturalWidth, H = state.img.naturalHeight;
+      state.detected = null;
+      $('cols').value = Math.max(1, Math.floor((W - g.ox + g.gx) / (g.cw + g.gx)));
+      $('rows').value = Math.max(1, Math.floor((H - g.oy + g.gy) / (g.ch + g.gy)));
+      drawGrid();
+    }
+
+    $('evenBtn').addEventListener('click', evenSplit);
+    $('fillBtn').addEventListener('click', fillBySize);
+
+    function drawGrid() {
+      const img = state.img;
+      if (!img) return;
+      const W = img.naturalWidth, H = img.naturalHeight;
+      gridCanvas.width = W; gridCanvas.height = H;
+      const ctx = gridCanvas.getContext('2d');
+      ctx.drawImage(img, 0, 0);
+      const rects = currentRects();
+      $('modeHint').innerHTML = state.detected
+        ? `🤖 自動偵測到 <strong>${rects.length}</strong> 張貼圖。改任何格線數值或按「平均分割」就會切回格線模式。`
+        : '🔲 格線模式：在下方圖片上<strong>拖曳</strong>可以移動整組格線。數值都是原圖的像素。';
+      const unit = W / (gridCanvas.getBoundingClientRect().width || W); // 讓線寬在螢幕上固定
+
+      // 格子外變暗
+      ctx.beginPath();
+      ctx.rect(0, 0, W, H);
+      rects.forEach(r => ctx.rect(r.x, r.y, r.w, r.h));
+      ctx.fillStyle = 'rgba(0,0,0,.45)';
+      ctx.fill('evenodd');
+
+      ctx.lineWidth = 2 * unit;
+      ctx.strokeStyle = '#ff4081';
+      ctx.setLineDash([6 * unit, 4 * unit]);
+      rects.forEach(r => ctx.strokeRect(r.x, r.y, r.w, r.h));
+      ctx.setLineDash([]);
+
+      ctx.font = `bold ${14 * unit}px sans-serif`;
+      ctx.textBaseline = 'top';
+      rects.forEach((r, i) => {
+        const label = pad(i + 1);
+        const tw = ctx.measureText(label).width;
+        ctx.fillStyle = '#ff4081';
+        ctx.fillRect(r.x, r.y, tw + 10 * unit, 20 * unit);
+        ctx.fillStyle = '#fff';
+        ctx.fillText(label, r.x + 5 * unit, r.y + 3 * unit);
+      });
+    }
+    window.addEventListener('resize', drawGrid);
+
+    // 拖曳移動整組格線
+    let drag = null;
+    gridCanvas.addEventListener('pointerdown', e => {
+      if (!state.img || state.detected) return;
+      gridCanvas.setPointerCapture(e.pointerId);
+      drag = { x: e.clientX, y: e.clientY, ox: num('offX'), oy: num('offY') };
+    });
+    gridCanvas.addEventListener('pointermove', e => {
+      if (!drag) return;
+      const k = gridCanvas.width / gridCanvas.getBoundingClientRect().width;
+      $('offX').value = Math.round(drag.ox + (e.clientX - drag.x) * k);
+      $('offY').value = Math.round(drag.oy + (e.clientY - drag.y) * k);
+      drawGrid();
+    });
+    ['pointerup', 'pointercancel'].forEach(t => gridCanvas.addEventListener(t, () => drag = null));
+
+    $('gridCropBtn').addEventListener('click', () => {
+      if (!state.img) return;
+      const opt = getOptions();
+      const rects = currentRects();
+      let added = 0, skipped = 0;
+      rects.forEach(r => {
+        const out = processRegion(r.x, r.y, r.w, r.h, opt, true);
+        if (out) { addResult(out); added++; } else skipped++;
+      });
+      toast(`已裁切 ${added} 張` + (skipped ? `，略過 ${skipped} 個空白格` : ''));
+      $('preview').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+
+    // ---------- 手動模式 ----------
+    function initCropper() {
+      destroyCropper();
+      if (!state.img) return;
+      const el = $('manualImg');
+      el.style.display = 'block';
+      state.cropper = new Cropper(el, {
+        viewMode: 1,
+        dragMode: 'move',
+        autoCropArea: 0.4,
+        rotatable: false,
+        scalable: false,
+        aspectRatio: $('lockRatio').checked ? num('outW') / num('outH') : NaN
+      });
+    }
+    function destroyCropper() {
+      if (state.cropper) { state.cropper.destroy(); state.cropper = null; }
+    }
+    $('lockRatio').addEventListener('change', () => {
+      if (state.cropper) state.cropper.setAspectRatio($('lockRatio').checked ? num('outW') / num('outH') : NaN);
+    });
+
+    function manualCrop() {
+      if (!state.cropper) return;
+      const d = state.cropper.getData(true);
+      const out = processRegion(d.x, d.y, d.width, d.height, getOptions(), false);
+      if (out) { addResult(out); toast('已裁切 1 張'); }
+    }
+    $('manualCropBtn').addEventListener('click', manualCrop);
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && state.mode === 'manual' && !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) manualCrop();
+    });
+
+    // ---------- 分頁切換 ----------
+    document.querySelectorAll('.tab').forEach(tab => tab.addEventListener('click', () => {
+      state.mode = tab.dataset.mode;
+      document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t === tab));
+      document.querySelectorAll('.mode').forEach(m => m.classList.toggle('active', m.id === 'mode-' + state.mode));
+      if (state.mode === 'manual') initCropper();
+      else { destroyCropper(); drawGrid(); }
+    }));
+
+    // ---------- 結果 ----------
+    // 同步產生 PNG，確保結果順序和裁切順序一致
+    function addResult(canvas) {
+      state.results.push({ canvas, url: pngWithDpi(canvas) });
+      renderResults();
+    }
+
+    // LINE 規格要求 72dpi 以上，但瀏覽器產生的 PNG 沒有 dpi 資訊，這裡補上 72dpi（pHYs 區塊）
+    const CRC_TABLE = Array.from({ length: 256 }, (_, n) => {
+      let c = n;
+      for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+      return c >>> 0;
+    });
+    function crc32(bytes) {
+      let c = 0xffffffff;
+      for (const b of bytes) c = CRC_TABLE[(c ^ b) & 0xff] ^ (c >>> 8);
+      return (c ^ 0xffffffff) >>> 0;
+    }
+    function pngWithDpi(canvas, dpi = 72) {
+      const bin = atob(canvas.toDataURL('image/png').split(',')[1]);
+      const png = Uint8Array.from(bin, ch => ch.charCodeAt(0));
+      const ppm = Math.round(dpi / 0.0254); // 每公尺像素數
+      const chunk = new Uint8Array(21);
+      const dv = new DataView(chunk.buffer);
+      dv.setUint32(0, 9);
+      chunk.set([0x70, 0x48, 0x59, 0x73], 4); // "pHYs"
+      dv.setUint32(8, ppm); dv.setUint32(12, ppm); chunk[16] = 1;
+      dv.setUint32(17, crc32(chunk.subarray(4, 17)));
+      const out = new Uint8Array(png.length + 21);
+      out.set(png.subarray(0, 33));           // PNG 簽名 + IHDR
+      out.set(chunk, 33);
+      out.set(png.subarray(33), 54);
+      let s = '';
+      for (let i = 0; i < out.length; i += 0x8000) s += String.fromCharCode.apply(null, out.subarray(i, i + 0x8000));
+      return 'data:image/png;base64,' + btoa(s);
+    }
+
+    // 從選定的貼圖做出 main.png（240×240）和 tab.png（96×74）
+    function fitCanvas(src, W, H, margin) {
+      const ctx = src.getContext('2d');
+      const d = ctx.getImageData(0, 0, src.width, src.height);
+      const box = contentBox(d, [0, 0, 0, 0], 0, true) || { x: 0, y: 0, w: src.width, h: src.height };
+      const out = document.createElement('canvas');
+      out.width = W; out.height = H;
+      const o = out.getContext('2d');
+      const scale = Math.min((W - margin * 2) / box.w, (H - margin * 2) / box.h);
+      const dw = box.w * scale, dh = box.h * scale;
+      o.imageSmoothingQuality = 'high';
+      o.drawImage(src, box.x, box.y, box.w, box.h, (W - dw) / 2, (H - dh) / 2, dw, dh);
+      return out;
+    }
+
+    state.mainIndex = 0;
+
+    // iOS Safari 與安卓 Chrome：開啟手機的分享選單，可以存到相簿，或傳到 LINE 貼圖製作等 App
+    const shareSupported = canShareFiles();
+    async function shareStickers(indexes) {
+      // 檔案要在點擊當下同步準備好，iOS 才會允許開啟分享選單
+      const files = indexes.map(i => new File([dataURLToBlob(state.results[i].url)], `${pad(i + 1)}.png`, { type: 'image/png' }));
+      if (!files.length) return;
+      try {
+        await navigator.share({ files });
+      } catch (err) {
+        if (err.name !== 'AbortError') toast('分享失敗，請改用「⬇ 下載」');
+      }
+    }
+    const LINE_COUNTS = [8, 16, 24, 32, 40];
+
+    function renderResults() {
+      const preview = $('preview');
+      preview.innerHTML = '';
+      state.results.forEach((r, i) => {
+        const name = `${pad(i + 1)}.png`;
+        const block = document.createElement('div');
+        block.className = 'preview-block';
+        const del = document.createElement('button');
+        del.className = 'delBtn';
+        del.textContent = '✕';
+        del.title = '刪除這張';
+        del.onclick = () => {
+          state.results.splice(i, 1);
+          if (state.mainIndex > i || state.mainIndex >= state.results.length) state.mainIndex = Math.max(0, state.mainIndex - 1);
+          renderResults();
+        };
+        const star = document.createElement('button');
+        star.className = 'starBtn';
+        star.textContent = i === state.mainIndex ? '⭐ 主圖' : '☆ 設為主圖';
+        star.title = '用這張做 main.png 和 tab.png';
+        star.onclick = () => { state.mainIndex = i; renderResults(); };
+        if (i === state.mainIndex) block.classList.add('is-main');
+        const label = document.createElement('div');
+        label.className = 'name';
+        label.textContent = `${name}（${r.canvas.width}×${r.canvas.height}）`;
+        const link = document.createElement('a');
+        link.className = 'downloadBtn';
+        link.href = r.url;
+        link.download = name;
+        link.textContent = '⬇ 下載';
+        const actions = document.createElement('div');
+        actions.className = 'card-actions';
+        actions.appendChild(link);
+        if (shareSupported) {
+          const one = document.createElement('button');
+          one.className = 'shareOne';
+          one.textContent = '📤 分享';
+          one.onclick = () => shareStickers([i]);
+          actions.appendChild(one);
+        }
+        block.append(del, star, r.canvas, label, actions);
+        preview.appendChild(block);
+      });
+
+      const n = state.results.length;
+      const ok = LINE_COUNTS.includes(n);
+      $('zipMsg').textContent = n ? `ZIP 內含 01–${pad(n)}.png，加上 ⭐ 主圖做成的 main.png、tab.png` : '';
+      $('countDisplay').innerHTML = `目前裁切張數：${n}` +
+        (n ? ` <small>${ok ? '✅ 符合 LINE 張數' : '（LINE 需 8/16/24/32/40 張）'}</small>` : '');
+      $('previewEmpty').style.display = n ? 'none' : 'block';
+      $('zipBtn').disabled = !n;
+      $('nextStep').hidden = !n;
+      $('shareBtn').disabled = !n;
+    }
+
+    $('clearBtn').addEventListener('click', () => {
+      state.results = [];
+      state.mainIndex = 0;
+      renderResults();
+    });
+
+    $('zipBtn').addEventListener('click', async () => {
+      if (!state.results.length) return;
+      const zip = new JSZip();
+      const b64 = url => url.split(',')[1];
+      state.results.forEach((r, i) => zip.file(`${pad(i + 1)}.png`, b64(r.url), { base64: true }));
+      const mainSrc = state.results[state.mainIndex].canvas;
+      zip.file('main.png', b64(pngWithDpi(fitCanvas(mainSrc, 240, 240, 4))), { base64: true });
+      zip.file('tab.png', b64(pngWithDpi(fitCanvas(mainSrc, 96, 74, 2))), { base64: true });
+      const blob = await zip.generateAsync({ type: 'blob' });
+      saveFile(blob, 'line_stickers.zip');
+    });
+
+    $('shareBtn').hidden = !shareSupported;
+    $('shareBtn').addEventListener('click', () => shareStickers(state.results.map((_, i) => i)));
+
+    renderResults();
+  </script>
+</body>
+</html>
