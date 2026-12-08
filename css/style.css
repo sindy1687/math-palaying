@@ -1644,8 +1644,9 @@ button.tbcard.s2ed.on{border-color:#f6a9c4;outline:none;background:#fff0f6}
 .fm-paper-question .fmimg { max-height:none; width:min(100%,510px); }
 .fm-paper-question .fm-drawing canvas { width:min(100%,510px); }
 .fm-symbols { margin-top:10px; }
-.fm-symbol-keys { display:flex; flex-wrap:wrap; gap:6px; }
-.fm-symbol-keys .btn { min-width:38px; min-height:36px; padding:4px 9px; }
+.fm-symbol-keys, .fm-num-keys { display:flex; flex-wrap:wrap; gap:6px; }
+.fm-num-keys { margin-bottom:6px; }
+.fm-symbol-keys .btn, .fm-num-keys .btn { min-width:38px; min-height:36px; padding:4px 9px; }
 #fmFrac:not([hidden]) {
   display:flex; align-items:center; flex-wrap:wrap; gap:6px;
   margin:12px 0 4px; padding:8px 10px; border:1px solid #afc3a2; border-radius:10px; background:#f3f8ec;
@@ -1724,6 +1725,11 @@ button.tbcard.s2ed.on{border-color:#f6a9c4;outline:none;background:#fff0f6}
 .fmexam .exdots{flex-wrap:wrap;gap:4px}.fmexam .exdots button{width:auto!important;min-width:34px;height:auto!important;min-height:30px;padding:2px 7px!important;border-radius:15px!important;white-space:nowrap;font-size:13px}
 .fmtip{font-size:14px;color:#3a6fb0;background:#eef4fc;border-radius:8px;padding:3px 8px;margin:4px 0;text-align:left}
 .fmimg{display:block;max-width:100%;max-height:340px;margin:8px 0;border:1px solid #ddd;border-radius:8px;background:#fff}
+.fmnew{border:2px dashed #9fb3dd;border-radius:14px;padding:10px 12px;margin:8px 0 14px;background:#f4f8ff}
+.fmnew-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 4px;border-bottom:1px dashed #dde6f5}
+.fmnew-row:last-child{border-bottom:0}
+.fmnew .grow{flex:1}
+.fmsearch{flex:1;min-width:220px;padding:9px 14px;border:2px solid #d9c9a8;border-radius:999px;font:inherit;background:#fffdf6;margin:6px 0}
 .fmgh{margin:10px 2px 2px;font-size:16px;color:#6b4226;grid-column:1/-1}
 .fmup{font-size:13px;color:#3a6fb0;margin:4px 0}
 .fmask{position:fixed;inset:0;z-index:100000;background:rgba(60,40,20,.45);display:flex;align-items:center;justify-content:center;padding:16px}
@@ -2278,6 +2284,12 @@ body[data-scr="home"] .village-controls .floatTip{position:static;left:auto;top:
 .village-guide-banner{position:absolute;top:calc(100% + 6px);left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:8px;width:max-content;max-width:calc(100vw - 24px);padding:7px 10px;background:#fff3ce;border:2px solid #9a6d3e;border-radius:12px;box-shadow:0 3px 0 rgba(91,67,50,.6);color:#583914;font-size:13px;font-weight:800;text-align:center;pointer-events:auto}
 .village-guide-skip{border:2px solid #a4774d;border-radius:999px;background:#fff1d6;padding:5px 12px;font:inherit;font-weight:800;cursor:pointer}
 .village-task-wrap{position:absolute;z-index:5;left:50%;bottom:max(12px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);max-width:calc(100% - 24px)}
+.vil-events{position:absolute;z-index:5;left:50%;bottom:calc(max(12px,env(safe-area-inset-bottom,0px)) + 58px);transform:translateX(-50%);display:flex;align-items:center;gap:6px;max-width:calc(100% - 24px);overflow-x:auto;padding:3px;scrollbar-width:none}
+.vil-events::-webkit-scrollbar{display:none}
+.vil-events-tag{flex:0 0 auto;background:#ffdf6b;color:#6b4318;border:2px solid #d9a52a;border-radius:999px;padding:3px 10px;font-weight:900;font-size:13px;box-shadow:0 2px 0 #d9a52a}
+.vil-event{flex:0 0 auto;display:flex;align-items:center;gap:6px;border:2px solid #d9a52a;background:#fff7de;color:#6b4318;border-radius:999px;padding:3px 12px;font:inherit;font-size:13px;font-weight:700;white-space:nowrap;cursor:pointer;box-shadow:0 2px 0 #d9a52a}
+.vil-event small{color:#9a7a3a;font-weight:700}
+.vil-event:active{transform:translateY(2px);box-shadow:none}
 .village-task{display:flex;align-items:center;gap:6px;min-height:46px;padding:8px 30px;border:0;border-radius:12px;background:transparent url('../assets/vil-btn-star.webp') center/100% 100% no-repeat;color:#6b4318;box-shadow:0 3px 6px #203a3238;font:inherit;font-weight:900;font-size:15px;white-space:nowrap;cursor:pointer}
 .village-task b{background:#fff3c4cc;border-radius:999px;padding:2px 9px}
 body[data-scr="home"][data-village-guide="board"] .full-scene svg .hot:not(#hs-board),

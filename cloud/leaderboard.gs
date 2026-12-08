@@ -1149,7 +1149,7 @@ function cx_(action, p, k) {
         else (old.pageIds || []).filter(x => x && ex.pageIds.indexOf(x) < 0).forEach(x => { try { DriveApp.getFileById(x).setTrashed(true); } catch (e) {} }); }
       ex.pageIds = (ex.pageIds || []).filter(String); ex.upd = Date.now(); delete ex.assign; delete ex.status;
       const assign = p.assign === undefined ? (i >= 0 ? String(t.rows[i][10] || 'all') : 'all') : (p.assign === 'all' || !Array.isArray(p.assign) ? 'all' : JSON.stringify(p.assign.map(x => clean_(x, 40)).filter(x => /^u[a-z0-9]{6,39}$/.test(x)).slice(0, 500)));
-      const meta = JSON.stringify({ limit: Math.max(0, Math.min(600, Number(ex.limit) || 0)), start: Number(ex.start) || 0, end: Number(ex.end) || 0, showScore: ex.showScore !== false });
+      const meta = JSON.stringify({ limit: Math.max(0, Math.min(600, Number(ex.limit) || 0)), start: Number(ex.start) || 0, end: Number(ex.end) || 0, showScore: ex.showScore !== false, tag: String(ex.tag || '').slice(0, 20) });
       const f = cxSaveJson_(folder, 'exam.json', ex, i >= 0 ? String(t.rows[i][9]) : '');
       const row = [ex.id, fmName_(ex.title, 80), p.open === undefined ? (i >= 0 ? t.rows[i][2] : 'closed') : (p.open ? 'open' : 'closed'), ex.kind === 'pages' ? 'pages' : 'items', ex.kind === 'pages' ? (ex.pages || ex.pageIds.length) : 0, (ex.items || []).length, Number(ex.total) || 0, new Date(), folder.getUrl(), f.getId(), assign, meta];
       if (i >= 0) t.sh.getRange(i + 2, 1, 1, CX_H.length).setValues([row]); else t.sh.appendRow(row);
@@ -1202,6 +1202,13 @@ function cx_(action, p, k) {
       const zh = {}; Object.keys(SUB_ZH).forEach(x => zh[SUB_ZH[x]] = x);
       return { ok: true, subs: cxRows_('雲端作答', SUB_H).rows.filter(r => r[0] && (!p.examId || String(r[1]) === String(p.examId))).map(r => ({ sid: String(r[0]), examId: String(r[1]), title: String(r[2]), u: String(r[3]), name: String(r[4]), cls: String(r[5]), status: zh[String(r[6])] || String(r[6]), score: r[7] === '' ? null : Number(r[7]), total: Number(r[8]) || 0, first: r[9] instanceof Date ? r[9].getTime() : 0, upd: r[10] instanceof Date ? r[10].getTime() : 0, rounds: Number(r[11]) || 0, pdf: String(r[14] || ''), folder: String(r[15] || '') })) };
     }
+    if (action === 'tcxRes') {      // 老師看「正式檢測成績」表：學生從各裝置上傳的本機卷作答成績（依卷名篩選）
+      const title = String(p.title || ''), vid = String(p.vid || '');
+      const rows = cxRows_('正式檢測成績', FM_H).rows.filter(r => r[13] && (!title || String(r[4]) === title) && (!vid || String(r[5]) === vid))
+        .map(r => ({ t: r[0] instanceof Date ? r[0].getTime() : 0, u: String(r[1]), name: String(r[2]), cls: String(r[3]), title: String(r[4]), vid: String(r[5]), src: String(r[6]), date: String(r[7]), score: Number(r[8]) || 0, total: Number(r[9]) || 0, status: String(r[10]), pdf: String(r[11]), folder: String(r[12]), rid: String(r[13]) }))
+        .sort((a, b) => String(b.date).localeCompare(String(a.date)));
+      return { ok: true, rows: rows };
+    }
     if (action === 'tcxReview') {     // 批改：退回訂正 returned／完成 done
       const t = cxRows_('雲端作答', SUB_H), i = cxFind_(t.rows, 0, p.sid); if (i < 0) return { ok: false, err: 'nosub' };
       const sub = cxJson_(String(t.rows[i][13])), rv = p.review || {};
@@ -1219,4 +1226,4 @@ function cx_(action, p, k) {
 
 function cxAssign_(v) { const s = String(v || 'all'); if (s === 'all' || !s) return 'all'; try { const a = JSON.parse(s); return Array.isArray(a) ? a : 'all'; } catch (e) { return 'all'; } }
 function cxFor_(v, u) { const a = cxAssign_(v); return a === 'all' || a.indexOf(u) >= 0; }
-function cxMeta_(v) { try { const m = JSON.parse(String(v || '{}')); return { limit: Number(m.limit) || 0, start: Number(m.start) || 0, end: Number(m.end) || 0, showScore: m.showScore !== false }; } catch (e) { return { limit: 0, start: 0, end: 0, showScore: true }; } }
+function cxMeta_(v) { try { const m = JSON.parse(String(v || '{}')); return { limit: Number(m.limit) || 0, start: Number(m.start) || 0, end: Number(m.end) || 0, showScore: m.showScore !== false, tag: String(m.tag || '') }; } catch (e) { return { limit: 0, start: 0, end: 0, showScore: true, tag: '' }; } }

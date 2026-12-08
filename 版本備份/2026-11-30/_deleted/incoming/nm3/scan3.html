@@ -1,0 +1,26 @@
+<!doctype html><meta charset="utf-8"><body><script>
+window.ready = 1;
+/* 自動找圓心半徑：環上黑點最多的半徑→取環點質心迭代兩次；回傳箭頭角度群 */
+window.scan = (src, x0, y0, w, h) => new Promise(res => {
+  const im = new Image(); im.onload = () => {
+    const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
+    g.drawImage(im, x0, y0, w, h, 0, 0, w, h); const D = g.getImageData(0, 0, w, h).data;
+    const dark = (x, y) => { const i = (y * w + x) * 4; return D[i] < 150 && D[i + 1] < 150 && D[i + 2] < 150; };
+    let cx = w / 2, cy = h / 2, r = 0;
+    for (let it = 0; it < 3; it++) {
+      const hist = {}; const ring = [];
+      for (let y = 0; y < h; y += 2) for (let x = 0; x < w; x += 2) if (dark(x, y)) { const rr = Math.hypot(x - cx, y - cy); hist[Math.round(rr / 4) * 4] = (hist[Math.round(rr / 4) * 4] || 0) + 1; ring.push([x, y, rr]); }
+      let mx = 0; Object.entries(hist).forEach(([rr, n]) => { if (+rr > 60 && n > mx) { mx = n; r = +rr; } });
+      let sx = 0, sy = 0, n = 0; ring.forEach(([x, y, rr]) => { if (rr > r * 0.92 && rr < r * 1.08) { sx += x; sy += y; n++; } });
+      cx = sx / n; cy = sy / n;
+    }
+    // 箭頭：r*1.06~r*1.5 環帶黑點按角度分群
+    const pts = [];
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { if (!dark(x, y)) continue; const rr = Math.hypot(x - cx, y - cy); if (rr > r * 1.06 && rr < r * 1.5) pts.push((Math.atan2(x - cx, -(y - cy)) * 180 / Math.PI + 360) % 360); }
+    pts.sort((a, b) => a - b); const cl = []; let cur = pts.length ? [pts[0]] : [];
+    for (let i = 1; i < pts.length; i++) { if (pts[i] - pts[i - 1] > 10) { cl.push(cur); cur = []; } cur.push(pts[i]); } if (cur.length) cl.push(cur);
+    if (cl.length > 1 && cl[0][0] < 8 && cl[cl.length - 1][cl[cl.length - 1].length - 1] > 352) cl[0] = cl[0].concat(cl.pop());
+    res({ cx: +(x0 + cx).toFixed(0), cy: +(y0 + cy).toFixed(0), r: +r.toFixed(0), arrows: cl.filter(C => C.length > 5).map(C => ({ ang: +(C.reduce((s, v) => s + v) / C.length).toFixed(1), g: Math.round(C.reduce((s, v) => s + v) / C.length / 360 * 1000), n: C.length })) });
+  }; im.src = src;
+});
+</script>

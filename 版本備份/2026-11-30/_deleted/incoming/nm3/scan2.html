@@ -1,0 +1,23 @@
+<!doctype html><meta charset="utf-8"><body><script>
+window.ready = 1;
+window.scan = (src, x0, y0, w, h, CX, CY, RR) => new Promise(res => {
+  const im = new Image(); im.onload = () => {
+    const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
+    g.drawImage(im, x0, y0, w, h, 0, 0, w, h); const D = g.getImageData(0, 0, w, h).data;
+    const dark = (x, y) => { const i = (y * w + x) * 4; return D[i] < 150 && D[i + 1] < 150 && D[i + 2] < 150; };
+    let cx = CX ? CX - x0 : w / 2, cy = CY ? CY - y0 : h / 2, r = RR;
+    if (!r) { // 找半徑：黑點距離直方圖的峰
+      const hist = {};
+      for (let y = 0; y < h; y += 2) for (let x = 0; x < w; x += 2) if (dark(x, y)) { const rr = Math.round(Math.hypot(x - cx, y - cy) / 3) * 3; hist[rr] = (hist[rr] || 0) + 1; }
+      let mx = 0; Object.entries(hist).forEach(([rr, n]) => { if (+rr > 100 && n > mx) { mx = n; r = +rr; } });
+    }
+    // 窄環帶 r*1.005~r*1.07 內的黑點按角度分群（箭頭尖會伸出環外一點點；刻度全在環內）
+    const pts = [];
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { if (!dark(x, y)) continue; const rr = Math.hypot(x - cx, y - cy); if (rr > r * 1.005 && rr < r * 1.07) pts.push((Math.atan2(x - cx, -(y - cy)) * 180 / Math.PI + 360) % 360); }
+    pts.sort((a, b) => a - b); const cl = []; let cur = pts.length ? [pts[0]] : [];
+    for (let i = 1; i < pts.length; i++) { if (pts[i] - pts[i - 1] > 6) { cl.push(cur); cur = []; } cur.push(pts[i]); } if (cur.length) cl.push(cur);
+    if (cl.length > 1 && cl[0][0] < 6 && cl[cl.length - 1][cl[cl.length - 1].length - 1] > 354) cl[0] = cl[0].concat(cl.pop());
+    res({ r, arrows: cl.filter(C => C.length > 4).map(C => ({ ang: +(C.reduce((s, v) => s + v) / C.length).toFixed(1), g: Math.round(C.reduce((s, v) => s + v) / C.length / 360 * 1000), n: C.length })) });
+  }; im.src = src;
+});
+</script>

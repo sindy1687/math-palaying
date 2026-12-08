@@ -37,17 +37,21 @@ function fmTitle(value) {
     .replace(/(1000\s*以內的直式加減)1$/, '$1') || '檢測卷';
 }
 const FM_MATH_KEYS = [['＋','加'],['−','減'],['×','乘'],['÷','除'],['＝','等於'],['（','左括號'],['）','右括號'],['＜','小於'],['＞','大於'],['：','比'],['%','百分比'],['^','次方'],['✓','打勾']];
+const FM_NUM_KEYS = ['1','2','3','4','5','6','7','8','9','0','.'];
 function fmSymbols(it) {
   if (it.draw || !['num','text','manual'].includes(it.type)) return '';
   const fraction = it.math === 'fraction' || /\d+\s*[/／⁄]\s*\d+/.test((it.answer || '') + ' ' + (it.text || ''));
   if (!it.math && !fraction && !/列出.{0,4}(?:算式|等式)|[＞＜]\s*[、或]\s*[＞＜]|乘法|[×÷]|加法|[＋]|減法|[−－]|定位|位值|位數|讀作|寫作|[兆億萬]/.test(it.text || '')) return '';
   return `<div class="fm-symbols">
-    ${fraction ? '<button type="button" id="fmFracView" aria-label="編輯作答" hidden></button>' : ''}
+    <button type="button" id="fmFracView" aria-label="編輯作答" hidden></button>
+    <div class="fm-num-keys" role="group" aria-label="數字鍵">
+      ${FM_NUM_KEYS.map(symbol => `<button type="button" data-fm-symbol="${symbol}" aria-label="${symbol === '.' ? '小數點' : symbol}" class="btn sm">${symbol}</button>`).join('')}
+    </div>
     <div class="fm-symbol-keys" role="group" aria-label="數學符號">
       ${FM_MATH_KEYS.map(([symbol, name]) => `<button type="button" data-fm-symbol="${symbol}" aria-label="${name}" class="btn sm">${symbol}</button>`).join('')}
-      ${fraction ? '<button type="button" id="fmFracToggle" class="btn sm" aria-controls="fmFrac" aria-expanded="false">分數／帶分數</button>' : ''}
+      <button type="button" id="fmFracToggle" class="btn sm" aria-controls="fmFrac" aria-expanded="false">分數／帶分數</button>
     </div>
-    ${fraction ? `<fieldset id="fmFrac" hidden>
+    <fieldset id="fmFrac" hidden>
       <legend>輸入分數</legend>
       <div class="fm-fraction-entry">
         <label>整數 <input id="fmFracW" type="text" inputmode="numeric" autocomplete="off" placeholder="選填"></label>
@@ -58,7 +62,7 @@ function fmSymbols(it) {
       </div>
       <button type="button" id="fmFracInsert" class="btn sm">插入</button>
       <span id="fmFracError" role="status"></span>
-    </fieldset>` : ''}
+    </fieldset>
   </div>`;
 }
 function fmBindSymbols(input) {
@@ -227,8 +231,8 @@ async function fmOpen(tab) {
 const FM_SPOTS = [[140, 160], [740, 185], [450, 215], [255, 305], [650, 305], [860, 335], [120, 430], [400, 440], [700, 460], [925, 470], [255, 545], [545, 545], [815, 555], [60, 545], [945, 250], [510, 130], [300, 175], [885, 135]];
 const FM_NIMG = ['node0', 'node4', 'node6', 'node1', 'node8', 'node7', 'node9', 'node2', 'node5', 'node3'];
 function fmShort(t) { const m = String(t || '').match(/([1-6]-\d)/); let name = String(t || ''); if (m) name = name.replace(m[0], ' '); name = name.replace(/^\s*\d+\s*/, '').replace(/博幼\S*/g, '').trim() || String(t || '').trim(); return { badge: m ? m[1] : '', name: name.length > 13 ? name.slice(0, 12) + '…' : name }; }
-/* 單元標籤：1-1(01)、1-1(02)；沒有編號就只顯示 1-1 */
-function fmUnitTag(e) { const u = e.unit || fmShort(e.title || e.topic || '').badge; if (!u) return ''; const s = e.series || (/^\s*\(?\s*(0[12])\)?\s/.exec(e.title || '') || [])[1] || ''; return s ? `${u}(${s})` : u; }
+/* 單元標籤：1-1(01)、1-1(02)；沒有編號就只顯示 1-1；雲端卷直接帶 e.tag */
+function fmUnitTag(e) { if (e && e.tag) return e.tag; const u = e.unit || fmShort(e.title || e.topic || '').badge; const s = e.series || (/^\s*\(?\s*(0[12])\)?\s/.exec(e.title || '') || [])[1] || ''; if (!u) return s || ''; return s ? `${u}(${s})` : u; }
 async function fmWorld() {
   if (!ST.name || !ST.nameLocked) { toast('先建立遊戲帳號，才能進入正式檢測區喔！'); return openProfile(true); }
   await fmSiteLoad(); fmUpFlush();
@@ -285,24 +289,33 @@ function fmGateBind() {
 /* ================= 教師管理 ================= */
 const FM_ST = { draft: ['📝', '草稿'], published: ['🔒', '已發布'], archived: ['📦', '已封存'] };
 function fmTeachHtml(E, R) {
+  const fmq = e => fmEsc(`${fmUnitTag(e)} ${fmTitle(e)} ${e.unit || ''} ${e.series || ''} ${e.title || ''} ${e.topic || ''}`.toLowerCase());
   const card = e => { const n = R.filter(r => r.examId === e.id), pend = n.filter(r => r.status !== 'graded').length;
-    return `<div class="excard ${e.status === 'archived' ? 'fmarch' : ''}"><div class="exct">${FM_ST[e.status][0]} ${fmUnitTag(e) ? `<b class="fmunit">${fmUnitTag(e)}</b> ` : ''}${fmEsc(fmTitle(e))} <small class="dim">第 ${e.ver} 版${e.vid ? '・' + e.vid : ''}${e.source === 'site' ? '・網站發布' : ''}</small></div>
+    return `<div class="excard ${e.status === 'archived' ? 'fmarch' : ''}" data-fmq="${fmq(e)}"><div class="exct">${FM_ST[e.status][0]} ${fmUnitTag(e) ? `<b class="fmunit">${fmUnitTag(e)}</b> ` : ''}${fmEsc(fmTitle(e))} <small class="dim">第 ${e.ver} 版${e.vid ? '・' + e.vid : ''}${e.source === 'site' ? '・網站發布' : ''}</small></div>
       <div class="excm">${FM_ST[e.status][1]}｜${e.items.length} 題｜總分 ${fmTotal(e)}${e.declTotal ? `（原卷標示 ${e.declTotal}）` : ''}｜原卷檔 ${e.files.length} 個｜作答 ${n.length} 份${pend ? `・<b style="color:#c0392b">待批改 ${pend}</b>` : ''}</div>
       <div class="row wrap">${e.status === 'draft' ? `<button class="btn sm main" data-fmed="${e.id}">✏️ 校對／編輯</button><button class="btn sm" data-fmdel="${e.id}">🗑 刪除草稿</button>` : `<button class="btn sm" data-fmview="${e.id}">👀 預覽</button>`}
         ${e.status === 'published' ? `<button class="btn sm" data-fmarc="${e.id}">📦 封存</button>` : ''}${e.status === 'archived' ? `<button class="btn sm" data-fmpub2="${e.id}">♻️ 重新開放</button>` : ''}
         ${e.status !== 'draft' ? `<button class="btn sm" data-fmnv="${e.id}">🆕 建立新版本</button>` : ''}
         <button class="btn sm" data-fmrs="${e.id}">📊 成績${pend ? `（${pend}）` : ''}</button><button class="btn sm" data-fmpr="${e.id}">🖨️ 列印</button>${e.status !== 'draft' ? `<button class="btn sm" data-fmpaper="${e.id}">📝 紙本登分</button>` : ''}<button class="btn sm" data-fmexp="${e.id}">⬇️ 匯出</button>${e.status === 'published' ? `<button class="btn sm" data-fmcx="${e.id}">☁️ ${e.cloudId ? '更新雲端版' : '發布到雲端'}</button>` : ''}${e.status !== 'draft' ? `<button class="btn sm tdel" data-fmdel2="${e.id}">🗑 刪除</button>` : ''}</div></div>`; };
   const pubs = E.filter(e => e.status === 'published'), fresh = pubs.filter(e => !e.cloudId).length;
-  /* 依單元分組：同一單元的卷排在一起，最新的放最上面 */
+  /* 依單元分組：群組照年級 1→6 排（同年級照單元代碼），組內照 01→02… 卷號排 */
+  const gradeNo = k => { const m = /^(\d+)/.exec(k || ''); return m ? +m[1] : 99; };
   const byUnit = new Map();
   E.forEach(e => { const k = e.unit || fmShort(e.title || e.topic || '').badge; if (!byUnit.has(k)) byUnit.set(k, []); byUnit.get(k).push(e); });
-  const cards = [...byUnit.entries()].map(([k, list]) => [k, list.sort((a, b) => String(b.created || '').localeCompare(String(a.created || '')))])
-    .sort((a, b) => (!a[0] ? 1 : !b[0] ? -1 : String(b[1][0].created || '').localeCompare(String(a[1][0].created || ''))) || a[0].localeCompare(b[0], undefined, { numeric: true }))
+  const cards = [...byUnit.entries()].map(([k, list]) => [k, list.sort((a, b) => fmUnitTag(a).localeCompare(fmUnitTag(b), undefined, { numeric: true }) || String(a.created || '').localeCompare(String(b.created || '')))])
+    .sort((a, b) => (!a[0] ? 1 : !b[0] ? -1 : gradeNo(a[0]) - gradeNo(b[0]) || a[0].localeCompare(b[0], undefined, { numeric: true })))
     .map(([k, list]) => {
       const name = (list.find(e => e.topic) || {}).topic || '';
-      return `<div class="fmug-h">${k ? `📚 ${fmEsc(k)}${name ? '・' + fmEsc(name) : ''}（${list.length} 份）` : '📚 其他檢測卷'}</div>` + list.map(card).join(''); }).join('');
+      return `<div class="fmug"><div class="fmug-h">${k ? `📚 ${fmEsc(k)}${name ? '・' + fmEsc(name) : ''}（${list.length} 份）` : '📚 其他檢測卷'}</div>` + list.map(card).join('') + `</div>`; }).join('');
+  /* 🆕 新檢測卷區：近 7 天建立的卷子放最上面，一列一卷可直接編輯 */
+  const recent = [...E].filter(e => { const t = Date.parse(String(e.created || '').replace(' ', 'T')); return t && Date.now() - t < 7 * 864e5; })
+    .sort((a, b) => String(b.created || '').localeCompare(String(a.created || ''))).slice(0, 10);
+  const newBox = recent.length ? `<div class="fmnew"><div class="fmug-h">🆕 新檢測卷（近 7 天・共 ${recent.length} 份）</div>` +
+    recent.map(e => `<div class="fmnew-row" data-fmq="${fmq(e)}">${FM_ST[e.status][0]} ${fmUnitTag(e) ? `<b class="fmunit">${fmUnitTag(e)}</b> ` : ''}${fmEsc(fmTitle(e))} <small class="dim">・${e.created || ''}・${e.items.length} 題</small><span class="grow"></span>${e.status === 'draft' ? `<button class="btn sm main" data-fmed="${e.id}">✏️ 校對／編輯</button><button class="btn sm tdel" data-fmdel="${e.id}">🗑</button>` : `<button class="btn sm" data-fmview="${e.id}">👀 預覽</button><button class="btn sm" data-fmnv="${e.id}">🆕 建立新版本</button><button class="btn sm tdel" data-fmdel2="${e.id}">🗑</button>`}</div>`).join('') + `</div>` : '';
   return fmCxTeachBar() + `<div class="row wrap"><button class="btn main" id="fmNew">➕ 匯入新檢測卷</button><button class="btn sm" id="fmImp">📂 匯入檢測卷／備份檔</button><button class="btn sm" id="fmBak">💾 匯出全部備份</button>${pubs.length ? `<button class="btn sm" id="fmCxAll">☁️ 一鍵上傳雲端（${pubs.length} 份）${fresh ? `・${fresh} 份未上傳` : ''}</button>` : ''}<button class="btn sm" id="fmStu">📋 學生學習紀錄</button><span class="grow"></span><button class="btn sm" id="fmOut">登出</button><input type="file" id="fmImpF" accept=".json,application/json" hidden></div>
+    <div class="row"><input type="search" id="fmSearch" class="fmsearch" placeholder="🔍 搜尋考卷（卷名・單元・01/02 卷號）" autocomplete="off"></div>
     ${FM_MSG ? `<p class="mnote">${FM_MSG}</p>` : ''}
+    ${newBox}
     ${E.length ? cards : '<p class="dim">還沒有檢測卷。按「匯入新檢測卷」上傳原卷（PDF、圖片、Word）。</p>'}
     <p class="mnote small">流程：① 上傳原卷 → ② 系統辨識題目與配分 → ③ 老師逐題校對 → ④ 確認後發布鎖定 → ⑤ 作答、列印、批改。發布後題目與配分不能修改；若發現錯誤請「建立新版本」，舊版與作答紀錄會保留。</p>`;
 }
@@ -316,6 +329,11 @@ function fmTeachBind(E, R) {
   if ($('#fmCxAll')) $('#fmCxAll').onclick = () => fmCxPublishAll(E);
   $('#fmImp').onclick = () => $('#fmImpF').click();
   $('#fmImpF').onchange = async ev => { const f = ev.target.files[0]; if (!f) return; try { const b = JSON.parse(await f.text()); const n = await fmImportBundle(b, 'file'); FM_MSG = `✅ 匯入 ${n} 份檢測卷`; } catch (e) { FM_MSG = '⚠️ 檔案格式不對：' + e.message; } fmOpen('tch'); };
+  const fq = $('#fmSearch');
+  if (fq) fq.oninput = () => { const q = fq.value.trim().toLowerCase();
+    document.querySelectorAll('[data-fmq]').forEach(el => { el.hidden = !!q && !el.dataset.fmq.includes(q); });
+    document.querySelectorAll('.fmug, .fmnew').forEach(g => { g.hidden = !!q && ![...g.querySelectorAll('[data-fmq]')].some(el => !el.hidden); });
+  };
   $('#fmBak').onclick = async () => fmDownload(`數學小森村_正式檢測備份_${fmNow().slice(0, 10)}.json`, JSON.stringify(await fmBundle(E, true)));
   document.querySelectorAll('[data-fmed]').forEach(b => b.onclick = () => fmEditor(ex(b.dataset.fmed)));
   document.querySelectorAll('[data-fmview]').forEach(b => b.onclick = () => fmIntro(b.dataset.fmview, true));
@@ -720,14 +738,25 @@ async function fmResults(id) {
   modal(`<h2>📊 ${fmEsc(fmTitle(e))}｜成績</h2><p class="small">第 ${e.ver} 版・${e.vid || '草稿'}｜作答 ${R.length} 份｜已批改平均 ${mean}／${fmTotal(e)} 分</p>
     ${avg.length ? `<div class="fmrate">${e.items.map((it, i) => `<span title="第 ${fmEsc(it.no)} 題得分率">${fmEsc(it.no)}：<b class="${itemRate[i] != null && itemRate[i] < 60 ? 'low' : ''}">${itemRate[i] == null ? '-' : itemRate[i] + '%'}</b></span>`).join('')}</div>` : ''}
     <div class="exlist">${R.map(r => `<div class="excard ${r.status === 'graded' ? 'done' : ''}"><div class="exct">${r.status === 'graded' ? '✅' : '⏳'} ${fmEsc(r.stu.name)}${r.stu.cls ? '・' + fmEsc(r.stu.cls) : ''} <small class="dim">${r.src === 'paper' ? '紙本' : '線上'}・${r.vid}${r.up && !fmNeedUp(r) ? '・☁️ 已上傳' : typeof gasUrl === 'function' && gasUrl() ? '・⏳ 未上傳' : ''}</small></div><div class="excm">${r.date}｜${r.score}／${r.total} 分${r.status !== 'graded' ? `｜<b>待批改 ${r.pend} 題</b>` : ''}</div><button class="btn sm main" data-fmgr="${r.id}">${r.status === 'graded' ? '查看／修改批改' : '✍️ 批改'}</button><button class="btn sm" data-fmrv="${r.id}">結果頁</button><button class="btn sm" data-fmrp="${r.id}">🖨️</button><button class="btn sm" data-fmrd="${r.id}">🗑</button>${r.up && r.up.folder ? `<a class="btn sm" href="${fmEsc(r.up.folder)}" target="_blank" rel="noopener">📁 雲端資料夾</a>` : ''}</div>`).join('') || '<p class="dim">還沒有作答紀錄。</p>'}</div>
-    <div class="row"><button class="btn sm" id="fmCsv">⬇️ 匯出成績（CSV）</button><span class="grow"></span><button class="btn" id="fmBk">◀ 回教師管理</button></div>`, 'wide exm fmm');
+    <div class="row">${typeof gasUrl === 'function' && gasUrl() ? '<button class="btn sm" id="fmCxRes">☁️ 學生雲端成績</button>' : ''}<button class="btn sm" id="fmCsv">⬇️ 匯出成績（CSV）</button><span class="grow"></span><button class="btn" id="fmBk">◀ 回教師管理</button></div>`, 'wide exm fmm');
   $('#fmBk').onclick = () => fmOpen('tch');
+  if ($('#fmCxRes')) $('#fmCxRes').onclick = () => fmCloudRes(e);
   $('#fmCsv').onclick = () => { const head = ['姓名', '班級', '日期', '版本', '方式', '狀態', ...e.items.map(it => `第${it.no}題(${it.points})`), `總分(${fmTotal(e)})`];
     const rows = R.map(r => [r.stu.name, r.stu.cls, r.date, r.vid, r.src === 'paper' ? '紙本' : '線上', r.status === 'graded' ? '已批改' : '待批改', ...r.pts.map(p => p == null ? '' : p), r.score]);
     fmDownload(`${e.title}_成績.csv`, '﻿' + [head, ...rows].map(x => x.map(v => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`).join(',')).join('\n'), 'text/csv'); };
   document.querySelectorAll('[data-fmgr]').forEach(b => b.onclick = () => fmGradeUI(b.dataset.fmgr));
   document.querySelectorAll('[data-fmrv]').forEach(b => b.onclick = async () => { closeModal(); fmResult(await fmGet('results', b.dataset.fmrv), { teacher: true }); });
   document.querySelectorAll('[data-fmrp]').forEach(b => b.onclick = async () => fmPrintDlg(id, await fmGet('results', b.dataset.fmrp), false));
+}
+/* 本機卷的雲端成績：學生在其他裝置交卷會上傳到「正式檢測成績」表＋老師雲端硬碟，這裡拉回來看 */
+async function fmCloudRes(e) {
+  modal(`<h2>☁️ ${fmEsc(fmTitle(e))}｜學生雲端成績</h2><p class="mnote">讀取中…</p>`, 'wide fmm');
+  const j = await fmCx('tcxRes', { title: e.title });
+  if (!j.ok) { toast('⚠️ ' + fmCxErr(j)); return fmResults(e.id); }
+  modal(`<h2>☁️ ${fmEsc(fmTitle(e))}｜學生雲端成績</h2><p class="small">各裝置學生上傳的作答成績（存進「正式檢測成績」表＋老師的雲端硬碟資料夾），共 ${j.rows.length} 份。這台裝置本機的作答在上一頁。</p>
+    <div class="exlist">${j.rows.map(r => `<div class="excard"><div class="exct">${fmEsc(r.name)}${r.cls ? '・' + fmEsc(r.cls) : ''} <small class="dim">${fmEsc(r.src)}・${fmEsc(r.vid || '')}</small></div><div class="excm">${fmEsc(r.date)}｜${r.score}／${r.total} 分｜${fmEsc(r.status)}</div><div class="row">${r.pdf ? `<a class="btn sm" href="${fmEsc(r.pdf)}" target="_blank" rel="noopener">📄 看成績卷 PDF</a>` : ''}${r.folder ? `<a class="btn sm" href="${fmEsc(r.folder)}" target="_blank" rel="noopener">📁 資料夾</a>` : ''}</div></div>`).join('') || '<p class="dim">雲端還沒有這份卷子的成績。學生交卷時要連上網路才會上傳；只用 file:// 離線開啟的作答不會上傳。</p>'}</div>
+    <div class="row"><button class="btn" id="fmCrBk">◀ 回成績</button></div>`, 'wide exm fmm');
+  $('#fmCrBk').onclick = () => fmResults(e.id);
   document.querySelectorAll('[data-fmrd]').forEach(b => b.onclick = async () => { if (!await fmAsk('刪除這份作答紀錄？無法復原。')) return; await fmDel('results', b.dataset.fmrd); fmResults(id); });
 }
 async function fmGradeUI(rid) {
@@ -1147,7 +1176,7 @@ async function fmCxSection() {
   if (!rows.length) { box.innerHTML = '<p class="dim">目前沒有老師派給你的雲端考試卷。</p>'; return; }
   const now = Date.now();
   box.innerHTML = rows.map(({ e, s }) => { const st = s ? s.status : '', notyet = !s && e.start && now < e.start, ended = !s && e.end && now > e.end;
-    return `<div class="excard cx ${st}"><div class="exct">☁️ ${fmEsc(fmTitle(e))}</div><div class="excm">${e.kind === 'pages' ? `卷面書寫・${e.pages} 頁` : e.items ? `${e.items} 題` : ''}${e.total ? `・總分 ${e.total}` : ''}${fmCxWhen(e)}｜<b>${notyet ? '⏰ 還沒開始' : ended ? '⛔ 已截止' : CX_ZH[st] || st}</b>${s && s.score != null && (st === 'done' || st === 'returned') ? `｜${s.score}／${s.total || e.total} 分` : ''}${s && s.tcomment ? `<br>🦉 ${fmEsc(s.tcomment)}` : ''}</div>
+    return `<div class="excard cx ${st}"><div class="exct">☁️ ${e.tag ? `<b class="fmunit">${fmEsc(e.tag)}</b> ` : ''}${fmEsc(fmTitle(e))}</div><div class="excm">${e.kind === 'pages' ? `卷面書寫・${e.pages} 頁` : e.items ? `${e.items} 題` : ''}${e.total ? `・總分 ${e.total}` : ''}${fmCxWhen(e)}｜<b>${notyet ? '⏰ 還沒開始' : ended ? '⛔ 已截止' : CX_ZH[st] || st}</b>${s && s.score != null && (st === 'done' || st === 'returned') ? `｜${s.score}／${s.total || e.total} 分` : ''}${s && s.tcomment ? `<br>🦉 ${fmEsc(s.tcomment)}` : ''}</div>
       ${notyet ? `<button class="btn sm" disabled>⏰ ${fmCxT(e.start)} 開始</button>` : ended ? '' : !s ? `<button class="btn sm main" data-cxgo="${fmEsc(e.id)}">✏️ 開始作答${e.limit ? `（限時 ${e.limit} 分鐘）` : ''}</button>` : st === 'returned' ? `<button class="btn sm main" data-cxfix="${fmEsc(s.sid)}" data-ex="${fmEsc(e.id)}">✏️ 去訂正</button>` : `<button class="btn sm" data-cxsee="${fmEsc(s.sid)}" data-ex="${fmEsc(e.id)}">👀 看我的卷子</button>`}</div>`; }).join('');
   box.querySelectorAll('[data-cxgo]').forEach(b => b.onclick = () => fmCxStart(b.dataset.cxgo, null, 'new'));
   box.querySelectorAll('[data-cxfix]').forEach(b => b.onclick = () => fmCxStart(b.dataset.ex, b.dataset.cxfix, 'fix'));
@@ -1278,7 +1307,7 @@ function fmCxTeachBind() {
 async function fmCxPublishLocal(e) {
   if (!await fmAsk(`把「${fmTitle(e)}」發布到雲端，讓所有學生在自己的裝置作答？`)) return;
   toast('☁️ 上傳中…');
-  const ex = { kind: 'items', title: fmTitle(e), items: e.items, total: fmTotal(e), note: e.note || '', unit: e.unit || '', ver: e.ver, vid: e.vid, cfg: e.cfg, srcId: e.id, id: e.cloudId || '' };
+  const ex = { kind: 'items', title: fmTitle(e), items: e.items, total: fmTotal(e), note: e.note || '', unit: e.unit || '', tag: fmUnitTag(e), ver: e.ver, vid: e.vid, cfg: e.cfg, srcId: e.id, id: e.cloudId || '' };
   const j = await fmCx('tcxPut', e.cloudId ? { exam: ex } : { exam: ex, open: true, assign: 'all' });
   if (!j.ok) return toast('⚠️ ' + fmCxErr(j));
   e.cloudId = j.id; await fmPut('exams', e); sfx('ok'); toast(`☁️ 已發布到雲端，接著設定考試時間和對象`); fmCxEdit(j.id);
@@ -1292,7 +1321,7 @@ async function fmCxPublishAll(E) {
   let ok = 0;
   for (const e of list) {
     toast(`☁️ 上傳中… ${ok + 1}/${list.length}　${fmTitle(e)}`);
-    const ex = { kind: 'items', title: fmTitle(e), items: e.items, total: fmTotal(e), note: e.note || '', unit: e.unit || '', ver: e.ver, vid: e.vid, cfg: e.cfg, srcId: e.id, id: e.cloudId || '' };
+    const ex = { kind: 'items', title: fmTitle(e), items: e.items, total: fmTotal(e), note: e.note || '', unit: e.unit || '', tag: fmUnitTag(e), ver: e.ver, vid: e.vid, cfg: e.cfg, srcId: e.id, id: e.cloudId || '' };
     const j = await fmCx('tcxPut', e.cloudId ? { exam: ex } : { exam: ex, open: true, assign: 'all' });
     if (!j.ok) { sfx('bad'); FM_MSG = `⚠️ 上傳到「${fmTitle(e)}」時中斷：${fmCxErr(j)}（已上傳 ${ok} 份，可以再按一次繼續）`; fmOpen('tch'); return; }
     e.cloudId = j.id; await fmPut('exams', e); ok++;
@@ -1352,7 +1381,7 @@ async function fmCxExams() {
   modal('<h2>📚 雲端檢測卷</h2><p class="dim">讀取中…</p>', 'wide exm fmm');
   const j = await fmCx('tcxExams', {}); if (!gModalOn()) return;
   if (!j.ok) return fmCxGate(j, '📚 雲端檢測卷', fmCxExams);
-  modal(`<h2>📚 雲端檢測卷</h2><div class="exlist">${(j.exams || []).map(e => `<div class="excard ${e.status === 'open' ? '' : 'fmarch'}"><div class="exct">${e.status === 'open' ? '🟢' : '⏸'} ${fmEsc(fmTitle(e))}</div><div class="excm">${e.kind === 'pages' ? `卷面書寫・${e.pages} 頁` : `${e.items} 題`}・總分 ${e.total}${fmCxWhen(e.meta || {})}｜👥 ${e.assign === 'all' || !e.assign ? '全部同學' : `指定 ${e.assign.length} 位`}｜作答 ${e.subs} 份｜${e.status === 'open' ? '開放中' : '已關閉'}</div>
+  modal(`<h2>📚 雲端檢測卷</h2><div class="exlist">${(j.exams || []).map(e => `<div class="excard ${e.status === 'open' ? '' : 'fmarch'}"><div class="exct">${e.status === 'open' ? '🟢' : '⏸'} ${e.meta && e.meta.tag ? `<b class="fmunit">${fmEsc(e.meta.tag)}</b> ` : ''}${fmEsc(fmTitle(e))}</div><div class="excm">${e.kind === 'pages' ? `卷面書寫・${e.pages} 頁` : `${e.items} 題`}・總分 ${e.total}${fmCxWhen(e.meta || {})}｜👥 ${e.assign === 'all' || !e.assign ? '全部同學' : `指定 ${e.assign.length} 位`}｜作答 ${e.subs} 份｜${e.status === 'open' ? '開放中' : '已關閉'}</div>
       <button class="btn sm main" data-ed="${fmEsc(e.id)}">⚙️ 編輯設定</button>
       <button class="btn sm" data-st="${fmEsc(e.id)}" data-v="${e.status === 'open' ? 'closed' : 'open'}">${e.status === 'open' ? '⏸ 關閉作答' : '▶️ 開放作答'}</button><button class="btn sm" data-sb="${fmEsc(e.id)}">📥 看作答</button>${e.folder ? `<a class="btn sm" href="${fmEsc(e.folder)}" target="_blank" rel="noopener">📁 雲端資料夾</a>` : ''}<button class="btn sm tdel" data-del="${fmEsc(e.id)}" data-t="${fmEsc(fmTitle(e))}" data-n="${e.subs}">🗑 刪除</button></div>`).join('') || '<p class="dim">還沒有雲端檢測卷。</p>'}</div>
     <div class="row"><button class="btn" id="cxBk">◀ 回教師管理</button></div>`, 'wide exm fmm');

@@ -8,7 +8,7 @@
 node tools/_dated_copy.js js/teacher.js cloud/leaderboard.gs ...
 ```
 
-會複製成 `版本備份/YYYY-MM-DD/<原路徑>/<檔名>_YYYY-MM-DD.<副檔名>`（台北時間；同一天再存會覆蓋成當天最新版）。
+會複製成 `版本備份/YYYY-MM-DD/<原路徑>/<原檔名>`（只有資料夾帶日期，檔名保持原樣；台北時間；同一天再存會覆蓋成當天最新版）。
 原檔名不改（index.html 靠原檔名載入）。`版本備份/` 已加進 .gitignore。不給參數會抓 git 所有未提交的改動。
 
 ## 本機測試
@@ -59,29 +59,3 @@ node tools/_check_exams.js   # 用無頭 Chrome 測 http:// 與 file:// 三種�
 
 - `node tools/_linecut.js <圖> [--cols=N --rows=M --out=WxH --margin=N --tol=N --nobg --notrim --auto --prefix=x --outdir=d --fmt=webp]` — 驅動 `tools/linecut/sticker.html`（xxsunxxsun.github.io/line-Cut_Picture 同款演算法）：格線/自動偵測貼圖、智慧置中、邊緣去背+容許度、輸出 webp/png。
 - 使用者的整張貼圖大圖預設用這個切；需先開 `node _srv.js`。
-
-## 世界編輯器・主題換裝（js/theme.js + js/tadmin.js）
-
-- `TSLOTS`（theme.js）註冊可換裝槽位；渲染處標 `data-ts="槽位id"`，引擎在 `setScreen`/`modal` 後跑 `themeApply` 做換圖/隱藏/移位/新增裝飾。位置一律底圖百分比（原點左上）。
-- 主題檔：`data/themes.js`（`window.MF_THEMES`，打包離線用）→ 雲端 `theme.json` doc 覆蓋 → `localStorage mfv-themes`（草稿/本機發布）。老師後台「🎨 主題」分頁（管理員限定）編輯＋發布。
-- 新增素材檔後重跑 `node tools/_mk_assets.js` 更新 `data/asset-index.js`（編輯器圖片下拉用）。
-- 發布鏈：一鍵套用 → `gasSend({action:'themeset'})`（管理員 tok，leaderboard.gs 已加）＋匯出 `themes.js` 放 data/。驗證 `node tools/_check_theme.js`。
-- 圖片槽位渲染時也走 `themeArt(slot, fallback)`（village.js 背景、xq 地圖 bg）——優先序：主題 > 聖誕活動 > 平日。
-
-## 主題換裝編輯器（js/theme.js 引擎＋js/tadmin.js 編輯器）
-
-- 跟老師專區**分開**：入口 `themeEditor()`——遊戲上方 🎨 按鈕（只有老師專區管理員登入後才顯示，`themeBtnSync`）或獨立頁 `theme.html`。需管理員帳號（沿用 `TCH` 登入；`tLoginForm(msg, after, title)` 可指定登入後去處）。
-- 改了 JS/CSS 一定要把 `index.html`/`teacher.html`/`theme.html` 裡對應的 `?v=` 版本號改掉，否則瀏覽器會一直用快取舊檔。
-- 預覽框（iframe）網址不變時不重建；存草稿會呼叫 iframe 內的 `themeRerender()` 原地重畫。
-- 檢查：`node tools/_check_theme.js`、`_check_bghide.js`、`_check_rerender.js`、`_check_tereload.js`、`_check_tesplit.js`（都要先開 `node _srv.js`）。
-
-## 冒險 RPG（js/adv.js，第一條路線）
-
-- 設計：村莊＝生活與學習，冒險地圖＝探索與戰鬥；數學操作直接改變戰況（破盾要分數條對齊、料理要依份數放料、合成要算需要/缺多少）。
-- 存檔 `ST.adv = { bag, hp(5), hpT, q{main,done,dk,dr,cmp,soupN}, gt(採集CD), log }`；胡蘿蔔共用農場倉庫 `ST.farm.barn.carrot`。
-- 入口：`advHomeEntry()`（goHome 包裝）在兔耳拱門旁插 `.adv-guild`（data-ts="adv.guild"，主題可搬/藏）；小屋 htop 插「🍳 料理台」。
-- 畫面：advGuild（委託/出發/背包/食材鋪/比價/紀錄/多人預留）、advMap('tree'|'port')（螢幕名 advtree/advport，怪物 data-advmon、採集 data-advnode、據點 data-advspot）、advBattle（advbattle）。
-- 戰鬥機關依年級：`ADV_FP` 分數池（3同分母/4等值/5異分母，盾格數=最小公倍數 L）、低年級 band='nl' 數線跳格。答錯→史萊姆反擊 -1 HP＋指出哪裡沒對齊；藤編盾擋 1 次；HP 每 10 分鐘回 1。
-- 素材：`assets/adv/`（adv_tree.jpg 底圖、linecut 切的 arch/fire/forge/cook/chest/door）。底圖走 `themeArt('adv.bg.<map>')`，可用主題換。
-- 多人（世界王/交易/聊天）決定沿用 GAS，尚未實作；advspot lock 版先留位。
-- 驗證：`node tools/_check_adv.js` 跑完整路線（委託→破盾→料理→合成→獎勵＋nl/5年級機關）。

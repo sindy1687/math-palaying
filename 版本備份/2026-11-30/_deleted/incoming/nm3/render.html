@@ -1,0 +1,12 @@
+<!doctype html><meta charset="utf-8"><body><script type="module">
+window.ready = 0;
+try {
+  const P = await import('./pdfjs/node_modules/pdfjs-dist/build/pdf.min.js');
+  P.GlobalWorkerOptions.workerSrc = './pdfjs/node_modules/pdfjs-dist/build/pdf.worker.min.js';
+  const doc = await P.getDocument({ url: 'g3.pdf', cMapUrl: './pdfjs/node_modules/pdfjs-dist/cmaps/', cMapPacked: true, standardFontDataUrl: './pdfjs/node_modules/pdfjs-dist/standard_fonts/' }).promise;
+  window.N = doc.numPages;
+  window.pg = async (n, s = 2) => { const p = await doc.getPage(n), v = p.getViewport({ scale: s }), c = document.createElement('canvas'); c.width = v.width; c.height = v.height; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); await p.render({ canvasContext: x, viewport: v }).promise; return c.toDataURL('image/png'); };
+  window.txt = async n => { const p = await doc.getPage(n), t = await p.getTextContent(); return t.items.map(i => i.str).join(' '); };
+  window.ready = 1;
+} catch (e) { window.ready = 'ERR: ' + (e && e.message || e); }
+</script>

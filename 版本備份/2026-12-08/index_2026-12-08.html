@@ -1,0 +1,62 @@
+﻿<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>動物派對</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Huninn&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css?v=2026120801">
+</head>
+<body>
+<div id="app">
+  <header id="hud">
+    <button class="chip me" id="meBtn" aria-label="個人資料"><span id="meAvatar"></span><b id="meName"></b><span id="hudBadgePin" hidden></span></button><button class="chip xpb" id="xpBtn" aria-label="我的等級"></button>
+    <button class="chip signb" id="signBtn" aria-label="每日簽到">📅<span class="t2"> 今日簽到</span></button>
+    <button class="chip mallb" id="mallBtn" aria-label="商城">🛍️<span class="t"> 商城</span></button>
+    <button class="chip bagb" id="bagBtn" aria-label="森林背包"><img class="chipic" src="assets/backpack_front.webp" alt=""><span class="t"> 背包</span></button>
+    <span class="grow"></span>
+    <span class="chip" id="coinChip">🍃 <b id="leaves">0</b><span class="t">葉子幣</span></span>
+    <span class="chip" id="starChip">⭐ <b id="starsN">0</b></span>
+    <button class="chip hidden" id="homeBtn" aria-label="回村子">🏡<span class="t"> 回村子</span></button>
+    <button class="chip" id="mapBtn" aria-label="森林大地圖"><img class="chipic mapic" alt=""><span class="t"> 地圖</span></button>
+    <button class="chip" id="bookBtn" aria-label="森林圖鑑">📖<span class="t"> 圖鑑</span></button>
+    <button class="chip" id="tchBtn" aria-label="老師專區"><svg class="chipic" viewBox="0 0 48 44" aria-hidden="true"><rect x="4" y="5" width="30" height="22" rx="4" fill="#5aa86e" stroke="#7a5230" stroke-width="3.4"/><path d="M10 12h12M10 17h8" stroke="#eaf7ee" stroke-width="2.6" stroke-linecap="round"/><path d="M11 27v9M27 27v9" stroke="#7a5230" stroke-width="3.4" stroke-linecap="round"/><circle cx="39.5" cy="14" r="5.4" fill="#ffd9a8" stroke="#c98d46" stroke-width="2.6"/><path d="M33.5 33c0-4.6 2.6-7.5 6-7.5s6 2.9 6 7.5z" fill="#e0704f" stroke="#a8492f" stroke-width="2.4"/><path d="M34 23 24 16" stroke="#c9a24e" stroke-width="2.6" stroke-linecap="round"/></svg><span class="t"> 老師</span></button>
+    <button class="chip hidden" id="themeBtn" aria-label="主題換裝">🎨<span class="t"> 主題</span></button>
+    <button class="chip" id="musicBtn" aria-label="背景音樂">🎵</button>
+    <button class="chip" id="helpBtn" aria-label="遊戲說明">？</button>
+  </header>
+  <main id="screen"></main>
+</div>
+<div id="modal" class="overlay hidden"><div class="mbox" id="mbox"></div></div>
+<div id="toast"></div>
+<script src="js/core-base.js?v=2026120801"></script>
+<script src="js/gas-config.js?v=teacher-page"></script>
+<script src="js/questions.js?v=2026112921"></script>
+<script src="js/art.js?v=2026112919"></script>
+<script src="js/art-2.js?v=2026112918"></script>
+<script src="js/art-3.js?v=2026112918"></script>
+<script src="js/art-4.js?v=2026112918"></script>
+<script src="js/art-5.js?v=2026112918"></script>
+<script src="js/art-6.js?v=2026112919"></script>
+<script src="js/art-7.js?v=2026112918"></script>
+<script src="js/art-8.js?v=2026120801"></script>
+<script src="js/loader.js?v=seasons"></script>
+<script src="js/games.js?v=crops16"></script>
+<script src="js/modes.js?v=badge-detail"></script>
+<script src="js/village.js?v=2026120801"></script>
+<script src="js/exam-work.js?v=classroom-work"></script>
+<script src="js/classroom.js?v=classroom-work"></script>
+<script src="js/teacher.js?v=2026120801"></script>
+<!-- 第一章文字劇本已移除（story_ch1.js/quest_ch1.js 刪除） -->
+<script src="js/main.js?v=2026120801"></script>
+<script src="js/fun.js?v=2026120801"></script>
+<script src="js/mball.js?v=2026113014"></script>
+<script src="data/themes.js?v=2026113014"></script>
+<script src="data/asset-index.js?v=1"></script>
+<script src="js/theme.js?v=2026113015"></script>
+<script src="js/tadmin.js?v=2026113006"></script>
+<script src="js/adv.js?v=2026120401"></script>
+<script src="js/quest_board.js?v=2026120107"></script>
+</body>
+</html>

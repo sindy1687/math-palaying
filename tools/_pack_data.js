@@ -13,6 +13,10 @@ for (const x of [].concat(index)) {
   else { bundle.files.push(...(b && b.files || [])); bundle.exams.push(...(b && b.exams || [])); }
 }
 const news = JSON.parse(fs.readFileSync(path.join(D, 'party-news.json'), 'utf8'));
+/* 同名／同 id 消息不可重複：發現就直接失敗，不產生 site-data.js */
+const dup = key => { const seen = new Map(); for (const n of news) { const v = String(n[key] || '').trim(); if (v) seen.set(v, (seen.get(v) || 0) + 1); } return [...seen].filter(([, c]) => c > 1).map(([v, c]) => `${v}×${c}`); };
+const bad = [...dup('id').map(v => 'id ' + v), ...dup('title').map(v => '標題「' + v + '」')];
+if (bad.length) { console.error('party-news.json 有重複項目，請先修正：' + bad.join('、')); process.exit(1); }
 fs.writeFileSync(path.join(D, 'site-data.js'),
   'window.MF_SITE_EXAMS=' + JSON.stringify(bundle) + ';\nwindow.MF_PARTY_NEWS=' + JSON.stringify(news) + ';\n');
 console.log('site-data.js:', bundle.exams.length, 'exams,', bundle.files.length, 'files,', news.length, 'news');

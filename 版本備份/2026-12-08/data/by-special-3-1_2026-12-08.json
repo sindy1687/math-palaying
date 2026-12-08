@@ -1,0 +1,384 @@
+{
+ "id": "EBY3-3-1-01-SP",
+ "sid": "EBY3-3-1-01-SP",
+ "title": "01 博幼四則運算基礎檢測卷 3-1 10000以內的數（特教生檢測卷）",
+ "topic": "10000以內的數",
+ "grade": 3,
+ "unit": "3-1",
+ "series": "01",
+ "special": true,
+ "ver": 1,
+ "status": "published",
+ "sourcePdfName": "(01)3-1  10000以內的數(特教生檢測卷).pdf",
+ "declTotal": "100",
+ "files": [],
+ "items": [
+  {
+   "no": "1",
+   "text": "「一千三百零七」記作多少？",
+   "type": "num",
+   "answer": "1307",
+   "points": 5,
+   "ok": true,
+   "math": true,
+   "sp": {
+    "tool": "cn"
+   }
+  },
+  {
+   "no": "2",
+   "text": "「六千零三十七」記作多少？",
+   "type": "num",
+   "answer": "6037",
+   "points": 5,
+   "ok": true,
+   "math": true,
+   "sp": {
+    "tool": "cn"
+   }
+  },
+  {
+   "no": "3",
+   "text": "「3113」讀作什麼？（請用中文數字輸入）",
+   "type": "text",
+   "answer": "三千一百一十三|三千一百十三",
+   "points": 5,
+   "ok": true,
+   "math": true,
+   "sp": {
+    "tool": "cn"
+   }
+  },
+  {
+   "no": "4",
+   "text": "「9800」讀作什麼？（請用中文數字輸入）",
+   "type": "text",
+   "answer": "九千八百",
+   "points": 5,
+   "ok": true,
+   "math": true,
+   "sp": {
+    "tool": "cn"
+   }
+  },
+  {
+   "no": "5",
+   "text": "5個千、8個百、4個十、2個一，合起來的數是多少？",
+   "type": "num",
+   "answer": "5842",
+   "points": 5,
+   "ok": true,
+   "math": true,
+   "sp": {
+    "tool": "place"
+   }
+  },
+  {
+   "no": "6",
+   "text": "7354是由幾個千、3個百、5個十、4個一組成的？",
+   "type": "num",
+   "answer": "7",
+   "points": 5,
+   "ok": true,
+   "math": true,
+   "sp": {
+    "tool": "place"
+   }
+  },
+  {
+   "no": "7",
+   "text": "7354是由7個千、幾個百、5個十、4個一組成的？",
+   "type": "num",
+   "answer": "3",
+   "points": 5,
+   "ok": true,
+   "math": true,
+   "sp": {
+    "tool": "place"
+   }
+  },
+  {
+   "no": "8",
+   "text": "7354是由7個千、3個百、幾個十、4個一組成的？",
+   "type": "num",
+   "answer": "5",
+   "points": 5,
+   "ok": true,
+   "math": true,
+   "sp": {
+    "tool": "place"
+   }
+  },
+  {
+   "no": "9",
+   "text": "3張1000元鈔票和2張100元鈔票，一共是多少元？",
+   "type": "num",
+   "answer": "3200",
+   "points": 5,
+   "ok": true,
+   "math": true,
+   "sp": {
+    "tool": "bills",
+    "items": {
+     "100": 2,
+     "1000": 3
+    },
+    "img": {
+     "1": "assets/special/coin-1.svg",
+     "10": "assets/special/coin-10.svg",
+     "100": "assets/special/bill-100.svg",
+     "1000": "assets/special/bill-1000.svg"
+    }
+   }
+  },
+  {
+   "no": "10",
+   "text": "8張1000元鈔票和15張100元鈔票，一共是多少元？",
+   "type": "num",
+   "answer": "9500",
+   "points": 5,
+   "ok": true,
+   "math": true,
+   "sp": {
+    "tool": "bills",
+    "items": {
+     "100": 15,
+     "1000": 8
+    },
+    "img": {
+     "1": "assets/special/coin-1.svg",
+     "10": "assets/special/coin-10.svg",
+     "100": "assets/special/bill-100.svg",
+     "1000": "assets/special/bill-1000.svg"
+    }
+   }
+  },
+  {
+   "no": "11",
+   "text": "下面哪個數字最大？",
+   "type": "choice",
+   "answer": "A",
+   "points": 5,
+   "ok": true,
+   "math": true,
+   "sp": {
+    "tool": "compare",
+    "nums": [
+     "1991",
+     "1099",
+     "1909"
+    ]
+   },
+   "options": [
+    {
+     "k": "A",
+     "t": "1991"
+    },
+    {
+     "k": "B",
+     "t": "1099"
+    },
+    {
+     "k": "C",
+     "t": "1909"
+    }
+   ]
+  },
+  {
+   "no": "12",
+   "text": "下面哪個數字最小？",
+   "type": "choice",
+   "answer": "A",
+   "points": 5,
+   "ok": true,
+   "math": true,
+   "sp": {
+    "tool": "compare",
+    "nums": [
+     "九千九百",
+     "一萬"
+    ]
+   },
+   "options": [
+    {
+     "k": "A",
+     "t": "九千九百"
+    },
+    {
+     "k": "B",
+     "t": "一萬"
+    }
+   ]
+  },
+  {
+   "no": "13",
+   "text": "1個箱子可裝滿1000顆蘋果，1個袋子可裝滿100顆蘋果。當店員裝滿5箱又3袋，一共裝了多少顆蘋果？",
+   "type": "num",
+   "answer": "5300",
+   "points": 5,
+   "ok": true,
+   "math": true,
+   "sp": {
+    "tool": "apples",
+    "mode": "free"
+   },
+   "img": "assets/special/apple-crate.svg",
+   "imgAlt": "1箱＝1000顆蘋果"
+  },
+  {
+   "no": "14",
+   "text": "1個箱子可裝滿1000顆蘋果，1個袋子可裝滿100顆蘋果。若全部有6352顆蘋果，最多可以裝滿幾箱？",
+   "type": "num",
+   "answer": "6",
+   "points": 5,
+   "ok": true,
+   "math": true,
+   "sp": {
+    "tool": "apples",
+    "mode": "pack",
+    "pile": 6352
+   },
+   "img": "assets/special/apple-crate.svg",
+   "imgAlt": "1箱＝1000顆蘋果"
+  },
+  {
+   "no": "15",
+   "text": "小博的存款如下圖，請你數一數，小博有多少元？",
+   "type": "num",
+   "answer": "2634",
+   "points": 10,
+   "ok": true,
+   "math": true,
+   "sp": {
+    "tool": "bills",
+    "items": {
+     "1": 4,
+     "10": 3,
+     "100": 6,
+     "1000": 2
+    },
+    "img": {
+     "1": "assets/special/coin-1.svg",
+     "10": "assets/special/coin-10.svg",
+     "100": "assets/special/bill-100.svg",
+     "1000": "assets/special/bill-1000.svg"
+    },
+    "mixed": true,
+    "sort": true
+   },
+   "img": "assets/special/piggy.svg",
+   "imgAlt": "小博的存錢筒"
+  },
+  {
+   "no": "16",
+   "text": "春嬌買了1件3145元的洋裝，她要如何付錢才對？請從圖片中選出正確的金額。",
+   "type": "money",
+   "answer": "1000元×3、100元×1、10元×4、1元×5",
+   "points": 10,
+   "ok": true,
+   "math": true,
+   "sp": {
+    "tool": "money"
+   },
+   "img": "assets/special/dress.svg",
+   "imgAlt": "3145元的洋裝",
+   "money": {
+    "mode": "circle",
+    "target": 3145,
+    "pieces": [
+     1000,
+     1000,
+     1000,
+     100,
+     100,
+     100,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1
+    ],
+    "rows": [
+     [
+      1000,
+      1000,
+      1000
+     ],
+     [
+      100,
+      100,
+      100
+     ],
+     [
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10
+     ],
+     [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+     ]
+    ],
+    "img": {
+     "1": "assets/special/coin-1.svg",
+     "10": "assets/special/coin-10.svg",
+     "100": "assets/special/bill-100.svg",
+     "1000": "assets/special/bill-1000.svg"
+    }
+   }
+  },
+  {
+   "no": "17",
+   "text": "阿芳的過年紅包有7888元。請使用1000元、100元、10元、1元的錢幣，組合出她得到的紅包金額。",
+   "type": "money",
+   "answer": "例如1000元×7、100元×8、10元×8、1元×8",
+   "points": 10,
+   "ok": true,
+   "math": true,
+   "sp": {
+    "tool": "money"
+   },
+   "img": "assets/special/redpacket.svg",
+   "imgAlt": "過年紅包",
+   "money": {
+    "mode": "place",
+    "target": 7888,
+    "denoms": [
+     1000,
+     100,
+     10,
+     1
+    ],
+    "img": {
+     "1": "assets/special/coin-1.svg",
+     "10": "assets/special/coin-10.svg",
+     "100": "assets/special/bill-100.svg",
+     "1000": "assets/special/bill-1000.svg"
+    }
+   }
+  }
+ ],
+ "cfg": {
+  "showScore": true
+ }
+}

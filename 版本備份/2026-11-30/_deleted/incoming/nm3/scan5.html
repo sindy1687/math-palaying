@@ -1,0 +1,38 @@
+<!doctype html><meta charset="utf-8"><body><script>
+window.ready = 1;
+/* 在區域內找量杯：長垂直線=杯壁、短橫線=刻度、灰色=水面。回傳每個量杯的水位 */
+window.scan = (src, x0, y0, w, h) => new Promise(res => {
+  const im = new Image(); im.onload = () => {
+    const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
+    g.drawImage(im, x0, y0, w, h, 0, 0, w, h); const D = g.getImageData(0, 0, w, h).data;
+    const px = (x, y) => { const i = (y * w + x) * 4; return [D[i], D[i + 1], D[i + 2]]; };
+    const dark = (x, y) => { const [r, gg, b] = px(x, y); return r < 140 && gg < 140 && b < 140; };
+    const gray = (x, y) => { const [r, gg, b] = px(x, y); return r > 140 && r < 230 && Math.abs(r - gg) < 14 && Math.abs(gg - b) < 14; };
+    // 杯壁：連續 >=40px 垂直黑線
+    const walls = [];
+    for (let x = 0; x < w; x++) { let run = 0, y1 = 0;
+      for (let y = 0; y < h; y++) { if (dark(x, y)) { if (!run) y1 = y; run++; } else { if (run >= 40) walls.push({ x, y1, y2: y - 1 }); run = 0; } }
+      if (run >= 40) walls.push({ x, y1, y2: h - 1 }); }
+    // 兩兩配對成量杯（左壁+右壁，y 範圍重疊，間距 60~160px）
+    const jugs = [];
+    for (let i = 0; i < walls.length; i++) for (let j = i + 1; j < walls.length; j++) {
+      const L = walls[i], R = walls[j], dx = R.x - L.x;
+      if (dx < 60 || dx > 200) continue; const oy = Math.min(L.y2, R.y2) - Math.max(L.y1, R.y1);
+      if (oy < 30) continue; jugs.push({ x1: L.x, x2: R.x, y1: Math.max(L.y1, R.y1), y2: Math.min(L.y2, R.y2) }); }
+    // 每個量杯：左壁往內的刻度 y 列表、500 標線 y、水面頂 y
+    const out = jugs.map(J => {
+      const ticks = []; let lastY = -9;
+      for (let y = J.y1; y <= J.y2; y++) { if (dark(J.x1 + 6, y) && y - lastY > 8) { ticks.push(y); lastY = y; } }
+      // 長刻度（伸超過 12px）= 百位標線（含 500 標線）
+      const longs = [];
+      for (let y = J.y1; y <= J.y2; y++) { let len = 0; for (let x = J.x1 + 2; x < Math.min(J.x1 + 26, J.x2); x++) if (dark(x, y)) len++; if (len >= 12) longs.push(y); }
+      const l500 = longs.filter(y => { let ok = false; for (let x = J.x1 + 26; x < Math.min(J.x1 + 70, J.x2 - 10); x++) if (dark(x, y)) ok = true; return ok; });
+      // 水面：杯內第一個「連續 5 列中間是灰色」的 y
+      let yw = -1; const xm = Math.round((J.x1 + J.x2) / 2);
+      for (let y = J.y1 + 2; y < J.y2 - 2; y++) { if (gray(xm, y) && gray(xm, y + 3) && gray(J.x1 + 15, y)) { yw = y; break; } }
+      return { x1: x0 + J.x1, x2: x0 + J.x2, y1: y0 + J.y1, y2: y0 + J.y2, ticks: ticks.map(t => y0 + t), longs: longs.map(t => y0 + t), l500: l500.map(t => y0 + t), waterY: yw < 0 ? -1 : y0 + yw };
+    });
+    res(out);
+  }; im.src = src;
+});
+</script>

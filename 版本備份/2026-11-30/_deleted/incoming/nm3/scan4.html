@@ -1,0 +1,16 @@
+<!doctype html><meta charset="utf-8"><body><script>
+window.ready = 1;
+window.scan = (src, x0, y0, w, h, cx0, cy0, r, lo, hi) => new Promise(res => {
+  const im = new Image(); im.onload = () => {
+    const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
+    g.drawImage(im, x0, y0, w, h, 0, 0, w, h); const D = g.getImageData(0, 0, w, h).data;
+    const dark = (x, y) => { const i = (y * w + x) * 4; return D[i] < 150 && D[i + 1] < 150 && D[i + 2] < 150; };
+    const cx = cx0 - x0, cy = cy0 - y0, pts = [];
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { if (!dark(x, y)) continue; const rr = Math.hypot(x - cx, y - cy); if (rr > r * lo && rr < r * hi) pts.push((Math.atan2(x - cx, -(y - cy)) * 180 / Math.PI + 360) % 360); }
+    pts.sort((a, b) => a - b); const cl = []; let cur = pts.length ? [pts[0]] : [];
+    for (let i = 1; i < pts.length; i++) { if (pts[i] - pts[i - 1] > 5) { cl.push(cur); cur = []; } cur.push(pts[i]); } if (cur.length) cl.push(cur);
+    if (cl.length > 1 && cl[0][0] < 6 && cl[cl.length - 1][cl[cl.length - 1].length - 1] > 354) cl[0] = cl[0].concat(cl.pop());
+    res(cl.filter(C => C.length > 3).map(C => ({ ang: +(C.reduce((s, v) => s + v) / C.length).toFixed(1), g: Math.round(C.reduce((s, v) => s + v) / C.length / 360 * 1000), n: C.length })));
+  }; im.src = src;
+});
+</script>

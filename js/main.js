@@ -192,12 +192,12 @@ function goHome() { setTimeout(() => { if (typeof exBadge === 'function') { exBa
   const st = { badges: badgeCount(), avatar: ST.avatar || 'bunny',
     friends: STAGES.concat(G1_STAGES).filter(k => ST.badges[k]).map(k => AREAS[k].friend) };
   const wide = wideVillage.matches;
-  setScreen(`<div class="full-scene village-glade${wide ? ' village-glade-wide' : ''}${typeof mbOpen === 'function' && mbOpen() ? ' mbx' : ''}">${villageGladeSVG(st, wide)}${typeof mbHomeLayer === 'function' ? mbHomeLayer() : ''}</div><div class="village-task-wrap"><button class="village-task" id="villageTaskBtn" type="button" aria-label="今日任務 ${dailyProgress()}，查看任務"><span>⭐ 今日任務</span><b>${dailyProgress().replace('/', '／')}</b></button></div><div class="village-controls"><div class="floatTip"><span class="village-tip-copy">點選村莊中的建築或角色，查看內容</span><span class="village-tip-short">點建築或角色查看內容</span></div><button class="village-help-btn" id="villageHelpBtn" type="button" aria-label="村莊操作說明" aria-expanded="false" aria-controls="villageHelpPanel">？</button><div class="village-guide-banner hidden" id="villageGuideBanner"><span id="villageGuidePrompt" role="status" aria-live="polite"></span><button class="village-guide-skip" id="villageGuideSkip" type="button">略過引導</button></div><div class="village-help-panel hidden" id="villageHelpPanel"><b>村莊操作說明</b><ul><li>點公告牌：查看公告</li><li>點「我的小屋」：進入自己的小屋</li><li>點角色：查看角色資訊或互動</li></ul></div></div>`, 'home');
+  setScreen(`<div class="full-scene village-glade${wide ? ' village-glade-wide' : ''}${typeof mbOpen === 'function' && mbOpen() ? ' mbx' : ''}">${villageGladeSVG(st, wide)}${typeof mbHomeLayer === 'function' ? mbHomeLayer() : ''}</div><div class="vil-events" id="vilEvents" hidden></div><div class="village-task-wrap"><button class="village-task" id="villageTaskBtn" type="button" aria-label="今日任務 ${dailyProgress()}，查看任務"><span>⭐ 今日任務</span><b>${dailyProgress().replace('/', '／')}</b></button></div><div class="village-controls"><div class="floatTip"><span class="village-tip-copy">點選村莊中的建築或角色，查看內容</span><span class="village-tip-short">點建築或角色查看內容</span></div><button class="village-help-btn" id="villageHelpBtn" type="button" aria-label="村莊操作說明" aria-expanded="false" aria-controls="villageHelpPanel">？</button><div class="village-guide-banner hidden" id="villageGuideBanner"><span id="villageGuidePrompt" role="status" aria-live="polite"></span><button class="village-guide-skip" id="villageGuideSkip" type="button">略過引導</button></div><div class="village-help-panel hidden" id="villageHelpPanel"><b>村莊操作說明</b><ul><li>點公告牌：查看公告</li><li>點「我的小屋」：進入自己的小屋</li><li>點角色：查看角色資訊或互動</li></ul></div></div>`, 'home');
   fitScene();
-  bindHot({ 'hs-shop': () => openShop('F'), 'hs-pond': () => fishOpen(), 'hs-board': () => openBoard({ 1: 'bank1', 2: 'bank2' }[ST.grade || 4] || 'bank'), 'hs-stars': openBook, 'hs-me': openProfile,
+  bindHot({ 'hs-shop': () => openShop('F'), 'hs-pond': () => fishOpen(), 'hs-board': () => openBoard({ 1: 'bank1', 2: 'bank2' }[ST.grade || 4] || 'bank'), 'hs-me': openProfile,
     'hs-farm': goFarm, 'hs-nm': () => openNM('hub'),
     'hs-house': () => { if (ST.villageGuide === 'house') { ST.villageGuide = 'done'; save(); setVillageGuide(''); toast('引導完成！可按「？」查看操作說明'); } sfx('tap'); goHouse(); },
-    'hs-go-world': goWorld, 'hs-lb': () => { sfx('ok'); openLB('adv'); }, 'hs-exam': () => { sfx('ok'); openExam('asg'); }, 'hs-map': () => { sfx('tap'); goWorld(); }, 'hs-map2': () => { sfx('tap'); goWorld(); }, 'hs-party': () => { sfx('ok'); toast('🎉 森林動物們在開派對！收集徽章可以讓牠們搬進你的小屋喔'); }, 'hs-go-g4': () => goGrade(ST.grade || 4), 'hs-go-next': () => GMAP[ST.grade || 4] ? gOpen(ST.grade || 4, gNext(ST.grade || 4) || GMAP[ST.grade || 4].map[0]) : startTask(nextStage()) });
+    'hs-go-world': goWorld, 'hs-ach': () => { sfx('ok'); openAchieve(); }, 'hs-map': () => { sfx('tap'); goWorld(); }, 'hs-map2': () => { sfx('tap'); goWorld(); }, 'hs-party': () => { sfx('ok'); toast('🎉 森林動物們在開派對！收集徽章可以讓牠們搬進你的小屋喔'); }, 'hs-go-g4': () => goGrade(ST.grade || 4), 'hs-go-next': () => GMAP[ST.grade || 4] ? gOpen(ST.grade || 4, gNext(ST.grade || 4) || GMAP[ST.grade || 4].map[0]) : startTask(nextStage()) });
   $('#villageTaskBtn').addEventListener('click', () => { if (villageGuideActive()) { toast(document.body.dataset.villageGuide === 'board' ? '先點公告牌查看公告喔！' : '接著點村莊裡的「我的小屋」'); return; } sfx('tap'); openToday(); });
   if (typeof mbHomeBind === 'function') mbHomeBind();
   $('#hs-pond').setAttribute('aria-label', '池塘：查看今日任務');
@@ -206,6 +206,14 @@ function goHome() { setTimeout(() => { if (typeof exBadge === 'function') { exBa
   if (typeof loadMod === 'function') loadMod('party-news').then(() => partyLoadNews()).then(news => {
     const b = document.getElementById('hs-board');
     if (b) b.classList.toggle('vil-has-news', news.some(n => !(ST.partyRead || []).includes(n.id)));
+    const box = document.getElementById('vilEvents'), evs = typeof partyUpcoming === 'function' ? partyUpcoming(news) : [];
+    if (box) {
+      if (!evs.length) { box.hidden = true; }
+      else { box.hidden = false;
+        box.innerHTML = '<span class="vil-events-tag">📣 活動</span>' + evs.slice(0, 3).map(n => `<button type="button" class="vil-event" data-ev="${lbEsc(n.id)}">🎉 <b>${lbEsc(n.title)}</b><small>${lbEsc(n.evLabel)}</small></button>`).join('') + (evs.length > 3 ? `<button type="button" class="vil-event more" data-ev="">＋${evs.length - 3}</button>` : '');
+        box.querySelectorAll('[data-ev]').forEach(b2 => b2.onclick = () => { sfx('tap'); openPartyNews('event', b2.dataset.ev || undefined); });
+      }
+    }
   }).catch(() => {});
   document.querySelectorAll('#screen [data-friend]').forEach(el => {
     const friend = STAGES.concat(G1_STAGES).find(id => ST.badges[id] && AREAS[id].friend === el.dataset.friend);
@@ -1314,8 +1322,7 @@ function boot() {
   $('#modal').addEventListener('click', e => { if (e.target.id === 'modal' && ST.avatar) closeModal(); });
   hud(); goHome();
   requestAnimationFrame(t => { lastT = t; loop(t); });
-  if (!ST.avatar) lbLogin(1);
-  else setTimeout(welcomeGate, 350);
+  if (!ST.avatar) lbLogin(1);   // 沒有帳號才問；已有帳號直接進遊戲，不再顯示歡迎畫面
 }
 
 
@@ -2566,6 +2573,18 @@ function exAsgState(a) {
 }
 const exAsgDone = a => exAsgState(a).done;
 function exBadge() { const el = document.getElementById('hs-exam-n'); if (!el) return; const n = exPending(); el.style.display = n ? '' : 'none'; const t = el.querySelector('text'); if (t) t.textContent = `待完成 ${n} 份`; }
+/* 成果館：徽章／排行榜／評量統一入口 */
+function openAchieve() {
+  const pend = exPending();
+  modal(`<h2>🏆 成果館</h2><div class="hubg">
+    <button class="hubc" id="achB"><b>🏅 徽章</b><span>已收集 ${badgeCount()} 枚<br>看看還能挑戰什麼</span></button>
+    <button class="hubc" id="achL"><b>🏆 排行榜</b><span>森林好友排名<br>週榜・總榜</span></button>
+    <button class="hubc formal" id="achE"><b>📝 評量</b><span>${pend ? `待完成 ${pend} 份` : '目前沒有待寫的檢測'}<br>老師派的任務在這裡</span></button>
+  </div>`, 'wide');
+  $('#achB').onclick = () => { sfx('ok'); closeModal(); openBook(); };
+  $('#achL').onclick = () => { sfx('ok'); closeModal(); openLB('adv'); };
+  $('#achE').onclick = () => { sfx('ok'); closeModal(); openExam('asg'); };
+}
 /* ---------- 入口 ---------- */
 let EXT = 'asg', EXG = null;
 function openExam(tab) {
@@ -4131,16 +4150,46 @@ PAGE_FIXED.world_L = {
   "K:g1.0": {"dx":116,"dy":-75},
 };
 PAGE_FIXED.homeGlade_L = {
-  "0.0": {"dx":-8,"dy":-7},
+  "0.0": {"dx":-13,"dy":-10},
   "__add": [
     {"k":"pet_sheep","id":"mx1xfmt2","x":608,"y":273,"w":140},
+    {"k":"cr_chick","id":"mx3hh4j6","x":614,"y":276,"w":140},
   ],
   "add:mx1xfmt2": {"s":0.5,"dx":562,"dy":45,"del":1},
   "0.1.0.1.0.0": {"dx":17,"dy":-11,"del":1},
   "0.1.0.2.0.0": {"del":1},
   "0.1.0.0.0.0": {"del":1},
   "0.1.0.3.0.0": {"del":1},
-  "0.0.12.0": {"dx":-292,"dy":132},
+  "0.0.12.0": {"dx":290,"dy":137},
+  "0.0.8.0": {"dx":91,"dy":-25,"s":0.76},
+  "0.0.3.0": {"dx":69,"dy":29,"s":0.87},
+  "0.0.4.0": {"dx":-36,"dy":10},
+  "0.1.1.1": {"dx":-429,"dy":223,"s":1.15},
+  "0.0.10.0": {"dx":72,"dy":-1},
+  "0.1.1.3.0": {"dx":-584,"dy":-154,"s":0.57},
+  "0.1.1.2.0": {"dx":-54,"dy":57},
+  "0.1.1.2": {"dx":75,"dy":-86},
+  "0.0.13.0": {"dx":238,"dy":-125},
+  "0.0.9.0": {"dx":46,"dy":-25,"s":0.87},
+  "0.1.1.4.0": {"dx":104,"dy":22,"s":0.66,"del":1},
+  "0.1.1.4": {"dx":-39,"dy":-29},
+  "0.0.14.0": {"dx":155,"dy":-137},
+  "0.0.15.0": {"dx":122,"dy":-120},
+  "0.0.16.0": {"dx":30,"dy":-108,"del":1},
+  "0.0.17.0": {"dx":-200,"dy":-68},
+  "0.0.5.0": {"dx":96,"dy":19,"s":0.87},
+  "0.0.7.0": {"dx":63,"dy":-65},
+  "0.0.6.0": {"dx":12,"dy":28},
+  "0.1.1.0.0": {"dx":-52,"dy":-3},
+  "0.1.1.2.1": {"dx":-77,"dy":-14},
+  "0.2.0": {"dx":-286,"dy":59},
+  "0.1.0.1.0": {"del":1},
+  "0.0.12": {"dx":0,"dy":2},
+  "0.1.0.3.0": {"dx":-348,"dy":-50,"del":1},
+  "0.0.10": {"dx":-67,"dy":46},
+  "add:mx3hh4j6": {"dx":37,"dy":1,"s":0.37},
+  "1.0": {"dx":-4,"dy":-1},
+  "1.1": {"dx":-1,"dy":-1},
 };
 
 const GSYNC = ['home', 'house', 'farm', 'market'];
@@ -4264,6 +4313,10 @@ function gLay(make) {
   if (!ST.pageLay.__fixPageLayout20261130) { // 森林廣場版面：移除小綿羊
     ST.pageLay.homeGlade_L = JSON.parse(JSON.stringify(PAGE_FIXED.homeGlade_L || {}));
     ST.pageLay.__fixPageLayout20261130 = 1;
+  }
+  if (!ST.pageLay.__fixPageLayout20261209) { // 森林廣場版面：套用管理員新排版（小雞＋重新擺位）
+    ST.pageLay.homeGlade_L = JSON.parse(JSON.stringify(PAGE_FIXED.homeGlade_L || {}));
+    ST.pageLay.__fixPageLayout20261209 = 1;
   }
   if (!ST.pageLay.__fixSharedPagePositions20261127) {
     const home = ST.pageLay.home_L;

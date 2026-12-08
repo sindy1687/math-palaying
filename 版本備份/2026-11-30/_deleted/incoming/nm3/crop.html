@@ -1,0 +1,226 @@
+<!doctype html><meta charset="utf-8"><body><script>
+window.ready=0;
+window.crop=(src,x,y,w,h,sc=2)=>new Promise(res=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=w*sc;c.height=h*sc;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.imageSmoothingEnabled=true;g.drawImage(im,x,y,w,h,0,0,w*sc,h*sc);res(c.toDataURL('image/webp', 0.9))};im.src=src});
+window.ready=1;
+</script>
+<script>
+/* 找圓心+半徑+外圈箭頭角度：img 是整頁圖，(x0,y0,w,h) 是含一個磅秤的搜尋範圍 */
+window.dialScan = (src, x0, y0, w, h) => new Promise(res => {
+  const im = new Image(); im.onload = () => {
+    const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
+    g.drawImage(im, x0, y0, w, h, 0, 0, w, h); const D = g.getImageData(0, 0, w, h).data;
+    const dark = (x, y) => { const i = (y * w + x) * 4; return D[i] < 140 && D[i + 1] < 140 && D[i + 2] < 140; };
+    // 1) 粗找圓心：所有黑點的邊界（錶面圓環+刻度+數字大概對稱）
+    let x1 = w, x2 = 0, y1 = h, y2 = 0;
+    for (let y = 0; y < h; y += 2) for (let x = 0; x < w; x += 2) if (dark(x, y)) { if (x < x1) x1 = x; if (x > x2) x2 = x; if (y < y1) y1 = y; if (y > y2) y2 = y; }
+    let cx = (x1 + x2) / 2, cy = (y1 + y2) / 2;
+    // 2) 半徑直方圖：黑點到圓心的距離峰值
+    const R = Math.min(x2 - x1, y2 - y1) / 2; const hist = {};
+    for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) if (dark(x, y)) { const r = Math.round(Math.hypot(x - cx, y - cy) / 3) * 3; hist[r] = (hist[r] || 0) + 1; }
+    let rPeak = 0, mx = 0; Object.entries(hist).forEach(([r, n]) => { if (+r > R * 0.6 && +r < R * 1.15 && n > mx) { mx = n; rPeak = +r; } });
+    // 3) 圓環外 [r*1.02, r*1.30] 的黑點按角度分群 = 箭頭
+    const pts = [];
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { if (!dark(x, y)) continue; const r = Math.hypot(x - cx, y - cy); if (r > rPeak * 1.00 && r < rPeak * 1.32) { let a = (Math.atan2(x - cx, -(y - cy)) * 180 / Math.PI + 360) % 360; pts.push(a); } }
+    pts.sort((a, b) => a - b); const cl = []; let cur = [pts[0] || 0];
+    for (let i = 1; i < pts.length; i++) { if (pts[i] - pts[i - 1] > 8) { cl.push(cur); cur = []; } cur.push(pts[i]); } if (cur.length) cl.push(cur);
+    if (cl.length > 1 && cl[0][0] < 10 && cl[cl.length - 1][cl[cl.length - 1].length - 1] > 350) { cl[0] = cl[0].concat(cl.pop()); }
+    const out = cl.filter(C => C.length > 8).map(C => { const mid = C[Math.floor(C.length / 2)]; return { ang: +mid.toFixed(1), g: Math.round(mid / 360 * 1000), n: C.length }; });
+    res({ cx: +(x0 + cx).toFixed(0), cy: +(y0 + cy).toFixed(0), r: rPeak, arrows: out });
+  }; im.src = src;
+});
+</script>
+<script>
+window.conv = src => new Promise(res => { const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0); res(c.toDataURL('image/webp', 0.88)); }; im.onerror = () => res('ERR'); im.src = src; });
+</script>
+<script>
+/* 方格紙灰色圖形掃描：回傳格線與每格是否為圖形格 */
+window.gridScan = (src, x0, y0, w, h) => new Promise(res => {
+  const im = new Image(); im.onload = () => {
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d'); g.drawImage(im, x0, y0, w, h, 0, 0, w, h);
+    const D = g.getImageData(0, 0, w, h).data;
+    const lineMap = horiz => { const L = horiz ? w : h, n = horiz ? h : w, arr = new Array(L).fill(0);
+      for (let i = 0; i < L; i++) for (let j = 4; j < n - 4; j += 2) { const p = (horiz ? j * w + i : i * w + j) * 4;
+        if (D[p] < 200 && D[p+1] < 200 && D[p+2] < 200) arr[i]++; } return arr; };
+    const peaks = (arr, thr) => { const out = []; let st = -1;
+      for (let i = 0; i < arr.length; i++) if (arr[i] > thr) { if (st < 0) st = i; } else if (st >= 0) { out.push((st + i - 1) / 2); st = -1; }
+      if (st >= 0) out.push((st + arr.length - 1) / 2); return out; };
+    const colL = peaks(lineMap(true), h * 0.28), rowL = peaks(lineMap(false), w * 0.28);
+    const cells = [];
+    for (let r = 0; r < rowL.length - 1; r++) { const row = [];
+      for (let c2 = 0; c2 < colL.length - 1; c2++) {
+        const cx = Math.round((colL[c2] + colL[c2+1]) / 2), cy = Math.round((rowL[r] + rowL[r+1]) / 2);
+        let grey = 0, tot = 0;
+        for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) {
+          const p = ((cy + dy) * w + cx + dx) * 4; if (p < 0 || p >= D.length) continue; tot++;
+          if (D[p] > 110 && D[p] < 220 && Math.abs(D[p]-D[p+1]) < 20 && Math.abs(D[p+1]-D[p+2]) < 20) grey++; }
+        row.push(tot && grey > tot * 0.55 ? 1 : 0); }
+      cells.push(row); }
+    res(JSON.stringify({ colL: colL.map(v => +v.toFixed(0)), rowL: rowL.map(v => +v.toFixed(0)), grid: cells.map(r => r.join('')) })); };
+  im.src = src; });
+</script>
+<script>
+/* 灰色圖形像素級量測：傳回 grid 線位置（用暗線）+ 每個灰塊的像素 bbox */
+window.grayScan = (src, x0, y0, w, h) => new Promise(res => {
+  const im = new Image(); im.onload = () => {
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d'); g.drawImage(im, x0, y0, w, h, 0, 0, w, h);
+    const D = g.getImageData(0, 0, w, h).data;
+    const grey = (x, y) => { const p = (y * w + x) * 4; return D[p] > 110 && D[p] < 215 && Math.abs(D[p]-D[p+1]) < 18 && Math.abs(D[p+1]-D[p+2]) < 18; };
+    const dark = (x, y) => { const p = (y * w + x) * 4; return D[p] < 150 && D[p+1] < 150 && D[p+2] < 150; };
+    // 灰塊連通分量（像素級，步進2）
+    const seen = new Uint8Array(w * h), comps = [];
+    for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) {
+      const i0 = y * w + x; if (!grey(x, y) || seen[i0]) continue;
+      const q = [[x, y]]; seen[i0] = 1; let x1 = x, x2 = x, y1 = y, y2 = y, n = 0;
+      while (q.length) { const [a, b] = q.pop(); n++; if (a<x1)x1=a; if(a>x2)x2=a; if(b<y1)y1=b; if(b>y2)y2=b;
+        for (const [da, db] of [[1,0],[-1,0],[0,1],[0,-1]]) { const na = a+da, nb = b+db;
+          if (na>=0&&na<w&&nb>=0&&nb<h&&!seen[nb*w+na]&&grey(na,nb)) { seen[nb*w+na]=1; q.push([na,nb]); } } }
+      if (n > 200) comps.push({ x1, x2, y1, y2, n }); }
+    res(JSON.stringify({ comps })); };
+  im.src = src; });
+</script>
+<script>
+/* 完整流程：格線(去重)→灰塊bbox→bbox對齊格線→逐格採樣→輸出每個圖形的cellmap/面積/周長 */
+window.shapeScan = (src, x0, y0, w, h) => new Promise(res => {
+  const im = new Image(); im.onload = () => {
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d'); g.drawImage(im, x0, y0, w, h, 0, 0, w, h);
+    const D = g.getImageData(0, 0, w, h).data;
+    const grey = (x, y) => { const p = (y*w+x)*4; return p>=0&&p<D.length&&D[p]>110&&D[p]<215&&Math.abs(D[p]-D[p+1])<18&&Math.abs(D[p+1]-D[p+2])<18; };
+    const lineMap = horiz => { const L = horiz ? w : h, n = horiz ? h : w, arr = new Array(L).fill(0);
+      for (let i = 0; i < L; i++) for (let j = 4; j < n-4; j += 2) { const p = (horiz ? j*w+i : i*w+j)*4;
+        if (D[p]<200&&D[p+1]<200&&D[p+2]<200) arr[i]++; } return arr; };
+    const peaks = (arr, thr) => { const out = []; let st = -1;
+      for (let i = 0; i < arr.length; i++) if (arr[i] > thr) { if (st<0) st = i; } else if (st>=0) { out.push((st+i-1)/2); st = -1; }
+      if (st>=0) out.push((st+arr.length-1)/2); return out; };
+    const dedup = (a, gap) => { const out = []; a.forEach(v => { if (!out.length || v-out[out.length-1] > gap) out.push(v); else out[out.length-1] = (out[out.length-1]+v)/2; }); return out; };
+    const colL = dedup(peaks(lineMap(true), h*0.28), 12), rowL = dedup(peaks(lineMap(false), w*0.28), 12);
+    const seen = new Uint8Array(w*h), comps = [];
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { if (!grey(x,y) || seen[y*w+x]) continue;
+      const q = [[x,y]]; seen[y*w+x] = 1; let x1=x,x2=x,y1=y,y2=y,n=0;
+      while (q.length) { const [a,b] = q.pop(); n++; if(a<x1)x1=a; if(a>x2)x2=a; if(b<y1)y1=b; if(b>y2)y2=b;
+        for (const [da,db] of [[1,0],[-1,0],[0,1],[0,-1]]) { const na=a+da,nb=b+db;
+          if (na>=0&&na<w&&nb>=0&&nb<h&&!seen[nb*w+na]&&grey(na,nb)) { seen[nb*w+na]=1; q.push([na,nb]); } } }
+      if (n > 300) comps.push({ x1, x2, y1, y2, n }); }
+    const find = (arr, v, fromStart) => { let best = -1;
+      for (let i = 0; i < arr.length; i++) { if (fromStart ? arr[i] <= v + 6 : arr[i] >= v - 6) { if (best < 0 || Math.abs(arr[i]-v) < Math.abs(arr[best]-v)) best = i; } } return best; };
+    const shapes = comps.map(cp => {
+      const c1 = find(colL, cp.x1, 1), c2 = find(colL, cp.x2, 0), r1 = find(rowL, cp.y1, 1), r2 = find(rowL, cp.y2, 0);
+      const cells = []; for (let r = r1; r < r2; r++) { const row = [];
+        for (let c2i = c1; c2i < c2; c2i++) { const cx = Math.round((colL[c2i]+colL[c2i+1])/2), cy = Math.round((rowL[r]+rowL[r+1])/2);
+          let gv = 0, tt = 0; const ix0=Math.ceil(colL[c2i])+4,ix1=Math.floor(colL[c2i+1])-4,iy0=Math.ceil(rowL[r])+4,iy1=Math.floor(rowL[r+1])-4; for (let yy=iy0;yy<=iy1;yy+=2) for (let xx=ix0;xx<=ix1;xx+=2) { if (grey(xx,yy)) gv++; tt++; }
+          row.push(gv > tt*0.5 ? 1 : 0); } cells.push(row); }
+      return { box: [c1, r1, c2, r2], cells, px: [cp.x1, cp.y1, cp.x2, cp.y2] }; });
+    res(JSON.stringify({ colL, rowL, shapes })); };
+  im.src = src; });
+</script>
+<script>
+/* v2：全部格子掃一遍→相鄰灰格聚成圖形。回傳 cellmap + 每形狀的絕對格子座標 */
+window.shapeScan2 = (src, x0, y0, w, h) => new Promise(res => {
+  const im = new Image(); im.onload = () => {
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d'); g.drawImage(im, x0, y0, w, h, 0, 0, w, h);
+    const D = g.getImageData(0, 0, w, h).data;
+    const grey = (x, y) => { const p = (y*w+x)*4; return p>=0&&p<D.length&&D[p]>110&&D[p]<215&&Math.abs(D[p]-D[p+1])<18&&Math.abs(D[p+1]-D[p+2])<18; };
+    const lineMap = horiz => { const L = horiz ? w : h, n = horiz ? h : w, arr = new Array(L).fill(0);
+      for (let i = 0; i < L; i++) for (let j = 4; j < n-4; j += 2) { const p = (horiz ? j*w+i : i*w+j)*4;
+        if (D[p]<200&&D[p+1]<200&&D[p+2]<200) arr[i]++; } return arr; };
+    const peaks = (arr, thr) => { const out = []; let st = -1;
+      for (let i = 0; i < arr.length; i++) if (arr[i] > thr) { if (st<0) st = i; } else if (st>=0) { out.push((st+i-1)/2); st = -1; }
+      if (st>=0) out.push((st+arr.length-1)/2); return out; };
+    const dedup = (a, gap) => { const out = []; a.forEach(v => { if (!out.length || v-out[out.length-1] > gap) out.push(v); else out[out.length-1] = (out[out.length-1]+v)/2; }); return out; };
+    const colL = dedup(peaks(lineMap(true), h*0.28), 8), rowL = dedup(peaks(lineMap(false), w*0.28), 8);
+    const cells = [], FR = [];
+    for (let r = 0; r < rowL.length-1; r++) { const row = [], fr = [];
+      for (let c2 = 0; c2 < colL.length-1; c2++) {
+        const ix0 = Math.ceil(colL[c2])+3, ix1 = Math.floor(colL[c2+1])-3, iy0 = Math.ceil(rowL[r])+3, iy1 = Math.floor(rowL[r+1])-3;
+        let gv = 0, tt = 0; for (let yy = iy0; yy <= iy1; yy += 2) for (let xx = ix0; xx <= ix1; xx += 2) { if (grey(xx,yy)) gv++; tt++; }
+        const f = tt ? gv/tt : 0; row.push(f > 0.4 ? 1 : 0); fr.push(+f.toFixed(2)); }
+      cells.push(row); FR.push(fr); }
+    /* 連通分量（4向） */
+    const R = cells.length, C = cells[0] && cells[0].length || 0, seen = cells.map(r => r.map(() => 0)), shapes = [];
+    for (let r = 0; r < R; r++) for (let c2 = 0; c2 < C; c2++) if (cells[r][c2] && !seen[r][c2]) {
+      const q = [[r,c2]], set = []; seen[r][c2] = 1;
+      while (q.length) { const [a,b] = q.pop(); set.push([a,b]);
+        for (const [da,db] of [[1,0],[-1,0],[0,1],[0,-1]]) { const na=a+da,nb=b+db;
+          if (na>=0&&na<R&&nb>=0&&nb<C&&cells[na][nb]&&!seen[na][nb]) { seen[na][nb]=1; q.push([na,nb]); } } }
+      if (set.length) shapes.push(set); }
+    res(JSON.stringify({ colL: colL.map(v=>+v.toFixed(0)), rowL: rowL.map(v=>+v.toFixed(0)), cells, fr: FR, shapes })); };
+  im.src = src; });
+</script>
+<script>
+/* v3：每個灰格是獨立元件→依鄰近度 union→回傳每群的格數與格心座標集 */
+window.cellScan = (src, x0, y0, w, h, cell) => new Promise(res => {
+  const im = new Image(); im.onload = () => {
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d'); g.drawImage(im, x0, y0, w, h, 0, 0, w, h);
+    const D = g.getImageData(0, 0, w, h).data;
+    const grey = (x, y) => { const p = (y*w+x)*4; return p>=0&&p<D.length&&D[p]>110&&D[p]<215&&Math.abs(D[p]-D[p+1])<18&&Math.abs(D[p+1]-D[p+2])<18; };
+    const seen = new Uint8Array(w*h), comps = [];
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { if (!grey(x,y) || seen[y*w+x]) continue;
+      const q = [[x,y]]; seen[y*w+x] = 1; let x1=x,x2=x,y1=y,y2=y,n=0;
+      while (q.length) { const [a,b] = q.pop(); n++; if(a<x1)x1=a; if(a>x2)x2=a; if(b<y1)y1=b; if(b>y2)y2=b;
+        for (const [da,db] of [[1,0],[-1,0],[0,1],[0,-1]]) { const na=a+da,nb=b+db;
+          if (na>=0&&na<w&&nb>=0&&nb<h&&!seen[nb*w+na]&&grey(na,nb)) { seen[nb*w+na]=1; q.push([na,nb]); } } }
+      if (n > cell*cell*0.3) comps.push({ x1, x2, y1, y2, n, cx: (x1+x2)/2, cy: (y1+y2)/2 }); }
+    /* union-find: 兩 comp bbox 膨脹 GAP 後相交 → 同群 */
+    const GAP = Math.max(6, cell*0.4), par = comps.map((_, i) => i);
+    const fd = i => { while (par[i] !== i) { par[i] = par[par[i]]; i = par[i]; } return i; };
+    for (let i = 0; i < comps.length; i++) for (let j = i+1; j < comps.length; j++) {
+      const a = comps[i], b = comps[j];
+      if (a.x1-GAP < b.x2 && a.x2+GAP > b.x1 && a.y1-GAP < b.y2 && a.y2+GAP > b.y1) { const ra = fd(i), rb = fd(j); if (ra !== rb) par[ra] = rb; } }
+    const groups = {};
+    comps.forEach((cp, i) => { const r = fd(i); (groups[r] = groups[r] || []).push(cp); });
+    const out = Object.values(groups).map(g2 => ({ cells: g2.length, pts: g2.map(cp => [Math.round(cp.cx), Math.round(cp.cy)]), box: [Math.min(...g2.map(c2=>c2.x1)), Math.min(...g2.map(c2=>c2.y1)), Math.max(...g2.map(c2=>c2.x2)), Math.max(...g2.map(c2=>c2.y2))] }));
+    res(JSON.stringify(out)); };
+  im.src = src; });
+</script>
+<script>
+/* v4：偵測到的格線→擬合等距晶格(spacing+phase)→全格採樣→4向聚群 */
+window.fitScan = (src, x0, y0, w, h, fx, fy) => new Promise(res => {
+  const im = new Image(); im.onload = () => {
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d'); g.drawImage(im, x0, y0, w, h, 0, 0, w, h);
+    const D = g.getImageData(0, 0, w, h).data;
+    const grey = (x, y) => { const p = (y*w+x)*4; return p>=0&&p<D.length&&D[p]>110&&D[p]<215&&Math.abs(D[p]-D[p+1])<18&&Math.abs(D[p+1]-D[p+2])<18; };
+    const lineMap = horiz => { const L = horiz ? w : h, n = horiz ? h : w, arr = new Array(L).fill(0);
+      for (let i = 0; i < L; i++) for (let j = 4; j < n-4; j += 2) { const p = (horiz ? j*w+i : i*w+j)*4;
+        if (D[p]<200&&D[p+1]<200&&D[p+2]<200) arr[i]++; } return arr; };
+    const peaks = (arr, thr) => { const out = []; let st = -1;
+      for (let i = 0; i < arr.length; i++) if (arr[i] > thr) { if (st<0) st = i; } else if (st>=0) { out.push((st+i-1)/2); st = -1; }
+      if (st>=0) out.push((st+arr.length-1)/2); return out; };
+    const dedup = (a, gap) => { const out = []; a.forEach(v => { if (!out.length || v-out[out.length-1] > gap) out.push(v); else out[out.length-1] = (out[out.length-1]+v)/2; }); return out; };
+    const cols = dedup(peaks(lineMap(true), h*0.22), 6), rows = dedup(peaks(lineMap(false), w*0.22), 6);
+    /* 擬合晶格：s 候選、phase 由眾數殘差決定 */
+    const fit = (lines, L) => {
+      let best = null;
+      for (let s = (fx||14); s <= (fy||45); s += 0.5) {
+        const hist = {}; lines.forEach(v => { const ph = ((v % s) + s) % s, k = Math.round(ph); hist[k] = (hist[k]||0)+1; });
+        let ph = 0, mx = 0; Object.entries(hist).forEach(([k,n]) => { if (n > mx) { mx = n; ph = +k; } });
+        let score = 0; lines.forEach(v => { let d = Math.abs((((v-ph)%s)+s)%s); if (d > s/2) d = s-d; if (d < 3.5) score++; });
+        if (!best || score > best.score) best = { s, ph, score };
+      }
+      const { s, ph } = best, lines2 = [];
+      for (let v = ph; v < L + s; v += s) if (v >= -1) lines2.push(+v.toFixed(1));
+      return { s: +s.toFixed(2), lines: lines2, det: lines.length, score: best.score };
+    };
+    const FX = fit(cols, w), FY = fit(rows, h);
+    const colL = FX.lines, rowL = FY.lines, cells = [], meansAll = [];
+    for (let r = 0; r < rowL.length-1; r++) { const row = [], means = [];
+      for (let c2 = 0; c2 < colL.length-1; c2++) {
+        const ix0 = Math.ceil(colL[c2])+3, ix1 = Math.floor(colL[c2+1])-3, iy0 = Math.ceil(rowL[r])+3, iy1 = Math.floor(rowL[r+1])-3;
+        if (ix1-ix0 < 4 || iy1-iy0 < 4) { row.push(0); continue; }
+        let gv = 0, tt = 0, sm = 0; for (let yy = iy0; yy <= iy1; yy += 3) for (let xx = ix0; xx <= ix1; xx += 3) { const p=(yy*w+xx)*4; sm += (D[p]+D[p+1]+D[p+2])/3; if (grey(xx,yy)) gv++; tt++; }
+        row.push(gv > tt*0.4 ? 1 : 0); means.push(Math.round(sm/tt)); }
+      cells.push(row); meansAll.push(means); }
+    const R = cells.length, C = cells[0] && cells[0].length || 0, seen = cells.map(r => r.map(() => 0)), shapes = [];
+    for (let r = 0; r < R; r++) for (let c2 = 0; c2 < C; c2++) if (cells[r][c2] && !seen[r][c2]) {
+      const q = [[r,c2]], set = []; seen[r][c2] = 1;
+      while (q.length) { const [a,b] = q.pop(); set.push([a,b]);
+        for (const [da,db] of [[1,0],[-1,0],[0,1],[0,-1]]) { const na=a+da,nb=b+db;
+          if (na>=0&&na<R&&nb>=0&&nb<C&&cells[na][nb]&&!seen[na][nb]) { seen[na][nb]=1; q.push([na,nb]); } } }
+      if (set.length) shapes.push(set); }
+    res(JSON.stringify({ sx: FX.s, sy: FY.s, detX: FX.det, detY: FY.det, scX: FX.score, scY: FY.score, cells, shapes, colL, rowL, means: meansAll })); };
+  im.src = src; });
+</script>

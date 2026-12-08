@@ -17,7 +17,19 @@ function partyLoadNews() {
       .then(() => window.MF_PARTY_NEWS || []))
     .then(rows => rows.filter(note => note && typeof note.id === 'string' &&
       Object.hasOwn(PARTY_CATEGORIES,note.kind) && typeof note.title === 'string' && typeof note.body === 'string'))
+    .then(rows => { const seenId = new Set(), seenTitle = new Set(); return rows.filter(note => { const t = note.title.trim(); return seenId.has(note.id) || seenTitle.has(t) ? false : (seenId.add(note.id), seenTitle.add(t), true); }); })
     .catch(error => { partyNewsCache = null; throw error; });
+}
+
+/* 未來／進行中的活動（給村莊首頁廣告條）：kind=event 且還沒過期；start 晚於今天＝即將開始 */
+function partyUpcoming(news) {
+  const today = new Date().toISOString().slice(0, 10), md = s => s ? `${+s.slice(5, 7)}/${+s.slice(8, 10)}` : '';
+  return (news || []).filter(n => n.kind === 'event' && (!n.until || n.until >= today))
+    .map(n => { const start = n.start || n.date || '';
+      const label = start && start > today ? `${md(start)} 開始` : n.until ? `進行中・至 ${md(n.until)}` : '進行中';
+      return Object.assign({}, n, { evStart: start, evLabel: label });
+    })
+    .sort((a, b) => String(a.evStart || '9999').localeCompare(String(b.evStart || '9999')));
 }
 
 async function openPartyNews(filter = 'all', selected = '') {
