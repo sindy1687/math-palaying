@@ -16,14 +16,21 @@ const FISH = [
   { id: 'sakura', n: '櫻花魚', img: 'f13', r: 1, w: 18, lo: 8, hi: 20, t: '春天一到，身上就開滿粉粉的小花。' },
   { id: 'veil', n: '金紗尾魚', img: 'f07', r: 2, w: 11, lo: 15, hi: 35, t: '金色長尾像華麗的絲巾，游過去閃閃發光。' },
   { id: 'panda', n: '熊貓魚', img: 'f12', r: 2, w: 10, lo: 12, hi: 28, t: '黑白相間，聽說最愛吃水草，不愛吃竹子。' },
-  { id: 'lantern', n: '燈籠魚', img: 'f14', r: 2, w: 9, lo: 12, hi: 28, t: '肚子裡的小燈籠，夜裡會替迷路的小魚照路。' },
+  { id: 'lantern', n: '珊瑚燈籠魚', img: 'f14', r: 2, w: 9, lo: 12, hi: 28, t: '頭上提著珊瑚燈籠，夜裡會替迷路的小魚照路。' },
   { id: 'snow', n: '雪花魚', img: 'f15', r: 2, w: 9, lo: 10, hi: 26, t: '游過的地方，水面好像飄著小小的雪。' },
   { id: 'ribbon', n: '彩帶魚', img: 'f16', r: 2, w: 8, lo: 20, hi: 45, t: '長長的緞帶一飄，水裡就多了一道波浪。' },
   { id: 'gem', n: '寶石魚', img: 'f17', r: 3, w: 5, lo: 15, hi: 35, t: '肚子上的粉紅寶石，是池底的小星星送的。' },
-  { id: 'cloud', n: '雲朵魚', img: 'f18', r: 3, w: 5, lo: 18, hi: 40, t: '大家都說牠是從天上游下來的。' },
+  { id: 'cloud', n: '雲尾魚', img: 'f18', r: 3, w: 5, lo: 18, hi: 40, t: '尾巴是一朵蓬蓬的白雲，大家都說牠是從天上游下來的。' },
   { id: 'maple', n: '楓葉魚', img: 'f19', r: 3, w: 5, lo: 15, hi: 35, t: '把整個秋天的楓葉都印在身上了。' },
   { id: 'moon', n: '月光鯉魚', img: 'f05', r: 3, w: 3, lo: 25, hi: 55, t: '只在月亮出來的夜晚才會現身，是池塘的特別訪客。', visitor: 1 },
   { id: 'goldkoi', n: '金冠魚', img: 'f20', r: 4, w: 2, lo: 30, hi: 70, t: '頭上的小金皇冠，是池塘之王的證明。' },
+  /* 真實世界魚種 */
+  { id: 'goldfish', n: '金魚', img: 'f21', r: 0, w: 20, lo: 8, hi: 20, t: '橙紅色的大尾巴一搖一擺，是水裡的小明星。' },
+  { id: 'nishiki', n: '錦鯉', img: 'f22', r: 2, w: 9, lo: 30, hi: 80, t: '紅白黑的花紋像穿著和服，游起來好優雅。' },
+  { id: 'trout', n: '虹鱒', img: 'f23', r: 1, w: 16, lo: 20, hi: 45, t: '側身有一道粉紅彩虹帶，是山溪來的訪客。' },
+  { id: 'clown', n: '小丑魚', img: 'f24', r: 2, w: 8, lo: 6, hi: 12, t: '橘白條紋超顯眼，平常最愛躲在珊瑚裡。' },
+  { id: 'bluetang', n: '藍倒吊', img: 'f25', r: 2, w: 8, lo: 15, hi: 30, t: '藍藍的身體黃黃的尾巴，是海裡來遠足的小朋友。' },
+  { id: 'starlight', n: '星光魚', img: 'f26', r: 4, w: 1.5, lo: 25, hi: 60, t: '深藍身上灑滿金色星星，只有最幸運的釣客見過牠。' },
   /* 森林池塘（g）與奇幻祕池（h）新魚圖集 */
   { id: 'acorn', n: '橡果魚', img: 'g01', r: 0, w: 30, lo: 5, hi: 20, t: '揹著橡果帽子，下雨天最愛躲在樹下。' },
   { id: 'pinecone', n: '松果魚', img: 'g02', r: 0, w: 30, lo: 5, hi: 20, t: '身上的鱗片是一片片松果鱗，聞起來有森林的味道。' },
@@ -65,6 +72,17 @@ const FISH = [
   { id: 'amethyst', n: '紫晶魚', img: 'h18', r: 4, w: 1.5, lo: 30, hi: 70, t: '背上長著一整塊紫水晶，非常稀有。' },
   { id: 'thunder', n: '雷光魚', img: 'h19', r: 4, w: 1.5, lo: 30, hi: 70, t: '鱗片間閃著金色的閃電，釣起來會有點麻麻的。' },
   { id: 'constellation', n: '星座魚', img: 'h20', r: 4, w: 1.5, lo: 30, hi: 70, t: '身上連成一個小星座，是池塘夜空的守護者。' },
+  /* 奇幻祕池・幻彩魚群 */
+  { id: 'moonpearl', n: '月牙珍珠魚', img: 'h21', r: 3, w: 4, lo: 15, hi: 45, t: '尾巴彎成一枚月牙，鱗片像珍珠一樣亮。' },
+  { id: 'starveil', n: '星座絲尾魚', img: 'h22', r: 4, w: 1.5, lo: 30, hi: 70, t: '深藍的絲尾上繡著金色星座，游過像夜空在流動。' },
+  { id: 'rainfan', n: '虹彩扇尾魚', img: 'h23', r: 3, w: 4, lo: 15, hi: 45, t: '展開大尾巴像一把彩虹扇，是祕池的舞蹈家。' },
+  { id: 'rosepetal', n: '玫瑰花瓣魚', img: 'h24', r: 2, w: 8, lo: 12, hi: 35, t: '鰭是一片片玫瑰花瓣，游過的地方香香的。' },
+  { id: 'aurorafin', n: '極光帆鰭魚', img: 'h25', r: 3, w: 4, lo: 15, hi: 45, t: '高高的帆鰭裡，流動著藍紫色的極光。' },
+  { id: 'amethystfin', n: '紫晶鱗魚', img: 'h26', r: 4, w: 1.5, lo: 30, hi: 70, t: '每一片鱗都是紫水晶切面，光一照就閃成星河。' },
+  { id: 'snowlace', n: '雪花蕾絲魚', img: 'h27', r: 3, w: 4, lo: 15, hi: 45, t: '尾巴是一朵雪花蕾絲，冬天也不融化。' },
+  { id: 'sunsettail', n: '落日鳳尾魚', img: 'h28', r: 3, w: 4, lo: 15, hi: 45, t: '橘金的長尾像燃燒的晚霞，游起來像鳳凰。' },
+  { id: 'jadelotus', n: '翡翠蓮尾魚', img: 'h29', r: 3, w: 4, lo: 15, hi: 45, t: '尾巴開成一朵翡翠蓮花，是祕池最安靜的居民。' },
+  { id: 'porcelain', n: '青花瓷魚', img: 'h30', r: 3, w: 4, lo: 18, hi: 50, t: '青藍花紋像古董瓷器，尾巴上還有一座小涼亭。' },
 ];
 const FRW = [3, 6, 12, 25, 60], FRN = ['常見', '少見', '稀有', '史詩', '傳說'];
 const FISH_NEWGAIN = 10; // 新魚種見面禮（葉子幣主要靠每日任務）
@@ -825,6 +843,47 @@ Object.assign(FURN, {
   mushseat: { name: '花花蘑菇凳', cat: 'F', r: 0, w: 0.8, price: 170, act: 'seat', new: 1, prevs: ['act-01', 'act-02', 'act-03', 'act-04'], use: '點一下，寵物會跑來坐坐休息', draw: (p, v) => FURN_SET('mushroom-seat', v || (p && p.sit ? 'act-02' : 'turn-front')) },
   lighthouse: { name: '小燈塔', cat: 'L', r: 1, w: 0.9, price: 280, act: 'lamp', new: 1, prevs: ['act-01', 'act-02', 'act-03', 'act-04'], use: '點一下開燈，塔頂亮起暖黃的光', draw: (p, v) => FURN_SET('lighthouse-model', v || ['turn-front', 'act-02', 'act-03'][typeof HFX !== 'undefined' ? HFX.lamp : 0]) },
   giftbox: { name: '森之禮物盒', cat: 'S', r: 0, w: 0.8, price: 130, act: 'crate', new: 1, prevs: ['act-01', 'act-02', 'act-03', 'act-04'], fx: ['🎁', '✨', '⭐'], onMsg: '禮物閃閃發亮，裡面一定有驚喜 🎁', offMsg: '禮物乖乖等著被打開 🎀', use: '點一下，禮物閃閃發亮', draw: (p, v) => FURN_SET('gift-box', v || (p && p.open ? 'act-03' : 'turn-front')) },
+});
+/* 玩家提供家具套圖（assets/furn/）：居家系列 {id}-v1.webp 正面＋{id}-1~4.webp 動畫幀（幀3＝開啟/動作態）；
+   甜點店系列 {id}-v1-1.webp 原姿＋{id}-v1-2.webp 動作姿勢 */
+const FURN_ART = (id, s) => `<image href="assets/furn/${id}-${s}.webp" x="0" y="-7" width="120" height="125" preserveAspectRatio="xMidYMax meet"/>`;
+/* 🆕新品上架 30 天：到期後自動移回一般分類（下一批新品上架時更新到期日） */
+const FURN_NEW_END = Date.parse('2027-01-08T23:59:59+08:00');
+const furnIsNew = f => !!f.new && Date.now() < FURN_NEW_END;
+const FR4 = ['1', '2', '3', '4'], PS2 = ['v1-1', 'v1-2'];
+Object.assign(FURN, {
+  /* ── 居家系列 ── */
+  mushlamp: { name: '蘑菇燈', cat: 'L', r: 1, w: 0.8, price: 240, act: 'lamp', new: 1, prevs: FR4, use: '點一下開關燈，蘑菇亮起柔柔的光', draw: (p, v) => FURN_ART('mushlamp', v || ['v1', '2', '3'][typeof HFX !== 'undefined' ? HFX.lamp : 0]) },
+  rocker: { name: '木搖椅', cat: 'F', r: 1, w: 1.0, price: 280, act: 'seat', new: 1, prevs: FR4, draw: (p, v) => FURN_ART('rocker', v || 'v1') },
+  fireplace: { name: '柴火壁爐', cat: 'F', r: 2, w: 1.4, price: 450, act: 'crate', new: 1, prevs: FR4, fx: ['🔥', '✨', '💨'], onMsg: '壁爐點起來了，火焰跳動好溫暖 🔥', offMsg: '火小下來了，還留著暖暖的餘溫 ♨️', use: '點一下生火／熄火', draw: (p, v) => FURN_ART('fireplace', v || (p && p.open ? '3' : 'v1')) },
+  quiltbed: { name: '拼布床', cat: 'F', r: 2, w: 1.6, price: 420, act: 'seat', new: 1, prevs: FR4, use: '點一下，寵物會跑來窩進棉被裡', draw: (p, v) => FURN_ART('quiltbed', v || 'v1') },
+  wardrobe: { name: '木衣櫃', cat: 'F', r: 1, w: 1.2, price: 320, act: 'crate', new: 1, prevs: FR4, fx: ['👗', '🎀', '✨'], onMsg: '打開衣櫃，裡面掛著可愛的衣服 👗', offMsg: '把衣櫃門關好了', use: '點一下打開／關上衣櫃', draw: (p, v) => FURN_ART('wardrobe', v || (p && p.open ? '3' : 'v1')) },
+  moonclock: { name: '月亮鐘', cat: 'F', r: 1, w: 0.9, price: 300, act: 'clock', new: 1, prevs: FR4, use: '點一下，月亮鐘幫你報時', draw: (p, v) => FURN_ART('moonclock', v || 'v1') },
+  kettle: { name: '銅水壺', cat: 'F', r: 0, w: 0.7, price: 180, act: 'appliance', new: 1, prevs: FR4, use: '點一下燒水，壺口冒出蒸氣', draw: (p, v) => FURN_ART('kettle', v || 'v1') },
+  oven: { name: '石烤爐', cat: 'F', r: 1, w: 1.3, price: 360, act: 'crate', new: 1, prevs: FR4, fx: ['🍞', '🔥', '✨'], onMsg: '打開烤爐，麵包香噴噴的 🍞', offMsg: '把爐門關好了', use: '點一下打開／關上烤爐', draw: (p, v) => FURN_ART('oven', v || (p && p.open ? '3' : 'v1')) },
+  drawer: { name: '抽屜木櫃', cat: 'F', r: 0, w: 1.1, price: 220, act: 'crate', new: 1, prevs: FR4, fx: ['🧦', '📖', '✨'], onMsg: '拉開抽屜，看看裡面收著什麼 🧦', offMsg: '把抽屜推回去了', use: '點一下拉開／關上抽屜', draw: (p, v) => FURN_ART('drawer', v || (p && p.open ? '3' : 'v1')) },
+  flowerbox: { name: '木花盆', cat: 'P', r: 1, w: 1.2, price: 240, act: 'crate', new: 1, prevs: FR4, fx: ['🌸', '🌼', '🦋'], onMsg: '花開了！木花盆開滿小花 🌸', offMsg: '小花休息合起來了 🌱', use: '點一下看花朵開花', draw: (p, v) => FURN_ART('flowerbox', v || (p && p.open ? '3' : 'v1')) },
+  fountain: { name: '石噴泉', cat: 'S', r: 2, w: 1.5, price: 480, act: 'fountain', new: 1, prevs: FR4, use: '點一下，泉水嘩啦啦流出來', draw: (p, v) => FURN_ART('fountain', v || 'v1') },
+  birdhouse: { name: '吊掛鳥屋', cat: 'P', r: 1, w: 0.9, price: 220, act: 'green', new: 1, prevs: FR4, use: '點一下，鳥屋輕輕搖晃', draw: (p, v) => FURN_ART('birdhouse', v || 'v1') },
+  bookcase: { name: '木書櫃', cat: 'F', r: 1, w: 1.2, price: 320, act: 'crate', new: 1, prevs: FR4, fx: ['📖', '🔖', '✨'], onMsg: '抽出一本書，靜靜看了一會兒 📖', offMsg: '把書放回書櫃了', use: '點一下抽本書看', draw: (p, v) => FURN_ART('bookcase', v || (p && p.open ? '3' : 'v1')) },
+  globe: { name: '地球儀', cat: 'S', r: 1, w: 0.8, price: 260, act: 'crystal', new: 1, prevs: FR4, use: '點一下，地球儀轉一圈看世界', draw: (p, v) => FURN_ART('globe', v || 'v1') },
+  herbcabinet: { name: '藥草櫃', cat: 'F', r: 1, w: 1.1, price: 300, act: 'crate', new: 1, prevs: FR4, fx: ['🌿', '🫙', '✨'], onMsg: '打開藥草櫃，裡面收著一瓶瓶香草 🌿', offMsg: '把櫃門關好了', use: '點一下打開／關上藥草櫃', draw: (p, v) => FURN_ART('herbcabinet', v || (p && p.open ? '3' : 'v1')) },
+  /* ── 甜點店系列（v1-1 原姿／v1-2 動作姿勢）── */
+  cupcakecab: { name: '杯子蛋糕櫃', cat: 'F', r: 1, w: 1.2, price: 320, act: 'crate', new: 1, prevs: PS2, fx: ['🧁', '✨', '🍰'], onMsg: '打開蛋糕櫃，杯子蛋糕排排站 🧁', offMsg: '把櫃門關好了', use: '點一下打開／關上蛋糕櫃', draw: (p, v) => FURN_ART('cupcakecab', v || (p && p.open ? 'v1-2' : 'v1-1')) },
+  displaycase: { name: '玻璃展示櫃', cat: 'F', r: 1, w: 1.1, price: 320, act: 'crate', new: 1, prevs: PS2, fx: ['🍮', '✨'], onMsg: '滑開玻璃門，甜點看得清清楚楚 🍮', offMsg: '把玻璃門關好了', use: '點一下滑開／關上玻璃門', draw: (p, v) => FURN_ART('displaycase', v || (p && p.open ? 'v1-2' : 'v1-1')) },
+  cookieshelf: { name: '餅乾架', cat: 'F', r: 1, w: 1.0, price: 280, act: 'crate', new: 1, prevs: PS2, fx: ['🍪', '✨'], onMsg: '打開下櫃，裡面藏著好多餅乾 🍪', offMsg: '把櫃門關好了', use: '點一下打開／關上餅乾櫃', draw: (p, v) => FURN_ART('cookieshelf', v || (p && p.open ? 'v1-2' : 'v1-1')) },
+  cashier: { name: '甜點收銀台', cat: 'F', r: 2, w: 1.3, price: 420, act: 'crate', new: 1, prevs: PS2, fx: ['🧾', '🪙', '✨'], onMsg: '收銀機喀噠一聲，吐出一張收據 🧾', offMsg: '把收據收起來了', use: '點一下，收銀機吐收據', draw: (p, v) => FURN_ART('cashier', v || (p && p.open ? 'v1-2' : 'v1-1')) },
+  islandcounter: { name: '甜點中島', cat: 'F', r: 1, w: 1.4, price: 380, act: 'crate', new: 1, prevs: PS2, fx: ['🍩', '✨'], onMsg: '拉開中島抽屜，烘焙工具收得整整齊齊 🍩', offMsg: '把抽屜推回去了', use: '點一下拉開／關上抽屜', draw: (p, v) => FURN_ART('islandcounter', v || (p && p.open ? 'v1-2' : 'v1-1')) },
+  candycart: { name: '糖果推車', cat: 'F', r: 2, w: 1.4, price: 420, act: 'crate', new: 1, prevs: PS2, fx: ['🍬', '🍭', '✨'], onMsg: '掀起糖果車遮棚，糖果都亮出來了 🍬', offMsg: '把遮棚放下了', use: '點一下掀起／放下遮棚', draw: (p, v) => FURN_ART('candycart', v || (p && p.open ? 'v1-2' : 'v1-1')) },
+  roundtable: { name: '圓桌', cat: 'F', r: 1, w: 1.2, price: 300, act: 'table', new: 1, prevs: PS2, use: '點一下擺上下午茶點心', draw: (p, v) => FURN_ART('roundtable', v || 'v1-1') },
+  heartchair: { name: '愛心椅', cat: 'F', r: 1, w: 0.9, price: 280, act: 'seat', new: 1, prevs: PS2, use: '點一下，寵物會跑來坐坐休息', draw: (p, v) => FURN_ART('heartchair', v || 'v1-1') },
+  menusign: { name: '菜單立牌', cat: 'S', r: 0, w: 0.7, price: 150, act: 'pretty', new: 1, prevs: PS2, use: '點一下看看今天有什麼甜點', draw: (p, v) => FURN_ART('menusign', v || 'v1-1') },
+  gumball: { name: '糖果機', cat: 'S', r: 2, w: 0.9, price: 400, act: 'crate', new: 1, prevs: PS2, fx: ['🍬', '⭐', '✨'], onMsg: '轉動糖果機，掉出一顆亮晶晶的糖球 🍬', offMsg: '把轉柄轉回去了', use: '點一下轉轉糖果機', draw: (p, v) => FURN_ART('gumball', v || (p && p.open ? 'v1-2' : 'v1-1')) },
+  cookiejar: { name: '餅乾罐櫃', cat: 'F', r: 1, w: 1.0, price: 280, act: 'crate', new: 1, prevs: PS2, fx: ['🍪', '🥛', '✨'], onMsg: '打開餅乾罐，香香的餅乾味飄出來 🍪', offMsg: '把罐蓋蓋好了', use: '點一下打開／關上餅乾罐', draw: (p, v) => FURN_ART('cookiejar', v || (p && p.open ? 'v1-2' : 'v1-1')) },
+  teacart: { name: '茶點推車', cat: 'F', r: 1, w: 1.2, price: 320, act: 'crate', new: 1, prevs: PS2, fx: ['🫖', '🍰', '✨'], onMsg: '拉出托盤，茶點上桌囉 🫖', offMsg: '把托盤推回去了', use: '點一下拉出／收好托盤', draw: (p, v) => FURN_ART('teacart', v || (p && p.open ? 'v1-2' : 'v1-1')) },
+  floorlamp: { name: '落地燈', cat: 'L', r: 1, w: 0.7, price: 240, act: 'lamp', new: 1, prevs: PS2, use: '點一下開關燈，房間跟著變亮', draw: (p, v) => FURN_ART('floorlamp', v || (typeof HFX !== 'undefined' && HFX.lamp ? 'v1-2' : 'v1-1')) },
+  plantpot: { name: '小盆栽', cat: 'P', r: 0, w: 0.8, price: 160, act: 'green', new: 1, prevs: PS2, use: '點一下，葉子輕輕搖晃', draw: (p, v) => FURN_ART('plantpot', v || 'v1-1') },
+  shopsign: { name: '甜點店招牌', cat: 'S', r: 1, w: 0.9, price: 260, act: 'pretty', new: 1, prevs: PS2, use: '甜點店今天也開張囉', draw: (p, v) => FURN_ART('shopsign', v || 'v1-1') },
 });
 /* 舊家具依分類＋名稱自動配上互動與用途，讓每件家具點了都有反應 */
 Object.entries(FURN).forEach(([k, f]) => {

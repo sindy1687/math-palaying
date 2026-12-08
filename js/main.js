@@ -847,8 +847,9 @@ let SHOPCAT = 'F';
 function openShop(cat) {
   if (cat) SHOPCAT = cat;
   const render = () => {
-    const ids = Object.keys(FURN).filter(k => FURN[k].price > 0 && (SHOPCAT === 'NEW' ? FURN[k].new : FURN[k].cat === SHOPCAT)).sort((a, b) => (!!ST.owned[a] - !!ST.owned[b]) || (FURN[a].r || 0) - (FURN[b].r || 0) || FURN[a].price - FURN[b].price);
-    const cnt = c => { const all = Object.keys(FURN).filter(k => FURN[k].price > 0 && (c === 'NEW' ? FURN[k].new : FURN[k].cat === c)); return `${all.filter(k => ST.owned[k]).length}/${all.length}`; };
+    const newOk = f => (typeof furnIsNew === 'function' ? furnIsNew(f) : f.new);
+    const ids = Object.keys(FURN).filter(k => FURN[k].price > 0 && (SHOPCAT === 'NEW' ? newOk(FURN[k]) : FURN[k].cat === SHOPCAT && !newOk(FURN[k]))).sort((a, b) => (!!ST.owned[a] - !!ST.owned[b]) || (FURN[a].r || 0) - (FURN[b].r || 0) || FURN[a].price - FURN[b].price);
+    const cnt = c => { const all = Object.keys(FURN).filter(k => FURN[k].price > 0 && (c === 'NEW' ? newOk(FURN[k]) : FURN[k].cat === c && !newOk(FURN[k]))); return `${all.filter(k => ST.owned[k]).length}/${all.length}`; };
     const tab = (key, label, count = '') => `<button class="tab ${key === SHOPCAT ? 'on' : ''}" data-cat="${key}" aria-pressed="${key === SHOPCAT}">${label}${count ? `<small>${count}</small>` : ''}</button>`;
     const title = SHOPCAT === 'FARM' ? '農場用品' : SHOPCAT === 'I' ? '森林道具店' : '森林家具店';
     modal(`<header class="shop-header"><div><h2>${title}</h2>${SHOPCAT === 'FARM' || SHOPCAT === 'I' ? '' : '<p>選好家具後，回小屋就能布置。</p>'}</div><span class="shop-balance">🍃 <b>${ST.leaves.toLocaleString()}</b> 葉子幣</span></header>
@@ -901,7 +902,7 @@ function bagInit() { // 每位玩家 1 個，舊存檔首次進入也發給
   if (ST.equip.backpack === undefined) ST.equip.backpack = 1;
 }
 const BAGIC = { dew: 'mat_potion_blue', compost: 'mat_herb', sun: 'mat_stardust', cloud: 'tool_watering.webp', hourglass: 'mat_crystal', capsule: 'item_seedling', planks: 'mat_logs', moon: 'mat_potion_star', flower: 'flower_pink_1.webp', fert: 'mat_spice', rename: 'mat_ticket' };
-const SEEDIC = { carrot: 1, potato: 1, corn: 1, tomato: 1, eggplant: 1, cabbage: 1, pumpkin: 1, berry: 1, star: 1 };
+const SEEDIC = { carrot: 1, potato: 1, corn: 1, tomato: 1, eggplant: 1, cabbage: 1, pumpkin: 1, berry: 1, star: 1, broccoli: 1, cucumber: 1, pea: 1, sunflower: 1, lavender: 1, garlic: 1, grape: 1, raspberry: 1, pineapple: 1, papaya: 1, dragonfruit: 1, chamomile: 1, rosemary: 1, mint: 1, nasturtium: 1, sweetpotato: 1, kohlrabi: 1, asparagus: 1, beet: 1, onion: 1, watermelon: 1, pepper: 1, blueberry: 1, radish: 1, moonlily: 1, flameflower: 1, icelotus: 1, amethyst: 1, tulip: 1 };
 const bIcSrc = k => `assets/items/${BAGIC[k]}${/\.(webp|png)$/i.test(BAGIC[k]) ? '' : '.webp'}`;
 const bIc = (k, emoji) => BAGIC[k] ? `<img class="bagic" src="${bIcSrc(k)}" alt="" draggable="false">` : `<span class="itic">${emoji || '📦'}</span>`;
 const BAGCATS = [['all', '全部'], ['seed', '🌱 種子'], ['crop', '🧺 收成'], ['use', '🧪 道具'], ['teach', '🧮 教具'], ['furn', '🛋️ 家具'], ['pet', '🐾 角色與寵物'], ['misc', '📦 其他']];
@@ -1759,7 +1760,33 @@ const CROPS = {
   pumpkin: { n: '南瓜', e: '🎃', lv: 4, seed: 300, h: 24, sell: 440, y: 1, u: '顆' },
   pepper: { n: '甜椒', e: '🫑', lv: 4, seed: 380, h: 28, sell: 280, y: 2, u: '顆' },
   star: { n: '星光莓', e: '🌟', lv: 5, seed: 600, h: 48, sell: 267, y: 3, u: '顆' },
-  blueberry: { n: '藍莓', e: '🫐', lv: 5, seed: 720, h: 56, sell: 263, y: 4, u: '串' }
+  blueberry: { n: '藍莓', e: '🫐', lv: 5, seed: 720, h: 56, sell: 263, y: 4, u: '串' },
+  pea: { n: '豌豆', e: '🫛', lv: 2, seed: 120, h: 9, sell: 95, y: 2, u: '莢' },
+  broccoli: { n: '花椰菜', e: '🥦', lv: 2, seed: 130, h: 10, sell: 105, y: 1, u: '顆' },
+  onion: { n: '洋蔥', e: '🧅', lv: 2, seed: 115, h: 8, sell: 90, y: 1, u: '顆' },
+  sunflower: { n: '向日葵', e: '🌻', lv: 3, seed: 190, h: 12, sell: 150, y: 1, u: '朵' },
+  cucumber: { n: '小黃瓜', e: '🥒', lv: 3, seed: 200, h: 14, sell: 120, y: 2, u: '條' },
+  watermelon: { n: '西瓜', e: '🍉', lv: 4, seed: 320, h: 26, sell: 420, y: 1, u: '顆' },
+  mint: { n: '薄荷', e: '🌿', lv: 1, seed: 70, h: 5, sell: 62, y: 2, u: '株' },
+  sweetpotato: { n: '地瓜', e: '🍠', lv: 2, seed: 95, h: 6, sell: 82, y: 2, u: '條' },
+  garlic: { n: '大蒜', e: '🧄', lv: 2, seed: 105, h: 8, sell: 88, y: 2, u: '球' },
+  kohlrabi: { n: '大頭菜', e: '🥬', lv: 2, seed: 125, h: 9, sell: 102, y: 1, u: '顆' },
+  beet: { n: '甜菜根', e: '🫜', lv: 2, seed: 140, h: 10, sell: 115, y: 1, u: '顆' },
+  rosemary: { n: '迷迭香', e: '🌿', lv: 2, seed: 115, h: 8, sell: 92, y: 1, u: '盆' },
+  chamomile: { n: '洋甘菊', e: '🌼', lv: 2, seed: 125, h: 9, sell: 98, y: 2, u: '束' },
+  raspberry: { n: '覆盆子', e: '🍇', lv: 3, seed: 240, h: 16, sell: 125, y: 2, u: '盒' },
+  lavender: { n: '薰衣草', e: '💜', lv: 3, seed: 235, h: 15, sell: 165, y: 1, u: '束' },
+  nasturtium: { n: '金蓮花', e: '🌺', lv: 3, seed: 245, h: 16, sell: 172, y: 1, u: '盆' },
+  asparagus: { n: '蘆筍', e: '🥬', lv: 3, seed: 215, h: 14, sell: 135, y: 2, u: '把' },
+  grape: { n: '葡萄', e: '🍇', lv: 4, seed: 340, h: 26, sell: 205, y: 2, u: '串' },
+  pineapple: { n: '鳳梨', e: '🍍', lv: 4, seed: 355, h: 28, sell: 385, y: 1, u: '顆' },
+  papaya: { n: '木瓜', e: '🥭', lv: 4, seed: 365, h: 30, sell: 405, y: 1, u: '顆' },
+  dragonfruit: { n: '火龍果', e: '🐉', lv: 5, seed: 660, h: 50, sell: 510, y: 2, u: '顆' },
+  moonlily: { n: '月牙百合', e: '🌙', lv: 5, seed: 780, h: 58, sell: 300, y: 3, u: '朵' },
+  flameflower: { n: '火焰花', e: '🔥', lv: 5, seed: 820, h: 62, sell: 330, y: 3, u: '朵' },
+  icelotus: { n: '冰晶蓮', e: '❄️', lv: 5, seed: 880, h: 68, sell: 360, y: 3, u: '朵' },
+  amethyst: { n: '紫晶多肉', e: '💎', lv: 5, seed: 920, h: 72, sell: 400, y: 2, u: '株' },
+  tulip: { n: '彩虹鬱金香', e: '🌷', lv: 5, seed: 960, h: 80, sell: 430, y: 2, u: '朵' }
 };
 const FLV = [null, { n: '小小菜園', plots: 8, xp: 0, cost: 0, cols: 2 }, { n: '陽光農園', plots: 24, xp: 100, cost: 2000, cols: 3 }, { n: '豐收農場', plots: 40, xp: 400, cost: 6000, cols: 3 },
   { n: '森林莊園', plots: 56, xp: 1000, cost: 15000, cols: 4 }, { n: '星光農莊', plots: 72, xp: 2500, cost: 35000, cols: 4 }];
@@ -1785,7 +1812,7 @@ const BOOSTS = [
 const BST = Object.fromEntries(BOOSTS.map(b => [b.id, b]));
 const boostDesc = b => ({ minus: `1 株剩餘生長時間 −${b.min} 分鐘`, sun: `1 株 ${b.min} 分鐘內以 2 倍速度生長`, group: `最多 ${b.max} 株各 −${b.min} 分鐘`, pct: `1 株剩餘生長時間 −${Math.round(b.pct * 100)}%`, sprout: '剛播下的種子立刻發芽', next: '1 株立刻進入下一個生長階段', ripen: '1 株立刻成熟，可收成' })[b.kind];
 const boostGive = (k, n = 1) => { ST.items = ST.items || {}; ST.items[k] = (ST.items[k] || 0) + n; };
-const cropIcon = (k, px = 40) => `<img class="cimg" src="assets/crop-${k}-ripe.webp" width="${px}" height="${px}" style="object-fit:contain" alt="${(CROPS[k] || {}).n || k}" draggable="false">`;
+const cropIcon = (k, px = 40) => `<img class="cimg" src="assets/crop-${k}-ripe.webp" width="${px}" height="${px}" style="object-fit:contain" alt="${(CROPS[k] || {}).n || k}" draggable="false" onerror="this.onerror=null;this.src='assets/items/seed_${k}.webp'">`;
 const seedIcon = (k, px = 40) => SEEDIC[k] ? `<img class="cimg" src="assets/items/seed_${k}.webp" width="${px}" height="${px}" style="object-fit:contain" alt="${(CROPS[k] || {}).n || k}種子" draggable="false">` : cropIcon(k, px);
 function farmData() {
   if (!ST.farm) ST.farm = { lv: 1, xp: 0, plots: [], seeds: {}, barn: {}, can: 'basic', cans: { basic: 1 }, deco: {}, show: {}, harvests: 0, tut: 0, gift: false };
@@ -1828,7 +1855,7 @@ function farmPlotPhase(p, now, picked) {
 const farmCanArt = k => `<img class="farm-can-art" src="assets/farm-watering-can.webp" data-can-style="${CANS[k] ? k : 'basic'}" alt="" draggable="false">`;
 const canMax = F => ({ basic: 5, drop: 7, flower: 8, star: 10 })[F.can] || 5;
 const simg = (k, w) => { const d = SC_DIM[k]; return d ? `<svg class="pimg" viewBox="0 0 ${d.join(' ')}" style="width:${w}%"><use href="#sc-${k}"/></svg>` : ''; };
-const cstage = (crop, stage, h, cls = '') => `<img class="pimg cstage ${cls}" src="assets/crop-${crop}-${stage}.webp" style="max-height:${h}%;max-width:96%" alt="" draggable="false">`;
+const cstage = (crop, stage, h, cls = '') => `<img class="pimg cstage ${cls}" src="assets/crop-${crop}-${stage}.webp" style="max-height:${h}%;max-width:96%" alt="" draggable="false" onerror="if(this.src.includes('-ripe')){this.onerror=null;this.src='assets/items/seed_${crop}.webp'}else{this.src='assets/crop-${crop}-ripe.webp'}">`;
 function farmStageArt(phase, crop = 'carrot', can = 'basic', pouring = false) {
   if (!CROPS[crop]) crop = 'carrot';
   if (phase === 'planted') return cstage(crop, 'seed', 88);
@@ -1836,7 +1863,7 @@ function farmStageArt(phase, crop = 'carrot', can = 'basic', pouring = false) {
     return cstage(crop, 'water', 100) + (pouring ? `<span class="farm-water-fx pouring">${farmCanArt(can)}<i></i><i></i><i></i></span>` : '');
   }
   if (phase === 'sprout') return cstage(crop, 'sprout', 78);
-  if (phase === 'half') return cstage(crop, 'ripe', 62, 'chalf');
+  if (phase === 'half') return cstage(crop, 'half', 74, 'chalf');
   if (phase === 'ripe') return cstage(crop, 'ripe', 96) + '<span class="farm-ripe-fx" aria-hidden="true"><i>✦</i><i>✦</i></span>';
   if (phase === 'picked') {
     return simg('crate2', 80) + `<span class="farm-pick-fx">${cropIcon(crop, 38)}</span>`;
@@ -2153,7 +2180,7 @@ function farmShopHTML() {
     return `<div class="si ${own ? 'own' : ''}">${farmCanArt(k)}<b>${c[1]}</b>${own ? '<span class="tagown">已擁有</span>' : can ? `<button class="btn sm main" data-fbuy="can:${k}">${c[2].toLocaleString()} 🍃</button>` : `<button class="btn sm" disabled>${c[2].toLocaleString()} 🍃</button><span class="lack">還差 ${(c[2] - ST.leaves).toLocaleString()} 幣</span>`}</div>`; }).join('');
   const boost = BOOSTS.map(b => { const have = ST.items[b.id] || 0, can = ST.leaves >= b.price;
     return `<div class="si bsi r${b.r}">${BAGIC[b.id] ? `<img class="bicoimg" src="${bIcSrc(b.id)}" alt="" draggable="false">` : `<span class="bico">${b.e}</span>`}<b>${b.n}</b>${rchip(b.r)}<div class="smeta"><span>${boostDesc(b)}</span><span>取得：${b.get}・背包 ${have}</span></div><div class="sfoot">${can ? `<button class="btn sm main" data-fbuy="boost:${b.id}">${b.price.toLocaleString()} 🍃</button>` : `<button class="btn sm" disabled>${b.price.toLocaleString()} 🍃</button><span class="lack">還差 ${(b.price - ST.leaves).toLocaleString()} 幣</span>`}</div></div>`; }).join('');
-  return `<h3>⏩ 植物加速道具</h3><div class="shopgrid">${boost}</div><h3>🌱 作物種子</h3><div class="shopgrid shop-seed">${seed}</div><h3>🪴 柵欄、步道與擺設</h3><div class="shopgrid">${deco}</div><h3>💧 澆水壺造型</h3><div class="shopgrid">${cans}</div>`;
+  return `<h3>🌱 作物種子</h3><div class="shopgrid shop-seed">${seed}</div><h3>⏩ 植物加速道具</h3><div class="shopgrid">${boost}</div><h3>🪴 柵欄、步道與擺設</h3><div class="shopgrid">${deco}</div><h3>💧 澆水壺造型</h3><div class="shopgrid">${cans}</div>`;
 }
 function updSeedQty(k, q) {
   q = Math.max(1, Math.min(99, q | 0 || 1)); SQTY[k] = q;

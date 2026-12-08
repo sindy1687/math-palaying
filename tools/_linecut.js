@@ -30,11 +30,12 @@ const FMT = A.fmt || 'webp';
   const opt = { cols: +A.cols || 0, rows: +A.rows || 0, outW: ow, outH: oh, margin: +(A.margin || 8), tol: +(A.tol || 15), removeBg: !A.nobg, trim: !A.notrim, auto: !!A.auto, cellW: +A.cellW || 0, cellH: +A.cellH || 0, offX: +A.offX || 0, offY: +A.offY || 0, gapX: +A.gapX || 0, gapY: +A.gapY || 0 };
   const r = await ev(`(async()=>{
     const $=s=>document.getElementById(s);
-    loadImageFromURL('data:image/png;base64,${b64}');
+    loadImageFromURL('data:${/\.jpe?g$/i.test(IN) ? 'image/jpeg' : 'image/png'};base64,${b64}');
     await new Promise(r=>{const t=setInterval(()=>{if(state.img){clearInterval(t);r()}},80)});
     $('outW').value=${opt.outW};$('outH').value=${opt.outH};$('margin').value=${opt.margin};
     $('tolerance').value=${opt.tol};$('optRemoveBg').checked=${opt.removeBg};$('optTrim').checked=${opt.trim};
     ${opt.cols ? `$('cols').value=${opt.cols};` : ''}${opt.rows ? `$('rows').value=${opt.rows};` : ''}
+    ${opt.cellW || opt.cellH ? '' : 'evenSplit();'}
     ${opt.cellW ? `$('cellW').value=${opt.cellW};` : ''}${opt.cellH ? `$('cellH').value=${opt.cellH};` : ''}
     ${opt.offX ? `$('offX').value=${opt.offX};` : ''}${opt.offY ? `$('offY').value=${opt.offY};` : ''}
     ${opt.gapX ? `$('gapX').value=${opt.gapX};` : ''}${opt.gapY ? `$('gapY').value=${opt.gapY};` : ''}
