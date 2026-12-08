@@ -96,9 +96,10 @@ async function tHome(tab = 'list') {
       box.querySelector('#tSelNo').onclick = () => { box.innerHTML = ''; };
       box.querySelector('#tSelYes').onclick = async ev => {
         ev.target.disabled = true; ev.target.textContent = '刪除中…';
-        const r = await TCH.call('tdelstu', { us });
-        if (r.ok) { toast(`🗑️ 已刪除 ${(r.removed || []).length || 1} 位學生`); tHome('list'); }
-        else box.innerHTML = tErr(r);
+        let n = 0, last = null;
+        for (const u of us) { const r = await TCH.call('tdelstu', { u: u }); if (r.ok) n++; else last = r; }
+        if (n) { toast(`🗑️ 已刪除 ${n} 位學生`); tHome('list'); }
+        else box.innerHTML = tErr(last);
       };
     };
   }
@@ -137,7 +138,7 @@ function tExamPanel() {
 /* ---------- 個人明細 ---------- */
 async function tStu(u) {
   modal(`<h2>📖 學生學習紀錄</h2><div id="tPanel"><p class="mnote">讀取中…</p></div>
-    <div class="row center"><button class="btn sm" id="tBack">⬅ 回全班總表</button>${TCH.get().admin ? ' <button class="btn sm" id="tRen">✏️ 改名</button> <button class="btn sm tdel" id="tDel">🗑️ 刪除學生</button>' : ''}</div>
+    <div class="row center"><button class="btn sm" id="tBack">⬅ 回全班總表</button>${TCH.get().admin ? ' <button class="btn sm tdel" id="tDel">🗑️ 刪除學生</button>' : ''}</div>
     <div class="mnote" id="tDelBox"></div>`, 'wide fmm');
   $('#tBack').onclick = () => { sfx('tap'); tHome('list'); };
   const j = await TCH.call('tstu', { u: u });
@@ -146,15 +147,6 @@ async function tStu(u) {
   p.innerHTML = tStuHtml(j);
   tSubLoad(u);
   const db = $('#tDelBox');
-  if ($('#tRen') && db) $('#tRen').onclick = () => {
-    db.innerHTML = `✏️ 修改「${tEsc(j.n || u)}」的名稱：<input id="tRenName" maxlength="12" value="${tEsc(j.n || '')}" style="width:140px"> <button class="btn sm main" id="tRenYes">確定</button> <button class="btn sm" id="tRenNo">取消</button>`;
-    $('#tRenNo').onclick = () => { db.innerHTML = ''; };
-    $('#tRenYes').onclick = async ev => { const name = $('#tRenName').value.trim(); if (!name) return toast('請輸入名稱');
-      ev.target.disabled = true; ev.target.textContent = '修改中…';
-      const r = await TCH.call('trenstu', { u: u, name: name });
-      if (r.ok) { toast(`✏️ 已把「${tEsc(j.n || u)}」改名為「${tEsc(name)}」`); tStu(u); }
-      else { ev.target.disabled = false; ev.target.textContent = '確定'; db.innerHTML = tErr(r); } };
-  };
   if ($('#tDel') && db) $('#tDel').onclick = () => {
     db.innerHTML = `⚠️ 確定刪除「${tEsc(j.n || u)}」？雲端存檔、排行榜、金鑰、帳號綁定都會一併刪除，<b>無法復原</b>。（學生若繼續玩，下次同步會重建一筆全新資料。） <button class="btn sm tdel" id="tDelYes">確定刪除</button> <button class="btn sm" id="tDelNo">取消</button>`;
     $('#tDelNo').onclick = () => { db.innerHTML = ''; };
@@ -306,13 +298,13 @@ async function tAccPanel() {
   const p = $('#tPanel'); if (!p || !p.isConnected) return;
   p.innerHTML = `<h3>➕ 新增老師帳號</h3>
     <div class="lgform"><div class="lgfld"><span>老師姓名</span><input id="taName" placeholder="例：王老師" maxlength="12"></div>
-    <div class="lgfld"><span>帳號</span><input id="taAcc" placeholder="英文小寫或數字，3-20 字" maxlength="20" autocomplete="off"></div>
+    <div class="lgfld"><span>帳號</span><input id="taAcc" placeholder="中英文、數字或符號，1-30 字" maxlength="30" autocomplete="off"></div>
     <div class="lgfld"><span>密碼</span><input id="taPw" placeholder="至少 6 碼" maxlength="40" autocomplete="off"></div>
     <div class="lgfld"><span></span><label style="font-size:15px"><input type="checkbox" id="taAdm"> ⭐ 設為管理員（也能新增、停用其他老師帳號）</label></div></div>
     <div class="mnote center" id="taMsg"></div>
     <div class="row center"><button class="btn main" id="taAdd">➕ 新增帳號</button></div>
     <h3>👥 現有老師帳號</h3><div id="taList"><p class="mnote">讀取中…</p></div>
-    <p class="mnote small">帳號格式：英文小寫、數字、底線，3-20 字。「管理員」帳號請用老師密碼登入，不能停用。⭐管理員帳號和老師密碼一樣可以管理帳號。</p>`;
+    <p class="mnote small">帳號格式：中文、英文、數字或符號，1-30 字，不可空白。「管理員」帳號請用老師密碼登入，不能停用。⭐管理員帳號和老師密碼一樣可以管理帳號。</p>`;
   const reload = async () => {
     const j = await TCH.call('tlist'), L = $('#taList'); if (!L || !L.isConnected) return;
     if (!j.ok) { L.innerHTML = `<p class="mnote">${tErr(j)}</p>`; return; }
@@ -333,11 +325,11 @@ async function tAccPanel() {
   };
   $('#taAdd').onclick = async () => {
     const name = $('#taName').value.trim(), acc = $('#taAcc').value.trim().toLowerCase(), pw = $('#taPw').value, m = $('#taMsg');
-    if (!acc || pw.length < 6) { m.textContent = '請填帳號（3-20 字）和密碼（至少 6 碼）。'; return; }
+    if (!acc || pw.length < 6) { m.textContent = '請填帳號（1-30 字）和密碼（至少 6 碼）。'; return; }
     m.textContent = '建立中…';
     const j = await TCH.call('tmake', { acc: acc, name: name, pw: pw, adm: $('#taAdm').checked ? 1 : 0 });
     if (j.ok) { sfx('ok'); m.textContent = `✅ 已建立「${acc}」。把帳號密碼交給老師，請老師到遊戲首頁「老師專區」登入。`; $('#taAcc').value = $('#taPw').value = $('#taName').value = ''; reload(); }
-    else { sfx('bad'); m.textContent = j.err === 'accfmt' ? '⚠️ 帳號格式不對（英文小寫、數字、底線，3-20 字；admin 保留給管理員）' : j.err === 'taken' ? '⚠️ 這個帳號已經有人用了。' : j.err === 'pwlen' ? '⚠️ 密碼要 6-40 碼。' : tErr(j); }
+    else { sfx('bad'); m.textContent = j.err === 'accfmt' ? '⚠️ 帳號格式不對（1-30 字，不可空白或 " \' & = + \\ / < > | @ #；admin 保留給管理員）' : j.err === 'taken' ? '⚠️ 這個帳號已經有人用了。' : j.err === 'pwlen' ? '⚠️ 密碼要 6-40 碼。' : tErr(j); }
   };
   reload();
 }

@@ -19,4 +19,4 @@ const BANK_BY = Object.fromEntries(Object.entries(LVN.banks).map(([k, n]) => [k,
 const MCAT = Object.fromEntries(Object.entries(LVN.md).map(([k, n]) => [k, { name: n }]));
 const ZCAT = (LVN.z || []).map(n => ({ name: n }));
 /* 啟動（等 teacher.js 載入後）：有登入 token 直接進總表，沒有就開登入表單 */
-window.addEventListener('load', () => { $('#tpOpen').onclick = () => teacherZone(); teacherZone(); });
+window.addEventListener('load', () => { if (!$('#tpOpen')) return; $('#tpOpen').onclick = () => teacherZone(); teacherZone(); });

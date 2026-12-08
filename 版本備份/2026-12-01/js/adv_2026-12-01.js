@@ -186,7 +186,6 @@ function advMap(name) {
   setScreen(`<div class="full-scene mbscene advsc advsc-${name}">
     <img class="mbsc-bg" data-ts="adv.bg.${name}" src="assets/${bg}" alt="${M.n}">
     <div class="mbsc-box">${mons}${nodes}${spots}${exits}${drops}</div>
-    ${typeof miniMapHtml === 'function' ? miniMapHtml([{ t: 'me', x: ((advSt().pos || {})[name] || ADV_START[name] || { x: 50, y: 86 }).x, y: ((advSt().pos || {})[name] || ADV_START[name] || { x: 50, y: 86 }).y, e: '🐿️', id: 'am-me' }, ...(M.exits || []).map(x => ({ t: 'tp', x: x.x, y: x.y, e: '🌀' }))], `<img class="mm-bg" src="assets/${bg}" alt="">`) : ''}
     <div class="mbsc-name">⚔️ ${M.n}・冒險</div>
     <div class="xqnav"><button class="btn sm" id="advToG">🏰 冒險公會</button><button class="btn sm" id="advBagBtn">🎒 背包</button></div>
     <button class="btn sm mbback" id="advBack">🏠 回森林村</button>
