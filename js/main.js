@@ -1314,6 +1314,7 @@ function boot() {
   $('#mapBtn').onclick = () => { sfx('tap'); if (SCREEN === 'task' && CUR && AREAS[CUR.id]) goGrade(AREAS[CUR.id].grade || 4); else if (SCREEN === 'task' && CUR && CUR.A.isBank && CUR.A.grade <= 3) goGrade(CUR.A.grade); else goWorld(); };
   $('#bookBtn').onclick = () => { sfx('tap'); openBook(); };
   $('#tchBtn').onclick = () => { sfx('tap'); teacherZone(); };
+  $('#examBtn').onclick = () => { sfx('tap'); if (typeof fmOpen === 'function') return fmOpen('list'); toast('📝 載入中…'); loadMod('exam-formal').then(() => fmOpen('list')).catch(() => toast('網路不穩，請再點一次')); };
   $('#musicBtn').onclick = toggleMusic;
   $('#helpBtn').onclick = openHelp;
   $('#meBtn').onclick = () => openProfile(false); $('#xpBtn').onclick = openXp;
