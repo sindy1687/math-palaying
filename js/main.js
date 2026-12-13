@@ -3046,10 +3046,9 @@ function positionFarmPlantOverlay() {
     const borderBottom = parseFloat(getComputedStyle(plot).borderBottomWidth) || 0;
     const baseY = rect.bottom - borderBottom - plot.clientHeight * 0.04;
     const stageScale = (parseFloat(img.style.getPropertyValue('--crop-stage-height')) || 96) / 96;
-    const landScale = CURLAND === 'farm' ? 0.9 : 2;
-    const landOffset = CURLAND === 'farm' ? 0 : 15;
+    const landScale = CURLAND === 'farm' ? 0.9 : 1.2;
     img.style.left = `${rect.left + rect.width / 2}px`;
-    img.style.bottom = `${window.innerHeight - baseY - landOffset}px`;
+    img.style.bottom = `${window.innerHeight - baseY}px`;
     img.style.width = 'auto';
     img.style.height = `${plot.clientWidth * FARM_PLANT_HEIGHT_PER_CELL_WIDTH * stageScale}px`;
     img.style.transform = `scale(${landScale})`;
