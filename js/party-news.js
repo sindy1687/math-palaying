@@ -50,7 +50,7 @@ async function openPartyNews(filter = 'all', selected = '') {
     const [category,icon] = PARTY_CATEGORIES[item.kind];
     const time = item.date && /^\d{4}-\d{2}-\d{2}$/.test(item.date) ? `<time>${item.date}</time>` : '';
     return note ? `<article class="party-message open"><div class="party-meta">${icon} ${category}${time}</div><h3>${lbEsc(item.title)}</h3><p>${lbEsc(item.body)}</p>
-      ${['login','exams','today'].includes(item.action) ? '<button type="button" class="btn sm main" id="partyGo">' + ({login:'前往遊戲入口',exams:'查看正式檢測',today:'查看今日任務'})[item.action] + '</button>' : ''}</article>`
+      ${['login','exams','today','ball'].includes(item.action) ? '<button type="button" class="btn sm main" id="partyGo">' + ({login:'前往遊戲入口',exams:'查看正式檢測',today:'查看今日任務',ball:'前往舞會'})[item.action] + '</button>' : ''}</article>`
       : `<button type="button" class="party-message" data-party-note="${lbEsc(item.id)}"><span class="party-meta">${icon} ${category}${time}${read.has(item.id) ? '' : '<b>未讀</b>'}</span><strong>${lbEsc(item.title)}</strong><span class="party-excerpt">${lbEsc(item.body)}</span></button>`;
   }).join('');
   modal(`<header class="party-news-title"><h2>派對消息</h2><p>未讀 ${news.filter(item => !read.has(item.id)).length} 則</p></header>
@@ -62,6 +62,6 @@ async function openPartyNews(filter = 'all', selected = '') {
   if ($('#partyBack')) $('#partyBack').onclick = () => openPartyNews(filter);
   if ($('#partyGo')) $('#partyGo').onclick = () => {
     closeModal();
-    ({login:openGameLogin,exams:() => loadMod('exam-formal').then(() => fmOpen('list')).catch(() => toast('目前無法載入檢測區。')),today:openToday})[note.action]();
+    ({login:openGameLogin,exams:() => loadMod('exam-formal').then(() => fmOpen('list')).catch(() => toast('目前無法載入檢測區。')),today:openToday,ball:() => (typeof mbOpen === 'function' && mbOpen() ? mballPage() : mbIntro())})[note.action]();
   };
 }

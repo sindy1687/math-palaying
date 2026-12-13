@@ -3601,7 +3601,7 @@ const gxChips = (S, key, right, wrongs, unit = '') => `<div class="tbrow gxchips
 const gxModeBar = S => `<div class="gxmode">${[['normal', '一般'], ['guide', '引導'], ['chal', '挑戰⏱']].map(([k, n]) => tbBtn('gxmode', k, n, `sm ${S.mode === k ? 'on' : ''}`)).join('')}${S.mode === 'chal' ? `<span class="gxtimer" data-t0="${S.t0}">⏱ 0 秒</span>` : ''}</div>`;
 const gxTip = S => S.tip ? `<div class="gxtip ${S.mode === 'guide' ? 'big' : ''}">👩‍🏫 ${S.tip}</div>` : '';
 const gxFast = S => S.mode !== 'chal';
-function gxAv(x, y, s = 0.42, cls = '') { try { return `<g class="gxav ${cls}">${animal(ST && ST.avatar || 'bunny', x, y, s, { cls: '' })}</g>`; } catch (e) { return `<text x="${x}" y="${y}" font-size="26" text-anchor="middle">🐰</text>`; } }
+function gxAv(x, y, s = 0.42, cls = '') { try { return `<g class="gxav ${cls}">${animal(ST && ST.avatar || 'bunny', x, y, s, { cls: '', me: 1 })}</g>`; } catch (e) { return `<text x="${x}" y="${y}" font-size="26" text-anchor="middle">🐰</text>`; } }
 function gxPickAct(S, v) { const [key, val] = String(v).split('_'); const want = S.want && S.want[key]; if (want == null) return false; if (+val === want) { S.msg = '✅ 答對了！'; S.done = S.done || {}; S.done[key] = 1; return true; } S.msg = S.wrongMsg && S.wrongMsg[key] || '再想一想喔！'; S.miss = (S.miss || 0) + 1; return 'bad'; }
 setInterval(() => { document.querySelectorAll('.gxtimer[data-t0]').forEach(e => { const s = Math.floor((Date.now() - +e.dataset.t0) / 1000); const L = 90 + (typeof nmTimeBonus === 'function' ? nmTimeBonus() : 0); e.textContent = `⏱ ${s} 秒${s > L ? `（超過 ${L} 秒，再挑戰一次會更快！）` : ''}`; }); }, 1000);
 /* 完成任務的小獎勵：每題每天一次，葉子幣經過雲端帳本 */

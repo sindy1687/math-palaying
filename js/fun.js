@@ -139,20 +139,23 @@ function fishPick() {
   for (const s of cand) { x -= s.w; if (x <= 0) return s; }
   return cand[0];
 }
-function fishPull() { /* 多分頁：結算前先讀回共用存檔的釣魚紀錄，避免兩邊重複計次 */
-  try { const j = JSON.parse(localStorage.getItem(pkey(PL.cur)) || 'null'); if (j && j.fish) ST.fish = j.fish; } catch (e) { }
+function fishPull() { /* 多分頁：結算前先讀回共用存檔的釣魚紀錄與道具，避免兩邊重複計次／重複扣券 */
+  try { const j = JSON.parse(localStorage.getItem(pkey(PL.cur)) || 'null'); if (j) { if (j.fish) ST.fish = j.fish; if (j.items) ST.items = j.items; } } catch (e) { }
 }
-function fishSettle(opId) { /* 原子結算：扣費＋扣次數＋抽魚＋入圖鑑一次完成；寫入失敗全部回滾，同 opId 重試回傳原結果 */
+const fishTix = () => (ST.items && ST.items.fishtix) || 0; // 釣魚券：優先扣券代替 2 🍃，券在時不受每日上限擋
+function fishSettle(opId) { /* 原子結算：扣費（或扣券）＋扣次數＋抽魚＋入圖鑑一次完成；寫入失敗全部回滾，同 opId 重試回傳原結果 */
   fishPull();
   const f = fishToday();
   if (f.lastOp && f.lastOp.id === opId) return { ok: true, op: f.lastOp, again: 1 };
-  if (f.used >= FISH_LIMIT) return { ok: false, why: 'out' };
-  if (ST.leaves < FISH_COST) return { ok: false, why: 'poor' };
-  const bak = { leaves: ST.leaves, used: f.used, total: f.total, esc: f.esc || 0, casts: f.casts || 0, dex: JSON.stringify(f.dex), lastOp: f.lastOp };
+  const tix = fishTix();
+  if (f.used >= FISH_LIMIT && !tix) return { ok: false, why: 'out' };
+  if (!tix && ST.leaves < FISH_COST) return { ok: false, why: 'poor' };
+  const bak = { leaves: ST.leaves, tix, used: f.used, total: f.total, esc: f.esc || 0, casts: f.casts || 0, dex: JSON.stringify(f.dex), lastOp: f.lastOp };
   try {
     const op = { id: opId, day: f.day };
     const hit = !f.total || bak.esc >= 2 || Math.random() >= .15; // 首次必中・連續兩次落空後必中・其餘 85%
-    ST.leaves -= FISH_COST; f.used++; f.casts = bak.casts + 1;
+    if (tix) { ST.items.fishtix = tix - 1; op.tix = 1; } else ST.leaves -= FISH_COST;
+    f.used++; f.casts = bak.casts + 1;
     if (hit) {
       const sp = fishPick(), cm = Math.round(sp.lo + Math.random() * (sp.hi - sp.lo));
       const rec = f.dex[sp.id] || (f.dex[sp.id] = { n: 0, best: 0 });
@@ -165,8 +168,8 @@ function fishSettle(opId) { /* 原子結算：扣費＋扣次數＋抽魚＋入�
     if (!save()) throw 0;
     if (op.hit) { fishTaskTick('catch', op.sp); otterTick(op.isNew); fishMile(); }
     hud(); return { ok: true, op };
-  } catch (e) { /* 寫入失敗：全部回滾，次數保留 */
-    ST.leaves = bak.leaves; f.used = bak.used; f.total = bak.total; f.esc = bak.esc; f.casts = bak.casts;
+  } catch (e) { /* 寫入失敗：全部回滾，次數與券保留 */
+    ST.leaves = bak.leaves; if (ST.items) ST.items.fishtix = bak.tix; f.used = bak.used; f.total = bak.total; f.esc = bak.esc; f.casts = bak.casts;
     try { f.dex = JSON.parse(bak.dex); } catch (_) { }
     f.lastOp = bak.lastOp; save(); hud();
     return { ok: false, why: 'save' };
@@ -252,8 +255,9 @@ function fpAmbSync() { /* 開關切換時同步：靜音 → 水聲與語音停�
 function fpAmbStop() { clearInterval(FP.ambChk); FP.ambChk = 0; if (FP.amb) FP.amb.pause(); try { speechSynthesis.cancel(); } catch (e) { } }
 function fpBtn() {
   const b = $('#fcast'); if (!b) return;
-  const s = FP.state, rod = fishImg('rod', 'fpb-rod'), poor = ST.leaves < FISH_COST, out = s === 'idle' && fishToday().used >= FISH_LIMIT;
-  b.innerHTML = FP.busy ? `${rod}釣魚中……` : out ? `🌙 今天的 ${FISH_LIMIT} 次已用完，明天再來！` : s === 'idle' ? (poor ? `需要 ${FISH_COST} 枚葉子幣` : `${rod}拋竿 <i class="fpcost">2 🍃</i>`) : s === 'result' ? `${fishImg('basket', 'fpb-rod')}放回池塘` : s === 'wait' ? `${rod}等待咬餌…` : `${rod}收竿！`;
+  const s = FP.state, rod = fishImg('rod', 'fpb-rod'), tix = fishTix();
+  const poor = !tix && ST.leaves < FISH_COST, out = s === 'idle' && fishToday().used >= FISH_LIMIT && !tix;
+  b.innerHTML = FP.busy ? `${rod}釣魚中……` : out ? `🌙 今天的 ${FISH_LIMIT} 次已用完，明天再來！` : s === 'idle' ? (tix ? `${rod}拋竿 <i class="fpcost">🎟️ 券×${tix}</i>` : poor ? `需要 ${FISH_COST} 枚葉子幣` : `${rod}拋竿 <i class="fpcost">2 🍃</i>`) : s === 'result' ? `${fishImg('basket', 'fpb-rod')}放回池塘` : s === 'wait' ? `${rod}等待咬餌…` : `${rod}收竿！`;
   b.disabled = FP.busy || s === 'swim' || out;
   b.classList.toggle('fp-reel', s === 'bite');
   b.classList.toggle('fp-wait', s === 'wait');
@@ -263,7 +267,7 @@ function fpBtn() {
   if (s === 'idle') { const sc = $('#fpond'); if (sc) sc.classList.remove('fishing'); }
 }
 function fpStatus(t, cls = '') { const e = $('#fbite'); if (e) { e.textContent = t; e.className = 'fp-bite' + (t ? ' show ' + cls : ''); } }
-const fpBal = () => { const lf = $('#fleaf'); if (lf) lf.textContent = ST.leaves; const rm = $('#frem'); if (rm) rm.textContent = Math.max(0, FISH_LIMIT - fishToday().used); };
+const fpBal = () => { const lf = $('#fleaf'); if (lf) lf.textContent = ST.leaves; const rm = $('#frem'); if (rm) rm.textContent = Math.max(0, FISH_LIMIT - fishToday().used); const tx = $('#ftix'); if (tx) tx.textContent = fishTix(); };
 function fpLoc() {
   const fan = fishSt().pool === 'fantasy' && fishUnlocked(), sc = $('#fpond');
   if (sc) sc.classList.toggle('fantasy', fan);
@@ -290,7 +294,7 @@ function fishOpen() {
           <div class="fp-otter2">${fishImg('otter')}<div class="fp-bubble2" id="fp-say">準備好了就拋竿吧！</div></div>
           <div class="fp-bite" id="fbite" role="status" aria-live="assertive"></div>
         </div>
-        <div class="fp-actrow"><button class="btn main" id="fcast" type="button">拋竿</button><span class="fphint2">🍃 餘額 <b id="fleaf">${ST.leaves}</b> 枚</span><span class="fphint2">🎣 今日剩餘 <b id="frem">${Math.max(0, FISH_LIMIT - f.used)}</b>／${FISH_LIMIT}</span></div>
+        <div class="fp-actrow"><button class="btn main" id="fcast" type="button">拋竿</button><span class="fphint2">🍃 餘額 <b id="fleaf">${ST.leaves}</b> 枚</span><span class="fphint2">🎣 今日剩餘 <b id="frem">${Math.max(0, FISH_LIMIT - f.used)}</b>／${FISH_LIMIT}</span><span class="fphint2">🎟️ 釣魚券 <b id="ftix">${fishTix()}</b> 張</span></div>
         <p class="fphint">也可按空白鍵</p>
         <div class="fp-stats" id="fpstats"></div>
         <div class="fp-result" id="fq"></div>
@@ -339,7 +343,7 @@ function fishCast() {
   FP.busy = 0;
   const f = fishToday();
   if (!r.ok) {
-    if (r.why === 'out') fpSay(`今天的 ${FISH_LIMIT} 次已用完，明天再來！`);
+    if (r.why === 'out') fpSay(`今天的 ${FISH_LIMIT} 次用完囉！🛍️ 商城（雜貨舖）有賣釣魚券，用券還能再釣～`);
     else if (r.why === 'poor') { fpSay('完成今日任務或挑戰關卡，就能再賺葉子幣喔！'); toast(`拋竿需要 ${FISH_COST} 🍃`); }
     else { fpSay('這次釣魚未完成，次數已保留'); toast('🎣 這次釣魚未完成，次數已保留'); }
     sfx('bad'); fpBtn(); return;
@@ -459,7 +463,7 @@ function fishHow() {
     <table class="otodds"><tr><th>稀有度</th><th>機率</th><th>魚種範例</th></tr>
       ${tierN.map((n, t) => `<tr><td><b>${n}</b></td><td class="otw">${tierW[t]}%</td><td class="otit">${FISH.filter(s => inTier(s.r, t)).slice(0, 3).map(s => `<div>${s.n}</div>`).join('')}</td></tr>`).join('')}</table>
     <p class="otnote">教學第一次成功固定釣到<b>橘點小魚</b>。之後每次釣到魚，再依所在池塘抽選魚種，表中的機率是每個稀有度的總機率，<b>以成功釣到魚為前提</b>。同一座池塘中，同級的魚平分該級機率。釣到重複的魚也算成功，照樣可以放生並累計任務進度。</p>
-    <p class="othello">💰 每拋一次竿要 <b>2 枚葉子幣</b>，收竿、看結果、放生都免費；落空的拋竿不退回。<b>每天最多拋竿 ${FISH_LIMIT} 次</b>，兩座池塘共用，台灣時間凌晨 0 點重置。把魚放回池塘，小水獺會發「觀察獎勵」：常見 +3・少見 +7・稀有 +16・特別 +40 枚。每日釣魚任務送轉蛋券，平時釣魚賺葉子幣！<br>📓 釣到魚或魚溜走時，可以打開「水獺觀察簿」做觀察任務，一天 3 題、答錯有提示；做完領觀察章集點換獎勵。</p>
+    <p class="othello">💰 每拋一次竿要 <b>2 枚葉子幣</b>，收竿、看結果、放生都免費；落空的拋竿不退回。<b>每天最多拋竿 ${FISH_LIMIT} 次</b>，兩座池塘共用，台灣時間凌晨 0 點重置。把魚放回池塘，小水獺會發「觀察獎勵」：常見 +3・少見 +7・稀有 +16・特別 +40 枚。每日釣魚任務送轉蛋券，平時釣魚賺葉子幣！<br>🎟️ 上方「🛍️ 商城（雜貨舖）」有賣<b>釣魚券</b>：有券時拋竿優先扣券、不扣葉子幣，每天 ${FISH_LIMIT} 次用完後也能繼續釣。<br>📓 釣到魚或魚溜走時，可以打開「水獺觀察簿」做觀察任務，一天 3 題、答錯有提示；做完領觀察章集點換獎勵。</p>
     <div class="row center"><button class="btn main" id="fhback">回釣魚池</button></div>`, 'fp-modal');
   $('#fhback').onclick = fishOpen;
 }
@@ -644,7 +648,7 @@ function otterPull() {
   const pool = OT_TIERS[ti].items;
   return { k: pool[Math.floor(Math.random() * pool.length)], ti };
 }
-let OTRUN = 0;
+let OTRUN = 0, OT_BUSY = 0; /* OTRUN 只增不減當場次 token；OT_BUSY 才是「動畫播放中」旗標，結束要歸零才能再抽 */
 /* 玻璃球裡隨機排滿扭蛋（五級蛋混合，兩層堆疊） */
 function otDome() {
   const eggs = [];
@@ -674,6 +678,7 @@ function otterGacha() {
     </div>
     <div id="otres"></div>
     <div class="otbar"><button class="btn main otgo" id="otgo" ${o.tix ? '' : 'disabled'}><img class="otico" src="assets/eggc-leaf.webp" alt=""> 轉一次・1 張券</button><button class="btn sm" id="otskip" hidden>跳過動畫</button></div>
+    ${o.tix ? '' : '<p class="mnote small center">沒有轉蛋券囉！完成每日釣魚任務可以領券，🛍️ 商城（雜貨舖）也有賣。</p>'}
     <div class="otstat"><span class="otchip"><img src="assets/ot-tix.webp" alt=""> 轉蛋券 <b id="ottix">${o.tix}</b> 張</span><span class="otchip"><img src="assets/ot-shell.webp" alt=""> 貝殼 <b id="otshell">${o.shells}</b> 枚</span>${o.last ? `<span class="otchip otdim">上次抽到「${FURN[o.last.k] ? FURN[o.last.k].name : ''}」</span>` : ''}</div>
     <div class="ottabs"><button class="htab on" data-ot="prize">🎁 本期獎品</button><button class="htab" data-ot="odds">📊 機率</button><button class="htab" data-ot="shell">🐚 貝殼兌換</button><button class="htab" data-ot="how">📖 玩法</button></div>
     <div id="otinfo"></div>`);
@@ -685,7 +690,7 @@ function otterGacha() {
 }
 function otterHowHTML() {
   return `<div class="othow"><p class="othello">想把池塘裡的紀念品帶回小屋嗎？拿一張轉蛋券，到木碼頭旁找小水獺吧！</p>
-    ${[['1', '拿轉蛋券', '完成每日釣魚任務，或達成魚圖鑑的收藏里程碑，就能領到轉蛋券。'],
+    ${[['1', '拿轉蛋券', '完成每日釣魚任務，或達成魚圖鑑的收藏里程碑，就能領到轉蛋券；🛍️ 商城（雜貨舖）也有賣。'],
       ['2', '轉一顆蛋', '按下「轉一次」，會用掉 1 張券。看著玻璃球裡的蛋滾一滾，最後一顆蛋會掉進木托盤。'],
       ['3', '看看拿到什麼', '每顆蛋都有一件小屋裝飾。蛋殼有綠葉、藍星、紫月、金冠和彩虹五種，對應普通到神話五個等級。第一次拿到的裝飾會亮起金色 NEW。'],
       ['4', '帶回小屋', '新裝飾會收進背包。你可以按「去小屋擺放」，也可以留到下次再布置。'],
@@ -714,7 +719,8 @@ function otterInfo(tab) {
 }
 /* 轉蛋：先決定獎品並立即存檔，再播動畫 */
 function otterGo() {
-  const o = otterSt(); if (!o.tix || OTRUN) return;
+  const o = otterSt(); if (!o.tix || OT_BUSY) return;
+  OT_BUSY = 1;
   o.tix--; const { k, ti } = otterPull();
   const dup = !!ST.owned[k], tier = OT_TIERS[ti];
   if (dup) o.shells += tier.shell; else ST.owned[k] = 1;
@@ -750,7 +756,9 @@ function otterGo() {
   OT.ts.push(setTimeout(done, 2100));
 }
 function otterShow(k, ti, dup) {
-  const o = otterSt(), f = FURN[k], tier = OT_TIERS[ti], res = $('#otres'), skip = $('#otskip');
+  OT_BUSY = 0; /* 不管正常播完、跳過還是視窗中途被關，都先解除「播放中」 */
+  const res = $('#otres'), skip = $('#otskip'); if (!res) return;
+  const o = otterSt(), f = FURN[k], tier = OT_TIERS[ti];
   if (skip) skip.hidden = true;
   res.innerHTML = `<div class="gprize r${ti} otcard">${!dup ? '<i class="fb-anim fp-new"><img src="assets/fnew.webp" alt="NEW"></i>' : ''}
     <svg viewBox="0 0 120 125">${f.draw()}</svg><b>${f.name}</b>${rchip(ti)}${typeof furnTagChip === 'function' ? furnTagChip(f) : ''}
@@ -1084,7 +1092,7 @@ function furnClock() {
 }
 /* 立鏡：照出今天的自己 */
 function furnMirror() {
-  let av = ''; try { av = animal(ST.avatar || 'bear', 60, 118, 1); } catch (e) { av = animal('bear', 60, 118, 1); }
+  let av = ''; try { av = animal(ST.avatar || 'bear', 60, 118, 1, { me: 1 }); } catch (e) { av = animal('bear', 60, 118, 1); }
   modal(`<h2>🪞 照鏡子</h2><div class="center mepack">${packImg('front', 'pk-mir')}<svg viewBox="0 0 120 125" style="width:170px">${av}</svg></div><p class="mnote center">鏡子裡的${(VIEW ? VIEW.n : ST.name) || '你'}，今天也很可愛！✨</p>`);
 }
 /* 寶箱：開出亮晶晶的回憶 */

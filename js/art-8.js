@@ -85,7 +85,7 @@ function marketSVG(st) {
   s += mushrooms(620, 360, 1) + mushrooms(80, 470, 0.9);
   s += `</g>` + bokeh(14, 1000, 300, 13);
   s += butterfly(300, 200, 1.1, C.pink) + butterfly(620, 250, 0.9, C.yellow) + sparkle(500, 120) + sparkle(200, 90, 0.8);
-  s += animal(st.avatar, 270, 600, 0.6, { scarf: '#9fd3b4', crown: true });
+  s += animal(st.avatar, 270, 600, 0.6, { scarf: '#9fd3b4', crown: true, me: 1 });
   s += GRAIN(W, H) + `</svg>`;
   return s;
 }
@@ -328,7 +328,7 @@ function gradeSVG(G, st, par, chapter, wide = false) {
     LABS += `<g transform="translate(${x} ${y}) scale(${K}) translate(${-x} ${-y})" pointer-events="none">` + plaque(x, y + (L.id ? 64 : 50), `${L.icon || ''} ${mapShortName(title)}`, 13, state === 'next' ? '#e1f2d5' : done ? '#fff3cb' : L.id ? '#fff9eb' : '#f1ece2')
       + (() => { const t = L.id ? mapShortSub(L.sub) : (mapShortSub(L.sub) ? `${mapShortSub(L.sub)}・準備中` : '準備中'); if (!t) return ''; const w0 = 0, w = [...t].reduce((a, c) => a + (c.charCodeAt(0) > 255 ? 11 : 6.5), 0) + 14, yy = y + (L.id ? 86 : 72); return `<rect x="${(x - w / 2).toFixed(1)}" y="${yy - 9}" width="${w.toFixed(1)}" height="18" rx="9" fill="#fffaf0" opacity=".92"/>` + txt(x, yy, t, 11, L.id ? '#9a7656' : '#b6ab98'); })() + `</g>`;
     s += `</g></g>`;
-    if (isNext) s += `<g class="bob">${animal(st.avatar, x + 44 * K, y - 4, 0.36 * (par ? 1.6 : 1), { crown: true, scarf: '#9fd3b4' })}</g>`;
+    if (isNext) s += `<g class="bob">${animal(st.avatar, x + 44 * K, y - 4, 0.36 * (par ? 1.6 : 1), { crown: true, scarf: '#9fd3b4', me: 1 })}</g>`;
   });
   s += `<g class="lvlabs">${LABS}</g>`;
   const by = H - 40, bk = par ? 1.5 : 1;
@@ -372,10 +372,14 @@ const ANIMALS = {
 };
 const IMGCH = {"frog": {"d": [0], "wave": [3], "yay": [1, 8], "think": [10], "study": [10], "sad": [9], "party": [1], "jump": [4]}, "cat": {"d": [7], "wave": [10], "yay": [6, 5], "think": [3], "study": [3], "sad": [11], "party": [10]}, "bunny": {"d": [0], "wave": [2], "yay": [11, 8], "think": [9], "study": [9], "sad": [1], "party": [11]}, "pinkbun": {"d": [5], "wave": [6], "yay": [10, 13], "think": [2], "study": [2], "sad": [4], "party": [1]}};
 function animal(kind, x, y, s = 1, o = {}) {
-  if (IMGCH[kind]) { const M = IMGCH[kind], m = o.mood && M[o.mood] ? M[o.mood] : M.d, i = m[Math.floor(Math.random() * m.length)], k = 'ch_' + kind + i, [w, h] = SC_DIM[k], sc = Math.min(132 / w, 132 / h);
-    return `<g transform="translate(${x} ${y}) scale(${s})"><g class="${o.cls || 'bob'}"><svg class="imgch" data-k="${kind}" x="${-w * sc / 2}" y="${-4 - h * sc}" width="${w * sc}" height="${h * sc}" viewBox="0 0 ${w} ${h}"><use href="#sc-${k}"/></svg>${o.crown ? `<text x="0" y="${-h * sc - 2}" font-size="26" text-anchor="middle">👑</text>` : ''}</g></g>`; }
-  if (kind === 'capy') { const i = { party: 3, happy: 0, think: 20, study: 20, sad: 12, sleep: 12 }[o.mood] ?? 15, k = 'capy' + i, [w, h] = SC_DIM[k], sc = Math.min(130 / w, 130 / h); return `<g transform="translate(${x} ${y}) scale(${s})"><g class="${o.cls || 'bob'}"><svg x="${-w * sc / 2}" y="${-4 - h * sc}" width="${w * sc}" height="${h * sc}" viewBox="0 0 ${w} ${h}"><use href="#sc-${k}"/></svg>${o.crown ? `<text x="0" y="${-h * sc - 2}" font-size="26" text-anchor="middle">👑</text>` : ''}</g></g>`; }
-  if (typeof CH_MAP !== 'undefined' && CH_MAP[kind]) { const k = chKey(kind, o.mood); return `<g transform="translate(${x} ${y}) scale(${s})"><g class="${o.cls || 'bob'}"><svg class="chimg" data-k="${kind}" x="-72" y="-142" width="144" height="144" viewBox="${chVB(k)}" overflow="hidden"><use href="#chsheet"/></svg></g></g>`; }
+  if (IMGCH[kind]) { const M = IMGCH[kind], m = o.mood && M[o.mood] ? M[o.mood] : M.d, i = m[Math.floor(Math.random() * m.length)];
+    const isKid = /^kid/.test(kind), k = isKid && typeof kidLook === 'function' ? kidLook(kind, i, o) : 'ch_' + kind + i, [w, h] = SC_DIM[k], sc = Math.min(132 / w, 132 / h);
+    const wa = !isKid && typeof HAT_A !== 'undefined' && HAT_A[k], wv = typeof wearOf === 'function' ? wearOf(o) : null;
+    return `<g transform="translate(${x} ${y}) scale(${s})"><g class="${o.cls || 'bob'}"><svg class="imgch" data-k="${kind}" x="${-w * sc / 2}" y="${-4 - h * sc}" width="${w * sc}" height="${h * sc}" viewBox="0 0 ${w} ${h}"><use href="#sc-${k}"/></svg>${wa && wv ? wearSvg(wa, wv, -w * sc / 2, -4 - h * sc, sc, kind) : ''}${o.crown ? `<text x="0" y="${-h * sc - 2}" font-size="26" text-anchor="middle">👑</text>` : ''}</g></g>`; }
+  if (kind === 'capy') { const i = { party: 3, happy: 0, think: 20, study: 20, sad: 12, sleep: 12 }[o.mood] ?? 15, k = 'capy' + i, [w, h] = SC_DIM[k], sc = Math.min(130 / w, 130 / h);
+    const wa = typeof HAT_A !== 'undefined' && HAT_A[k], wv = typeof wearOf === 'function' ? wearOf(o) : null;
+    return `<g transform="translate(${x} ${y}) scale(${s})"><g class="${o.cls || 'bob'}"><svg x="${-w * sc / 2}" y="${-4 - h * sc}" width="${w * sc}" height="${h * sc}" viewBox="0 0 ${w} ${h}"><use href="#sc-${k}"/></svg>${wa && wv ? wearSvg(wa, wv, -w * sc / 2, -4 - h * sc, sc, kind) : ''}${o.crown ? `<text x="0" y="${-h * sc - 2}" font-size="26" text-anchor="middle">👑</text>` : ''}</g></g>`; }
+  if (typeof CH_MAP !== 'undefined' && CH_MAP[kind]) { const k = chKey(kind, o.mood), wa = typeof HAT_A !== 'undefined' && HAT_A[k], wv = typeof wearOf === 'function' ? wearOf(o) : null; return `<g transform="translate(${x} ${y}) scale(${s})"><g class="${o.cls || 'bob'}"><svg class="chimg" data-k="${kind}" x="-72" y="-142" width="144" height="144" viewBox="${chVB(k)}" overflow="hidden"><use href="#chsheet"/></svg>${wa && wv ? wearSvg(wa, wv, -72, -142, 0.75, kind) : ''}</g></g>`; }
   const A = ANIMALS[kind] || ANIMALS.bunny, c = A.col, ci = A.in;
   let back = '', ears = '', extra = '', face2 = '';
   const T = (d) => d;
@@ -415,6 +419,7 @@ function animal(kind, x, y, s = 1, o = {}) {
   if (o.apron) acc += pth('M-16 -46 L16 -46 L19 -12 L-19 -12 Z', o.apron, 2.4) + rr(-6, -34, 12, 9, 3, '#fff8', 1.6);
   if (o.glasses) acc += circ(-12, -78, 9, 'none', 2.4) + circ(12, -78, 9, 'none', 2.4) + pth('M-3 -78 L3 -78', 'none', 2.2);
   if (o.hat === 'wizard') acc += pth('M-22 -100 L0 -150 L22 -100 Z', '#a6a6e8', 2.6) + ell(0, -100, 30, 7, '#a6a6e8', 2.6) + star5(2, -122, 6, '#fff3a0', 1.5);
+  { const wv = typeof wearOf === 'function' ? wearOf(o) : null; if (wv) acc += wearSvg([0, -110, 76, 0], wv, 0, 0, 1, kind); }
   const cls = o.cls || 'bob';
   return `<g transform="translate(${x} ${y}) scale(${s})"><g class="${cls}">${back}${body}${feet}${arms}${ears}${head}${face2}${extra}${eyes}${blush}${mouth}${acc}</g></g>`;
 }

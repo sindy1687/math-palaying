@@ -1,0 +1,12 @@
+<!doctype html><meta charset=utf8><body><script>
+(async()=>{try{
+const files=await(await fetch('_seedlist.json')).json();
+const cv=document.createElement('canvas');cv.width=cv.height=512;const cx=cv.getContext('2d');const out=[];
+for(const f of files){const img=new Image();await new Promise(r=>{img.onload=r;img.onerror=r;img.src='../assets/seed_packets/'+f});
+ if(!img.naturalWidth){out.push({f,w:0,h:0,fill:-1});continue}
+ cx.clearRect(0,0,512,512);cx.drawImage(img,0,0,512,512);const d=cx.getImageData(0,0,512,512).data;
+ let x0=512,y0=512,x1=0,y1=0;
+ for(let y=0;y<512;y+=2)for(let x=0;x<512;x+=2){if(d[(y*512+x)*4+3]>10){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}}
+ out.push({f,w:x1-x0,h:y1-y0,fw:Math.round((x1-x0)/512*100),fh:Math.round((y1-y0)/512*100)});}
+document.title='DONE'+JSON.stringify(out);}catch(e){document.title='ERR '+e.message}})()
+</script>

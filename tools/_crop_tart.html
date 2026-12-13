@@ -1,0 +1,11 @@
+<!doctype html><meta charset=utf8><body><script>
+window.go = async () => {
+  const img = new Image(); await new Promise(r=>{img.onload=r;img.src='../assets/src-sheets/dish-set.jpg'});
+  // tart occupies bottom-center; crop x 20-80%, y 52-100%
+  const W=img.naturalWidth,H=img.naturalHeight;
+  const sx=W*0.20, sy=H*0.55, sw=W*0.60, sh=H*0.45;
+  const out=document.createElement('canvas');out.width=out.height=512;const c=out.getContext('2d');
+  c.drawImage(img,sx,sy,sw,sh,0,0,512,512);
+  return out.toDataURL('image/png');
+};
+document.title='ready';</script>

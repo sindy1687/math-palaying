@@ -59,3 +59,14 @@ node tools/_check_exams.js   # 用無頭 Chrome 測 http:// 與 file:// 三種�
 
 - `node tools/_linecut.js <圖> [--cols=N --rows=M --out=WxH --margin=N --tol=N --nobg --notrim --auto --prefix=x --outdir=d --fmt=webp]` — 驅動 `tools/linecut/sticker.html`（xxsunxxsun.github.io/line-Cut_Picture 同款演算法）：格線/自動偵測貼圖、智慧置中、邊緣去背+容許度、輸出 webp/png。
 - 使用者的整張貼圖大圖預設用這個切；需先開 `node _srv.js`。
+
+## 換裝系統（森林衣櫥，js/dress.js）
+
+- **系列完整圖制**：`ST.equippedSet='base'|'sunflower'|'lavender'|...`、`ST.ownedSets`（集齊該系列全部單件才解鎖，`setUnlocked`）。`ST.clothes` 仍記錄已擁有單件（工坊逐件製作）；`ST.outfit` 是舊欄位，僅遷移用（`setFullOf`）。
+- `openDress()` 是「先預覽、按裝備並返回才寫入」的系列切換介面：大預覽＋左右箭頭在 `LOOK_LIST`（base＋`OUTFIT_FULL` 各筆）間切換，未解鎖系列顯示剪影＋🔒＋前往工坊；取消/關閉不改存檔。
+- **完整穿搭圖**：`OUTFIT_FULL` 每筆 `{id,set,have:{girl,boy}}`，圖檔 `assets/avatar/full_{id}_{girl|boy}.webp`（560×880 同畫布）。`have` 設 1 才會註冊 def（`FULL_DEFS`）並生效；未就位時預覽/穿戴回落基礎底圖。新系列＝切好圖＋加一筆；同系列第二種穿搭（洋裝/吊帶褲版）可加成獨立 entry。
+- **渲染**：`animal()` 的 IMGCH 分支對 `kid`/`kidboy` 用 `kidLook(kind,i,o)` 解析底圖（`o.set` 是試穿預覽覆寫，否則讀 `ST.equippedSet`）；kid 不走疊層。所有頭像/農場/排行榜呼叫點不用改。
+- 基礎角色只有兩種：女生 `kid`（`base_body_girl.webp`）、男生 `kidboy`（`base_body_boy.webp`）。`ST.gender='girl'|'boy'` 由 avatar 決定（stFix 把舊動物 avatar 遷移成 kid）。`avVB(kind)` 給圓形頭像的緊 viewBox（kid 頭部佔比小）。
+- **動物疊裝保留**：`animal()` 的 `o.wear`/`o.me`＋`wearSvg`＋`HAT_A` 錨點仍生效（只對非 kid 角色），WEARS 的 w/by/dy/ty/fit 參數都在，單件圖同時當工坊 icon 用。
+- 入口：個人資料卡「👗 換裝」、背包分類列、工坊「👗 去換裝」。
+- 驗證：開著 `node _srv.js`，`node tools/_check_dress.js --shot` 跑 20+ 項流程檢查＋輸出 `tools/results/_dress_shot.png`、`_dress_modal.png`；`node tools/_dress_tune.js` 截大圖。

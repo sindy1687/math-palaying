@@ -27,6 +27,40 @@ const fmNow = () => { const d = new Date(), p = n => String(n).padStart(2, '0');
 const fmId = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const fmImg = it => it.img ? `<img class="fmimg" src="${fmEsc(it.img)}" alt="${fmEsc(it.imgAlt || '題目附圖')}">` : '';
 const fmPrompt = it => it.responseLabel ? `<p class="fmresponse">${fmEsc(it.responseLabel)}</p>` : '';
+/* ---------- 🔊 題目語音朗讀（瀏覽器內建 TTS，重用釣魚語音的聲線挑選 fpVoice/fpPickVoice） ---------- */
+const FM_SPK_RX = /(?:([−－-]?[0-9０-９]+)(?:[ \t　]*又[ \t　]*|[ \t　]+))?([−－-]?[0-9０-９]+)[ \t　]*[/／⁄][ \t　]*([0-9０-９]+)/g;
+function fmSpeakText(it, e, i) { /* 把題目原文轉成適合唸的文字：分數唸成「b 分之 a」、去掉〔表格〕等佔位、選項接在後面 */
+  const clean = s => String(s || '')
+    .replace(FM_SPK_RX, (m, w, n, d) => { const nn = n.normalize('NFKC').replace(/^[-−]/, ''), wp = (w || '').normalize('NFKC').replace(/^[-−]/, ''), dd = d.normalize('NFKC'), sgn = /^[-−]/.test(w || n) ? '負' : ''; return `${sgn}${wp ? wp + '又' : ''}${dd}分之${nn}`; })
+    .replace(/〔[^〕]*〕/g, '')
+    .replace(/[×✕]/g, ' 乘以 ').replace(/÷/g, ' 除以 ').replace(/≈/g, ' 大約是 ').replace(/＝|=/g, ' 等於 ')
+    .replace(/[%％]/g, '趴').replace(/[°˚]/g, '度')
+    .replace(/\s+/g, ' ').trim();
+  const parts = [];
+  if (e && i > 0 && /承上|同上|上題|上表|上圖/.test(String(it.text || ''))) { /* 題組：先唸前一題的條件 */
+    let j = i - 1; while (j > 0 && /承上|同上/.test(String(e.items[j].text || ''))) j--;
+    for (let k = j; k < i; k++) { const p = e.items[k], t = clean(p.text); if (t) parts.push(`第${p.no}題的條件：${t}`); }
+  }
+  const t = clean(it.text); if (t) parts.push(t);
+  if (it.tip) parts.push(clean(it.tip));
+  if ((it.options || []).length && ['choice', 'multi'].includes(it.type)) parts.push('選項：' + it.options.map(o => clean(o.t || o.k)).join('，'));
+  return parts.filter(Boolean).join('。');
+}
+function fmSpeakStop() { try { if (window.speechSynthesis) { speechSynthesis.cancel(); if (speechSynthesis.resume) speechSynthesis.resume(); } } catch (e) { } const b = document.getElementById('fmSpeak'); if (b) { b.dataset.on = ''; b.textContent = '🔊 聽題目'; } }
+function fmSpeak(it, e, i, btn) { /* 唸題目給學生聽；跟隨 🎵 聲音開關（soundOn），再按一次停止 */
+  const text = fmSpeakText(it, e, i);
+  if (!text) return toast('這題沒有文字可以唸');
+  if (!soundOn) return toast('🔊 先打開右上角的聲音再聽題目');
+  if (!window.speechSynthesis) return toast('這台裝置沒有語音朗讀功能');
+  try {
+    if (fpVoice === 0) { fpPickVoice(); speechSynthesis.addEventListener('voiceschanged', () => { fpVoice = 0; fpPickVoice(); }, { once: true }); }
+    speechSynthesis.cancel(); if (speechSynthesis.resume) speechSynthesis.resume();
+    const u = new SpeechSynthesisUtterance(text); if (fpVoice) u.voice = fpVoice;
+    u.lang = 'zh-TW'; u.rate = .92; u.pitch = 1.08; u.volume = .95;
+    u.onend = u.onerror = () => { if (btn && btn.isConnected) { btn.dataset.on = ''; btn.textContent = '🔊 聽題目'; } };
+    speechSynthesis.speak(u);
+  } catch (e) { }
+}
 function fmTitle(value) {
   const title = typeof value === 'string' ? value : value?.topic || value?.title || '';
   return title.trim()
@@ -571,7 +605,7 @@ async function fmIntro(id, preview) {
   if (!preview && cur && !await fmAsk(`「${fmTitle(cur.title)}」還沒交卷，要放棄那份並開始新的檢測嗎？`)) return;
   const S = fmStu();
   modal(`<h2>🦉 ${preview ? '學生畫面預覽' : '準備開始正式檢測'}</h2><div class="exintro"><b>${fmEsc(fmTitle(e))}</b><p>共 ${e.items.length} 個作答欄・總分 ${fmTotal(e)} 分・版本 ${e.vid || '草稿'}</p>
-    <ul><li>題目、題號、順序與配分都和原卷一樣</li><li>正式檢測不提供提示和教具，請自己作答</li><li>答案會自動儲存，可以按題號回去檢查</li><li>${e.cfg.showResultImmediately ? '交卷後立即顯示分數' : '交卷後由老師公布成績'}${e.items.some(it => it.type === 'manual' || it.hand) ? '；部分題目由老師批改' : ''}</li></ul>
+    <ul><li>題目、題號、順序與配分都和原卷一樣</li><li>正式檢測不提供提示和教具，請自己作答</li><li>答案會自動儲存，可以按題號回去檢查</li><li>看不懂題目可以按 🔊「聽題目」，會唸給你聽</li><li>${e.cfg.showResultImmediately ? '交卷後立即顯示分數' : '交卷後由老師公布成績'}${e.items.some(it => it.type === 'manual' || it.hand) ? '；部分題目由老師批改' : ''}</li></ul>
     <label>姓名 <b>${fmEsc(S.name)}</b></label>　<label>班級 <input id="fmCls" value="${fmEsc(S.cls)}" style="width:110px" placeholder="（可不填）"></label></div>
     <div class="row center"><button class="btn main" id="fmStart">✏️ ${preview ? '開始預覽（不記錄成績）' : '開始作答'}</button></div>`, 'wide');
   $('#fmStart').onclick = () => { const cls = $('#fmCls').value.trim(); try { localStorage.setItem('mf_fm_cls', cls); } catch (er) {}
@@ -587,6 +621,7 @@ async function fmRun(preview) {
   C.work ||= [];
   const sv = () => { if (!C.preview) fmCur.set(C); };
   const draw = () => {
+    fmSpeakStop();
     const sourceItem = e.items[C.idx], a = C.ans[C.idx];
     const circleLegacy = e.id === 'EBY1-2-2-01' && ['一1','一2'].includes(sourceItem.no) && sourceItem.img;
     const blocksLegacy = e.id === 'EBY1-1-3-01' && ['二1','二2','二3'].includes(sourceItem.no) && sourceItem.draw;
@@ -608,7 +643,7 @@ async function fmRun(preview) {
     const displayTitle = fmTitle(e);
     setScreen(`<div class="exam fmexam fm-answer-screen noic"><div class="exhd"><button class="btn sm" id="fmQuit">⏸ ${C.preview ? '結束預覽' : '先離開（會自動儲存）'}</button><b class="fm-answer-title">🦉 ${fmEsc(displayTitle)}${C.preview ? '（預覽）' : ''}${C.review ? '｜訂正中' : ''}</b>${C.deadline ? '<b id="cxTimer" class="cxtimer"></b>' : ''}<span class="dim small">${fmEsc(e.vid || '')}</span></div>
       <div class="exdots">${e.items.map((x, i) => `<button class="${i === C.idx ? 'on' : ''} ${C.ans[i] != null && C.ans[i] !== '' && !(Array.isArray(C.ans[i]) && !C.ans[i].length) ? 'ok' : ''}" data-fmj="${i}" ${C.review && (C.review.pts || [])[i] != null && C.review.pts[i] < (+x.points || 0) ? 'style="border-color:#e0302a;color:#c0392b"' : ''}>${fmEsc(x.no)}</button>`).join('')}</div>
-      <div class="fmrun"><section class="exq${it.paper ? ' fm-paper-question' : ''}"><span class="exno">第 ${fmEsc(it.no)} 題（${it.points} 分）｜${C.idx + 1}／${e.items.length}</span><p class="q fmq">${fmMath(stem)}</p>${fmPrevCtx(e, C.idx)}${fmImg(it)}${it.tip ? `<p class="fmtip">📝 ${fmEsc(it.tip)}</p>` : ''}${C.review ? (() => { const p = (C.review.pts || [])[C.idx], cm = (C.review.comments || [])[C.idx]; return p != null && p < (+it.points || 0) || cm ? `<p class="fmtc">🦉 ${p != null ? `這題 ${p}／${it.points} 分` : ''}${p != null && p < (+it.points || 0) ? '，請訂正' : ''}${cm ? '：' + fmEsc(cm) : ''}</p>` : `<p class="fmtip">⭕ 這題老師說對了</p>`; })() : ''}${fmPrompt(it)}${ans}${!locked ? fmSymbols(it) : ''}${work}
+      <div class="fmrun"><section class="exq${it.paper ? ' fm-paper-question' : ''}"><span class="exno">第 ${fmEsc(it.no)} 題（${it.points} 分）｜${C.idx + 1}／${e.items.length}</span> <button class="btn sm fmspk" id="fmSpeak" type="button">🔊 聽題目</button><p class="q fmq">${fmMath(stem)}</p>${fmPrevCtx(e, C.idx)}${fmImg(it)}${it.tip ? `<p class="fmtip">📝 ${fmEsc(it.tip)}</p>` : ''}${C.review ? (() => { const p = (C.review.pts || [])[C.idx], cm = (C.review.comments || [])[C.idx]; return p != null && p < (+it.points || 0) || cm ? `<p class="fmtc">🦉 ${p != null ? `這題 ${p}／${it.points} 分` : ''}${p != null && p < (+it.points || 0) ? '，請訂正' : ''}${cm ? '：' + fmEsc(cm) : ''}</p>` : `<p class="fmtip">⭕ 這題老師說對了</p>`; })() : ''}${fmPrompt(it)}${ans}${!locked ? fmSymbols(it) : ''}${work}
         <div class="row fmquestion-nav"><button class="btn" id="fmPrevQ" ${C.idx ? '' : 'disabled'}>◀ 上一題</button><span class="grow"></span>${C.idx < e.items.length - 1 ? '<button class="btn main" id="fmNext">下一題 ▶</button>' : `<button class="btn main" id="fmSubmit">${C.review ? '📮 交訂正' : '📮 交卷'}</button>`}</div></section>
         ${files.length ? `<details class="fmorigd" ${!it.paper && innerWidth > 900 ? 'open' : ''}><summary>📄 對照原卷（圖形、表格請看原卷）</summary>${fmOrigHtml(files)}</details>` : ''}</div></div>`, 'formal');
     fmPdfFill(); if (C.deadline) fmCxTimer(C.deadline, () => fmSubmit(e, fmCur.get() || C, true));
@@ -636,10 +671,12 @@ async function fmRun(preview) {
       else draw();
     });
     document.querySelectorAll('[data-fmj]').forEach(b => b.onclick = () => { C.idx = +b.dataset.fmj; sv(); draw(); });
+    const spkB = $('#fmSpeak');
+    if (spkB) spkB.onclick = () => { if (spkB.dataset.on) { fmSpeakStop(); } else { spkB.dataset.on = '1'; spkB.textContent = '⏹ 停止'; sfx('tap'); fmSpeak(it, e, C.idx, spkB); } };
     $('#fmPrevQ').onclick = () => { C.idx--; sv(); draw(); };
     if ($('#fmNext')) $('#fmNext').onclick = () => { C.idx++; sv(); draw(); };
     if ($('#fmSubmit')) $('#fmSubmit').onclick = () => fmSubmit(e, C);
-    $('#fmQuit').onclick = () => { if (C.preview) { FM_PREVIEW = null; goHome(); fmOpen('tch'); } else goHome(); };
+    $('#fmQuit').onclick = () => { fmSpeakStop(); if (C.preview) { FM_PREVIEW = null; goHome(); fmOpen('tch'); } else goHome(); };
   };
   draw();
 }
@@ -647,6 +684,7 @@ const fmBlank = a => a == null || a === '' || (Array.isArray(a) && !a.some(x => 
 const fmMoneySum0 = c => Object.entries(c || {}).reduce((s, [d, n]) => s + (+d) * (+n || 0), 0);
 const FM_SUBMITTING = new WeakSet();
 async function fmSubmit(e, C, force) {
+  fmSpeakStop();
   if (FM_SUBMITTING.has(C)) return;
   FM_SUBMITTING.add(C);
   try { await fmSubmitNow(e,C,force); } finally { FM_SUBMITTING.delete(C); }

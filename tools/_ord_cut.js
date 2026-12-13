@@ -1,0 +1,38 @@
+/* 從委託看板素材圖（黑底）裁出各物件 → assets/orders/*.webp。需先開 node _srv.js */
+const { spawn } = require('child_process'); const fs = require('fs');
+const CH = 'C:/Program Files/Google/Chrome/Application/chrome.exe', PORT = 9572;
+const S = { owl: [458, 36, 700, 300], card: [724, 6, 1004, 202], coins: [20, 322, 156, 412], stopw: [0, 426, 90, 528], check: [222, 432, 296, 506],
+  r0: [816, 328, 1020, 394], r1: [816, 392, 1020, 458], r2: [816, 456, 1020, 524], submit: [808, 532, 1018, 602], done: [8, 528, 320, 621], spark: [320, 598, 436, 672], board: [10, 4, 452, 306] };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+(async () => {
+  const p = spawn(CH, ['--headless=new', '--disable-gpu', `--remote-debugging-port=${PORT}`, 'http://localhost:8765/tools/results/gro/ord_sheet.jpg'], { stdio: 'ignore' });
+  let tabs; for (let i = 0; i < 40; i++) { try { tabs = await (await fetch(`http://127.0.0.1:${PORT}/json`)).json(); if (tabs.length) break; } catch (e) { } await sleep(250); }
+  const ws = new WebSocket(tabs.find(t => t.type === 'page').webSocketDebuggerUrl); await new Promise(r => ws.onopen = r);
+  let id = 0; const P = {}; ws.onmessage = e => { const d = JSON.parse(e.data); if (d.id && P[d.id]) { P[d.id](d); delete P[d.id]; } };
+  const send = (m, pr = {}) => new Promise(r => { const i = ++id; P[i] = r; ws.send(JSON.stringify({ id: i, method: m, params: pr })); });
+  await send('Page.enable'); await sleep(800);
+  const r = await send('Runtime.evaluate', { returnByValue: true, awaitPromise: true, expression: `(async function(){
+    const S=${JSON.stringify(S)};const im=new Image();await new Promise(r=>{im.onload=r;im.src='/tools/results/gro/ord_sheet.jpg'});const out={};
+    out.__size=[im.naturalWidth,im.naturalHeight];
+    for(const [k,[a,b,c,d]] of Object.entries(S)){
+      const w=c-a,h=d-b,cv=document.createElement('canvas');cv.width=w;cv.height=h;const x=cv.getContext('2d');x.drawImage(im,a,b,w,h,0,0,w,h);
+      const g=x.getImageData(0,0,w,h),A=g.data;const mx=q=>Math.max(A[q*4],A[q*4+1],A[q*4+2]);
+      const seen=new Uint8Array(w*h),st=[];const push=(xx,yy)=>{if(xx<0||yy<0||xx>=w||yy>=h)return;const q=yy*w+xx;if(seen[q]||mx(q)>=34)return;seen[q]=1;st.push(q)};
+      for(let i=0;i<w;i++){push(i,0);push(i,h-1)}for(let j=0;j<h;j++){push(0,j);push(w-1,j)}
+      while(st.length){const q=st.pop(),xx=q%w,yy=(q/w)|0;push(xx+1,yy);push(xx-1,yy);push(xx,yy+1);push(xx,yy-1)}
+      for(let q=0;q<w*h;q++)if(seen[q])A[q*4+3]=0;
+      for(let yy=0;yy<h;yy++)for(let xx=0;xx<w;xx++){const q=yy*w+xx;if(seen[q])continue;let near=0;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const X=xx+dx,Y=yy+dy;if(X>=0&&Y>=0&&X<w&&Y<h&&seen[Y*w+X])near=1}
+        if(near){const m=mx(q);if(m<90)A[q*4+3]=Math.max(0,Math.round((m-34)/56*255))}}
+      x.putImageData(g,0,0);
+      let mnx=w,mxx=0,mny=h,mxy=0;for(let yy=0;yy<h;yy++)for(let xx=0;xx<w;xx++)if(A[(yy*w+xx)*4+3]>40){mnx=Math.min(mnx,xx);mxx=Math.max(mxx,xx);mny=Math.min(mny,yy);mxy=Math.max(mxy,yy)}
+      const t=document.createElement('canvas');t.width=mxx-mnx+1;t.height=mxy-mny+1;t.getContext('2d').drawImage(cv,mnx,mny,t.width,t.height,0,0,t.width,t.height);
+      const wb=await new Promise(r=>t.toBlob(r,'image/webp',.92));
+      out[k]={w:t.width,h:t.height,b64:await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(wb)})};
+    }
+    return JSON.stringify(out);})()` });
+  if (!r.result) { console.log('NORESULT', JSON.stringify(r).slice(0, 300)); p.kill(); process.exit(1); }
+  if (r.result.exceptionDetails) { console.log('ERR', JSON.stringify(r.result.exceptionDetails)); p.kill(); process.exit(1); }
+  const o = JSON.parse(r.result.result.value); console.log('sheet', o.__size.join('x')); delete o.__size;
+  for (const [k, v] of Object.entries(o)) { fs.writeFileSync(`assets/orders/${k}.webp`, Buffer.from(v.b64.split(',')[1], 'base64')); console.log(k, v.w + 'x' + v.h); }
+  p.kill(); process.exit(0);
+})().catch(e => { console.error(e); process.exit(1); });

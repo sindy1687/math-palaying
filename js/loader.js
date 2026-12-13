@@ -17,7 +17,7 @@
     try { pi = (+localStorage.getItem('mfv-bootani') || 0) % ANI.length; localStorage.setItem('mfv-bootani', String(pi + 1)); } catch (e) { }
     const lead = ANI[pi];
 
-    const CW = { bunny: 388, fox: 434, bear: 375, deer: 392, capy: 460 }, CH = 360; // ani-*.webp 每格尺寸（_pack_strip.js 產生）
+    const CW = { bunny: 457, fox: 488, bear: 463, deer: 473, capy: 474 }, CH = 360; // ani-*.webp 每格尺寸（_pack_strip.js 產生）
     const LEAF = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.5C4.8 4.6 3.4 11.6 5.2 17.4 10.5 16.6 15.4 11.6 16 5.2c-1.9-1.4-4-2.6-6-3.7z" fill="#79c255" stroke="#4e8a2e" stroke-width="1.2"/><path d="M6 16.5C7.5 12 10.5 8 14.5 5" fill="none" stroke="#4e8a2e" stroke-width="1" stroke-linecap="round"/></svg>';
     const ani = k => `<div class="bl-ani bl-lead"><i class="bl-sh"></i><div class="bl-strip" style="aspect-ratio:${CW[k]}/${CH}"><img src="assets/ani-${k}.webp" alt=""></div></div>`;
 

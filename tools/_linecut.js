@@ -41,12 +41,15 @@ const FMT = A.fmt || 'webp';
     ${opt.gapX ? `$('gapX').value=${opt.gapX};` : ''}${opt.gapY ? `$('gapY').value=${opt.gapY};` : ''}
     state.detected=null;state.results.length=0;renderResults&&renderResults();
     ${opt.auto ? 'autoDetect(true);' : ''}
+    ${A.rects ? `state.detected=${JSON.stringify((A.rects || '').split(';').filter(Boolean).map(s => { const [x, y, w, h] = s.split(',').map(Number); return { x, y, w, h }; }))};` : ''}
+    ${A.dump ? 'return JSON.stringify({dump:(state.detected||cellRects(getGrid()))});' : ''}
     const n=(state.detected||cellRects(getGrid())).length;
     document.getElementById('gridCropBtn').click();
     return JSON.stringify({n,results:state.results.length});
   })()`);
   if (String(r).startsWith('EXC')) { console.log('crop failed:', r); ws.close(); p.kill(); process.exit(1); }
   const meta = JSON.parse(r);
+  if (meta.dump) { console.log(JSON.stringify(meta.dump)); ws.close(); p.kill(); process.exit(0); }
   console.log('rects:', meta.n, 'cropped:', meta.results);
   const datas = await ev(`state.results.map(r=>r.canvas.toDataURL('image/${FMT === 'png' ? 'png' : 'webp'}',0.95))`);
   fs.mkdirSync(OUTDIR, { recursive: true });

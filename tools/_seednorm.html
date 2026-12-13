@@ -1,0 +1,20 @@
+<!doctype html><meta charset=utf8><body><script>
+window.normOne = async (f, target) => {
+  const img = new Image();
+  await new Promise(r => { img.onload = r; img.onerror = r; img.src = '../assets/seed_packets/' + f });
+  if (!img.naturalWidth) return null;
+  const cv = document.createElement('canvas'); cv.width = cv.height = img.naturalWidth;
+  const cx = cv.getContext('2d'); cx.drawImage(img, 0, 0);
+  const W = img.naturalWidth, H = img.naturalHeight, d = cx.getImageData(0, 0, W, H).data;
+  let x0 = W, y0 = H, x1 = 0, y1 = 0;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (d[(y * W + x) * 4 + 3] > 10) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y } }
+  const bw = x1 - x0, bh = y1 - y0;
+  const sc = Math.min(target * 512 / bw, target * 512 / bh);
+  const dw = bw * sc, dh = bh * sc;
+  const out = document.createElement('canvas'); out.width = out.height = 512;
+  const ox = out.getContext('2d');
+  ox.drawImage(img, x0, y0, bw, bh, (512 - dw) / 2, (512 - dh) / 2, dw, dh);
+  return out.toDataURL('image/webp', 0.95);
+};
+document.title = 'ready';
+</script>

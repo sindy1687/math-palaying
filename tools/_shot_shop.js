@@ -1,20 +1,28 @@
 const { spawn } = require('child_process');
-const fs = require('fs');
-const path = require('path');
-const CH = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
+const path = require('path'), fs = require('fs');
+const CH = 'C:/Program Files/Google/Chrome/Application/chrome.exe', PORT = 9468;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-(async () => {
-  const p = spawn(CH, ['--headless=new', '--disable-gpu', '--window-size=1280,1100', '--remote-debugging-port=9372', '--user-data-dir=' + path.join(__dirname, 'results', '_ps' + Date.now()), 'about:blank'], { stdio: 'ignore' });
-  let tabs; for (let i = 0; i < 40; i++) { try { tabs = await (await fetch('http://127.0.0.1:9372/json')).json(); if (tabs.length) break; } catch (e) {} await sleep(250); }
-  const ws = new WebSocket(tabs.find(t => t.type === 'page').webSocketDebuggerUrl); await new Promise(r => ws.onopen = r);
-  let id = 0; const pend = {}; ws.onmessage = m => { const d = JSON.parse(m.data); if (d.id && pend[d.id]) { pend[d.id](d); delete pend[d.id]; } };
-  const send = (m, pr = {}) => new Promise(r => { const i = ++id; pend[i] = r; ws.send(JSON.stringify({ id: i, method: m, params: pr })); });
-  const ev = async e => { const r = await send('Runtime.evaluate', { expression: e, returnByValue: true, awaitPromise: true }); return r.result.result.value; };
-  await send('Page.enable'); await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 1100, deviceScaleFactor: 1, mobile: false });
-  await send('Page.navigate', { url: 'http://localhost:8765/index.html' }); await sleep(3500);
-  console.log(await ev(`(function(){ST.avatar='bear';ST.name='小測';ST.grade=4;ST.lbCode='K7QM-3XPA';ST.nameLocked=1;ST.leaves=46;save();openShop('FARM');const m=document.getElementById('mbox');m.classList.remove('hidden');const w=[...document.querySelectorAll('.bsi .smeta span')].map(s=>s.scrollWidth>s.clientWidth+2);return 'overflow='+w.filter(Boolean).length+'/'+w.length})()`));
-  await sleep(4000);
-  let r = await send('Page.captureScreenshot', { format: 'png',  });
-  fs.writeFileSync(path.join(__dirname, 'results', 'shop_boost.png'), Buffer.from(r.result.data, 'base64'));
-  ws.close(); p.kill(); process.exit(0);
-})();
+(async()=>{
+  const p = spawn(CH, ['--headless=new','--disable-gpu','--remote-debugging-port='+PORT,'--window-size=1150,880','--user-data-dir='+path.join(__dirname,'results','_sp'+Date.now()),'http://localhost:8765/index.html'], {stdio:'ignore'});
+  let tab=null;
+  for(let i=0;i<50;i++){try{tab=await(await fetch(`http://localhost:${PORT}/json`)).json().then(l=>l.find(t=>t.type==='page'&&t.url.includes('index.html')));if(tab)break}catch(e){}await sleep(400)}
+  const ws=new WebSocket(tab.webSocketDebuggerUrl);let id=0;const P={};
+  ws.onmessage=e=>{const d=JSON.parse(e.data);if(P[d.id]){P[d.id](d);delete P[d.id]}};
+  await new Promise(r=>ws.onopen=r);
+  const send=(m,pr)=>{const i=++id;ws.send(JSON.stringify({id:i,method:m,params:pr}));return new Promise(r=>P[i]=r)};
+  await send('Page.enable');
+  const ev=async x=>{const r=await send('Runtime.evaluate',{expression:x,returnByValue:true});return r.result&&r.result.value};
+  for(let i=0;i<60;i++){if(await ev("typeof goShop==='function'"))break;await sleep(500)}
+  await ev("(()=>{const bl=document.getElementById('bootLoader');if(bl)bl.style.display='none';ST.name='測試';ST.nameLocked=1;ST.avatar='hedgehog';ST.leaves=99999;farmData('farm').barn.carrot=8;ST.kitchen={lv:1,xp:0,stoves:[null],dishes:{omelet:1},stall:[]};const S=shopData();S.name='橡果雜貨舖';shopPut('crop','carrot',3);shopPut('dish','omelet',1);goShop();return 'ok'})()");
+  await sleep(2500);
+  await ev("goShop()");
+  await sleep(1200);
+  const shot=await send('Page.captureScreenshot',{format:'png'});
+  fs.writeFileSync('tools/results/shop.png',Buffer.from(shot.result.data,'base64'));
+  // 上架選單
+  await ev("shopPick('fresh')");
+  await sleep(800);
+  const shot2=await send('Page.captureScreenshot',{format:'png'});
+  fs.writeFileSync('tools/results/shop-pick.png',Buffer.from(shot2.result.data,'base64'));
+  console.log('ok');p.kill();process.exit(0);
+})().catch(e=>{console.error(e);process.exit(1)});
