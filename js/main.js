@@ -1805,7 +1805,7 @@ const CROPS = {
   kohlrabi: { n: '大頭菜', e: '🥬', lv: 2, seed: 125, h: 9, sell: 230, y: 1, u: '顆' },
   beet: { n: '甜菜根', e: '🫜', lv: 2, seed: 140, h: 10, sell: 260, y: 1, u: '顆' },
   rosemary: { n: '迷迭香', e: '🌿', lv: 2, seed: 115, h: 8, sell: 210, y: 1, u: '盆' },
-  chamomile: { n: '洋甘菊', e: '🌼', lv: 2, seed: 125, h: 9, sell: 110, y: 2, u: '束', land: 'farm3' },
+  chamomile: { n: '洋甘菊', e: '🌼', lv: 1, seed: 125, h: 9, sell: 110, y: 2, u: '束', land: 'farm3' },
   raspberry: { n: '覆盆子', e: '🍇', lv: 3, seed: 240, h: 16, sell: 230, y: 2, u: '盒' },
   lavender: { n: '薰衣草', e: '💜', lv: 3, seed: 235, h: 15, sell: 440, y: 1, u: '束', land: 'farm3' },
   rose: { n: '玫瑰', e: '🌹', lv: 3, seed: 215, h: 14, sell: 405, y: 1, u: '朵', land: 'farm3' },
@@ -1827,6 +1827,7 @@ const CROPS = {
   basil: { n: '羅勒', e: '🌿', lv: 3, seed: 200, h: 13, sell: 380, y: 1, u: '盆' },
   chili: { n: '辣椒', e: '🌶️', lv: 3, seed: 220, h: 15, sell: 220, y: 2, u: '顆' },
   /* 土地2「果園」限定作物：需要先把土地1升到 LV8 解鎖果園才能種 */
+  apple: { n: '蘋果樹', e: '🍎', lv: 1, seed: 60, h: 4, sell: 90, y: 2, u: '顆', land: 'farm2' },
   soursop: { n: '釋迦', e: '🍈', lv: 4, seed: 340, h: 27, sell: 785, y: 1, u: '顆', land: 'farm2' },
   mango: { n: '芒果', e: '🥭', lv: 4, seed: 370, h: 29, sell: 850, y: 1, u: '顆', land: 'farm2' },
   starfruit: { n: '楊桃', e: '⭐', lv: 5, seed: 695, h: 54, sell: 860, y: 2, u: '顆', land: 'farm2' },
@@ -1893,6 +1894,7 @@ const boostDesc = b => ({ minus: `1 株剩餘生長時間 −${b.min} 分鐘`, s
 const boostGive = (k, n = 1) => { ST.items = ST.items || {}; ST.items[k] = (ST.items[k] || 0) + n; };
 /* 種子包圖片：assets/seed_packets/LV等級/seed-英文名.webp */
 const SEEDIMG = { carrot: 'LV1/seed-carrot.webp', cabbage: 'LV1/seed-cabbage.webp', tomato: 'LV1/seed-tomato.webp', mint: 'LV1/seed-mint.webp', scallion: 'LV1/seed-scallion.webp', spinach: 'LV1/seed-spinach.webp',
+  apple: 'LV1/seed-apple.webp',
   potato: 'LV2/seed-potato.webp', rice: 'LV2/seed-rice.webp', millet: 'LV2/seed-millet.webp', corn: 'LV2/seed-corn.webp', radish: 'LV2/seed-radish.webp', pea: 'LV2/seed-pea.webp', broccoli: 'LV2/seed-cauliflower.webp', onion: 'LV2/seed-onion.webp', sweetpotato: 'LV2/seed-sweet-potato.webp', garlic: 'LV2/seed-garlic.webp', kohlrabi: 'LV2/seed-kohlrabi.webp', beet: 'LV2/seed-beetroot.webp', rosemary: 'LV2/seed-rosemary.webp', chamomile: 'LV2/seed-chamomile.webp', celery: 'LV2/seed-celery.webp', okra: 'LV2/seed-okra.webp',
   berry: 'LV3/seed-strawberry.webp', eggplant: 'LV3/seed-eggplant.webp', sunflower: 'LV3/seed-sunflower.webp', rose: 'LV3/seed-rose.webp', raspberry: 'LV3/seed-raspberry.webp', lavender: 'LV3/seed-lavender.webp', nasturtium: 'LV3/seed-nasturtium.webp', asparagus: 'LV3/seed-asparagus.webp', cucumber: 'LV3/seed-cucumber.webp', basil: 'LV3/seed-basil.webp', chili: 'LV3/seed-chili.webp', trufflem: 'LV3/seed-truffle-mushroom.webp',
   pumpkin: 'LV4/seed-pumpkin.webp', pepper: 'LV4/seed-bell-pepper.webp', watermelon: 'LV4/seed-watermelon.webp', grape: 'LV4/seed-grape.webp', pineapple: 'LV4/seed-pineapple.webp', papaya: 'LV4/seed-papaya.webp', soursop: 'LV4/seed-soursop.webp', mango: 'LV4/seed-mango.webp', banana: 'LV4/seed-banana.webp',
@@ -1906,8 +1908,8 @@ let CURLAND = 'farm';
 const LAND_CAP_LV = 8;
 const LAND_DEFS = {
   farm: { n: '開心農場', starter: 'carrot', starterN: 4, unlock: null },
-  farm2: { n: '果園', starter: 'mango', starterN: 3, unlock: { land: 'farm', lv: LAND_CAP_LV } },
-  farm3: { n: '花園', starter: 'lavender', starterN: 3, unlock: { land: 'farm2', lv: LAND_CAP_LV } },
+  farm2: { n: '果園', starter: 'apple', starterN: 3, unlock: { land: 'farm', lv: LAND_CAP_LV } },
+  farm3: { n: '花園', starter: 'chamomile', starterN: 3, unlock: { land: 'farm2', lv: LAND_CAP_LV } },
 };
 function landTabsHTML() {
   return Object.keys(LAND_DEFS).map(k => { const unlocked = landUnlocked(k), on = k === CURLAND;
