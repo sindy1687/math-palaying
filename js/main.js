@@ -2005,10 +2005,10 @@ function farmStageArt(phase, crop = 'carrot', can = 'basic', pouring = false, se
 const TUT = ['點「🌱 播種」，再點一格空地，種下胡蘿蔔！', '很好！點「澆水」，再點剛播種的田格。水用完可以到水井補充。', '第一批會在 12 秒內成長。看它發芽、半熟，顯示成熟後再摘取。', '打開「倉庫」，把胡蘿蔔賣掉換金幣吧！', ''];
 /* ==================== 牧場（動物養殖） ==================== */
 const LIVESTOCK = {
-  chicken: { n: '雞', ic: '🐔', lv: 1, feed: { corn: 1 }, alt: [{ millet: 3 }, { rice: 4 }], cd: 18 * 60e3, prod: 'egg', img: 'assets/ranch/watercolor_chicken.webp', shopImg: 'assets/buildings/coop_chicken.webp', barn: 'assets/ui/pen_card_frame.webp' },
-  sheep: { n: '羊', ic: '🐑', lv: 1, feed: { carrot: 1 }, cd: (4 * 3600 + 19 * 60) * 1000, prod: 'wool', img: 'assets/ranch/watercolor_sheep.webp', shopImg: 'assets/buildings/pen_sheep.webp', barn: 'assets/ui/pen_card_frame.webp' },
-  cow: { n: '牛', ic: '🐄', lv: 2, feed: { cabbage: 2 }, cd: 24 * 3600e3, prod: 'milk', img: 'assets/ranch/watercolor_cow.webp', shopImg: 'assets/buildings/barn_cow.webp', barn: 'assets/ui/pen_card_frame.webp' },
-  pig: { n: '豬', ic: '🐷', lv: 2, feed: { potato: 1 }, cd: 65 * 60e3, prod: 'truffle', img: 'assets/ranch/watercolor_pig.webp', shopImg: 'assets/buildings/sty_pig.webp', barn: 'assets/ui/pen_card_frame.webp' }
+  chicken: { n: '雞', ic: '🐔', lv: 1, feed: { corn: 1 }, alt: [{ millet: 3 }, { rice: 4 }], cd: 18 * 60e3, prod: 'egg', img: 'assets/ranch/watercolor_chicken.webp', adultImg: 'assets/anim/chicken.webp', shopImg: 'assets/buildings/coop_chicken.webp', barn: 'assets/ui/pen_card_frame.webp' },
+  sheep: { n: '羊', ic: '🐑', lv: 1, feed: { carrot: 1 }, cd: (4 * 3600 + 19 * 60) * 1000, prod: 'wool', img: 'assets/ranch/watercolor_sheep.webp', adultImg: 'assets/anim/sheep.webp', shopImg: 'assets/buildings/pen_sheep.webp', barn: 'assets/ui/pen_card_frame.webp' },
+  cow: { n: '牛', ic: '🐄', lv: 2, feed: { cabbage: 2 }, cd: 24 * 3600e3, prod: 'milk', img: 'assets/ranch/watercolor_cow.webp', adultImg: 'assets/anim/cow.webp', shopImg: 'assets/buildings/barn_cow.webp', barn: 'assets/ui/pen_card_frame.webp' },
+  pig: { n: '豬', ic: '🐷', lv: 2, feed: { potato: 1 }, cd: 65 * 60e3, prod: 'pork', img: 'assets/ranch/watercolor_pig.webp', adultImg: 'assets/anim/pig.webp', shopImg: 'assets/buildings/sty_pig.webp', barn: 'assets/ui/pen_card_frame.webp' }
 };
 const PEN_CAPACITY = 7;
 const ANIMAL_GROW_TIME = { chicken: 6 * 3600, sheep: 12 * 3600, cow: 24 * 3600, pig: 18 * 3600 };
@@ -2016,15 +2016,74 @@ const BABY_ANIMAL_PRICE = { chicken: 150, sheep: 400, cow: 900, pig: 600 };
 /* 動物產出：售價略高於飼料作物直接賣掉（養殖划得來） */
 const GOODS = {
   egg: { n: '雞蛋', ic: '🥚', sell: 240 }, wool: { n: '羊毛', ic: '🧶', sell: 80 },
-  milk: { n: '鮮奶', ic: '🥛', sell: 190 }, truffle: { n: '松露', ic: '🍄', sell: 150 }
+  milk: { n: '鮮奶', ic: '🥛', sell: 190 }, pork: { n: '豬肉', ic: '🥩', sell: 150 }, truffle: { n: '松露（舊）', ic: '🍄', sell: 150, v: 'pork' }
 };
+/* 品種：動物 a.tier（0 普通…4 神話）決定產出道具與外觀；售價倍率 1／1.5／2.5／4／7。
+   cost＝從上一級合成到這一級要付的金幣（2 隻同級成體 → 1 隻下一級）。目前只有牛有品種。 */
+const BREEDS = { chicken: [
+  { n: '普通種', prod: 'egg', img: 'assets/anim/chick_normal_anim.webp', cost: 0 },
+  { n: '優良種', prod: 'egg_brown', img: 'assets/anim/chick_premium_anim.webp', cost: 300 },
+  { n: '黃金種', prod: 'egg_golden', img: 'assets/anim/chick_golden_anim.webp', cost: 750 },
+  { n: '高級種', prod: 'egg_pattern', img: 'assets/anim/chick_elite_anim.webp', cost: 1750 },
+  { n: '稀有神話種', prod: 'egg_mythic', img: 'assets/anim/chick_mythic_anim.webp', cost: 4000 }
+], sheep: [
+  { n: '普通種', prod: 'wool', img: 'assets/anim/sheep_normal_anim.webp', cost: 0 },
+  { n: '優良種', prod: 'wool_fine', img: 'assets/anim/sheep_premium_anim.webp', cost: 250 },
+  { n: '黃金種', prod: 'wool_golden', img: 'assets/anim/sheep_golden_anim.webp', cost: 600 },
+  { n: '高級種', prod: 'wool_rainbow', img: 'assets/anim/sheep_elite_anim.webp', cost: 1500 },
+  { n: '稀有神話種', prod: 'wool_dream', img: 'assets/anim/sheep_mythic_anim.webp', cost: 3500 }
+], pig: [
+  { n: '普通種', prod: 'pork', img: 'assets/anim/pig_normal_anim.webp', cost: 0 },
+  { n: '優良種', prod: 'pork_belly', img: 'assets/anim/pig_premium_anim.webp', cost: 400 },
+  { n: '黃金種', prod: 'pork_golden', img: 'assets/anim/pig_golden_anim.webp', cost: 1000 },
+  { n: '高級種', prod: 'pork_pattern', img: 'assets/anim/pig_elite_anim.webp', cost: 2500 },
+  { n: '稀有神話種', prod: 'pork_rainbow', img: 'assets/anim/pig_mythic_anim.webp', cost: 5500 }
+], cow: [
+  { n: '普通種', prod: 'milk', img: 'assets/anim/cow_normal_anim.webp', cost: 0 },
+  { n: '優良種', prod: 'milk_rich', img: 'assets/anim/cow_premium_anim.webp', cost: 600 },
+  { n: '黃金種', prod: 'milk_golden', img: 'assets/anim/cow_golden_anim.webp', cost: 1500 },
+  { n: '高級種', prod: 'milk_starlight', img: 'assets/anim/cow_elite_anim.webp', cost: 3500 },
+  { n: '稀有神話種', prod: 'milk_galaxy', img: 'assets/anim/cow_mythic_anim.webp', cost: 8000 }
+] };
+Object.assign(GOODS, {
+  wool_fine: { n: '優質羊毛', ic: '🧶', sell: 120, v: 'wool' }, wool_golden: { n: '金絲羊毛', ic: '🧶✨', sell: 200, v: 'wool' },
+  wool_rainbow: { n: '彩虹羊毛', ic: '🧶🌈', sell: 320, v: 'wool' }, wool_dream: { n: '夢幻羊毛', ic: '🧶⭐', sell: 560, v: 'wool' },
+  pork_belly: { n: '五花肉', ic: '🥓', sell: 225, v: 'pork' }, pork_golden: { n: '黃金豬排', ic: '🥩✨', sell: 375, v: 'pork' },
+  pork_pattern: { n: '花紋霜降肉', ic: '🥩🎨', sell: 600, v: 'pork' }, pork_rainbow: { n: '彩虹夢幻肉', ic: '🥩🌈', sell: 1050, v: 'pork' },
+  egg_brown: { n: '褐殼蛋', ic: '🥚', sell: 360, v: 'egg' }, egg_golden: { n: '黃金蛋', ic: '🥚✨', sell: 600, v: 'egg' },
+  egg_pattern: { n: '彩紋蛋', ic: '🥚🎨', sell: 960, v: 'egg' }, egg_mythic: { n: '神話蛋', ic: '🥚🌌', sell: 1680, v: 'egg' },
+  milk_rich: { n: '濃醇牛奶', ic: '🥛', sell: 285, v: 'milk' }, milk_golden: { n: '黃金奶', ic: '🥛✨', sell: 475, v: 'milk' },
+  milk_starlight: { n: '星耀奶', ic: '🥛🌟', sell: 760, v: 'milk' }, milk_galaxy: { n: '銀河奶', ic: '🥛🌌', sell: 1330, v: 'milk' }
+});
+const BREED_CD_MIN = { chicken: [18, 25, 35, 50, 70], sheep: [259, 330, 420, 540, 720], cow: [1440, 1680, 2040, 2520, 3240], pig: [65, 90, 120, 165, 225] };
+Object.entries(BREED_CD_MIN).forEach(([k, v]) => v.forEach((m, i) => BREEDS[k][i].cd = m * 60e3));
+const tierOf = (a, k) => BREEDS[k] ? Math.max(0, Math.min(BREEDS[k].length - 1, (a && a.tier) | 0)) : 0;
+const prodOf = (a, k) => BREEDS[k] ? BREEDS[k][tierOf(a, k)].prod : LIVESTOCK[k].prod;
+const cdOf = (a, k) => BREEDS[k] ? BREEDS[k][tierOf(a, k)].cd : LIVESTOCK[k].cd;
+/* 分級飼料袋：R.bags[動物]＝普通袋（舊存檔相容），R.bags[動物_等級]＝優良以上。高級袋可以餵同級或更低級的動物。
+   作物／替代作物／牧草只能餵到優良種（FEED_CROP_TIER）；黃金以上一定要對應等級以上的飼料袋。 */
+const FEED_TIER_N = ['普通', '優良', '黃金', '高級', '神話'], FEED_CROP_TIER = 1;
+const bagKey = (k, t) => t ? `${k}_${t}` : k;
+const bagHave = (k, t) => ranchData().bags[bagKey(k, t)] || 0;
+const feedBagImg = (k, t = 0) => `assets/ranch/feedbag_${k}_${t}.webp`;
+const feedBagName = (k, t) => `${LIVESTOCK[k].n}${FEED_TIER_N[t]}飼料`;
+const feedBagPriceT = (A, t) => feedBagPrice(A) * (t ? 2 : 1);
+const bagSummary = k => FEED_TIER_N.map((n, t) => [n, bagHave(k, t)]).filter(x => x[1] > 0).map(x => `${x[0]}×${x[1]}`).join('・') || '×0';
+const FEED_RECIPES = {
+  chicken: [null, { mats: { corn: 3, carrot: 2 }, coins: 50 }, { mats: { rice: 4, millet: 3 }, coins: 150 }, { mats: { sunflower: 3, rose: 2 }, coins: 400 }, { mats: { egg_golden: 2, egg_pattern: 1 }, coins: 1500 }],
+  sheep: [null, { mats: { carrot: 4, cabbage: 2 }, coins: 80 }, { mats: { rice: 5, millet: 3 }, coins: 220 }, { mats: { lavender: 3, chamomile: 2 }, coins: 600 }, { mats: { wool_golden: 2, wool_rainbow: 1 }, coins: 2200 }],
+  cow: [null, { mats: { cabbage: 4, tomato: 3 }, coins: 120 }, { mats: { rice: 6, corn: 3 }, coins: 350 }, { mats: { sunflower: 3, lavender: 3 }, coins: 900 }, { mats: { milk_golden: 2, milk_starlight: 1 }, coins: 3500 }],
+  pig: [null, { mats: { potato: 3, sweetpotato: 2 }, coins: 100 }, { mats: { rice: 5, sweetpotato: 3 }, coins: 300 }, { mats: { rose: 3, nasturtium: 2 }, coins: 800 }, { mats: { pork_golden: 2, pork_pattern: 1 }, coins: 3000 }]
+};
+const goodFam = (R, k) => (R.goods[k] || 0) + Object.keys(GOODS).filter(x => GOODS[x].v === k).reduce((s, x) => s + (R.goods[x] || 0), 0);
 const RANCH_UI_ICONS = {
   coins: 'assets/ui/ranch/leaf_coin.webp', xp: 'assets/ui/ranch/experience_star.webp',
   egg: 'assets/ui/ranch/egg.webp', wool: 'assets/ui/ranch/wool.webp',
-  milk: 'assets/ui/ranch/milk.webp', truffle: 'assets/ui/ranch/mushroom.webp',
+  milk: 'assets/ui/ranch/milk.webp', truffle: 'assets/ui/ranch/mushroom.webp', pork: 'assets/ui/ranch/g_pork.webp',
   feed: 'assets/ui/ranch/feed_sack.webp', collect: 'assets/ui/ranch/harvest_basket.webp',
   upgrade: 'assets/ui/ranch/level_up.webp', clock: 'assets/ui/ranch/clock.webp'
 };
+['egg', 'egg_brown', 'egg_golden', 'egg_pattern', 'egg_mythic', 'wool', 'wool_fine', 'wool_golden', 'wool_rainbow', 'wool_dream', 'milk', 'milk_rich', 'milk_golden', 'milk_starlight', 'milk_galaxy', 'pork', 'pork_belly', 'pork_golden', 'pork_pattern', 'pork_rainbow'].forEach(k => RANCH_UI_ICONS[k] = `assets/ui/ranch/g_${k}.webp`);
 const ranchIcon = k => `<img class="ranch-icon" src="${RANCH_UI_ICONS[k]}" alt="" aria-hidden="true" draggable="false">`;
 const RANCH_CAP = 5, RANCH_MAXPENS = 12;
 const rlvAt = lv => ({ pens: Math.min(2 + lv * 2, RANCH_MAXPENS), xp: Math.round(40 * Math.pow(lv, 1.8)), cost: Math.round(300 * Math.pow(lv, 1.6) / 10) * 10 });
@@ -2053,6 +2112,7 @@ function ranchData() {
       else a.bornAt = Number(a.bornAt);
       if (!(Number(a.growTimeNeeded) > 0)) a.growTimeNeeded = ANIMAL_GROW_TIME[p.a];
       else a.growTimeNeeded = Number(a.growTimeNeeded);
+      a.tier = tierOf(a, p.a);
       a.fed = !!a.fed;
       const fedAt = Number(a.fedAt);
       a.fedAt = Number.isFinite(fedAt) ? fedAt : a.fed ? Date.now() : 0;
@@ -2069,7 +2129,7 @@ function ranchData() {
 /* 飼料袋：袋裝專用飼料，動物商店販售，餵食時專用飼料不足自動用袋 */
 const feedBagPrice = A => Math.round(Object.entries(A.feed).reduce((s, [k, n]) => s + CROPS[k].sell * n, 0) * 1.2 / 10) * 10;
 const animalGrowthLeft = (a, now = Date.now()) => Math.max(0, a.bornAt + a.growTimeNeeded * 1000 - now);
-const animalLeft = (p, a, now = Date.now()) => Math.max(0, a.fedAt + LIVESTOCK[p.a].cd - now);
+const animalLeft = (p, a, now = Date.now()) => Math.max(0, a.fedAt + cdOf(a, p.a) - now);
 const animalWaitSince = a => Number.isFinite(a.hungrySince) ? a.hungrySince : Number.isFinite(a.lastHarvest) ? a.lastHarvest : Number(a.bornAt) || 0;
 function checkGrowth(a, k, now = Date.now()) {
   if (a.stage !== 'baby' || animalGrowthLeft(a, now) > 0) return false;
@@ -2080,7 +2140,7 @@ function animalState(a, k, now = Date.now()) {
   if (!a) return 'empty';
   if (a.stage === 'baby') return 'baby';
   if (!a.fed) return 'hungry';
-  return now - a.fedAt >= LIVESTOCK[k].cd ? 'done' : 'making';
+  return now - a.fedAt >= cdOf(a, k) ? 'done' : 'making';
 }
 function penState(p, now = Date.now()) {
   if (!p) return 'empty';
@@ -2110,7 +2170,7 @@ function matTake(k, n) {
   if (GOODS[k]) { const R = ranchData(); if ((R.goods[k] || 0) < n) return false; R.goods[k] -= n; return true; }
   return barnTake(k, n);
 }
-const matIcon = (k, px = 22) => GOODS[k] ? `<span class="matic" style="font-size:${px}px">${GOODS[k].ic}</span>` : cropIcon(k, px);
+const matIcon = (k, px = 22) => GOODS[k] ? (RANCH_UI_ICONS[k] ? `<img class="cimg" src="${RANCH_UI_ICONS[k]}" width="${px}" height="${px}" style="object-fit:contain" alt="${GOODS[k].n}" draggable="false">` : `<span class="matic" style="font-size:${px}px">${GOODS[k].ic}</span>`) : cropIcon(k, px);
 const ranchPenName = k => ({ chicken: '雞舍', sheep: '羊圈', cow: '牛棚', pig: '豬舍' }[k] || `${LIVESTOCK[k].n}舍`);
 const ranchHerdLabel = k => ({ chicken: '雞群', sheep: '羊群', cow: '牛群', pig: '豬群' }[k] || '動物群');
 function ranchPenDetailHTML(i, now = Date.now()) {
@@ -2125,14 +2185,15 @@ function ranchPenDetailHTML(i, now = Date.now()) {
     const st = animalState(a, p.a, now), progress = st === 'baby'
       ? Math.min(100, Math.max(0, (now - a.bornAt) / (a.growTimeNeeded * 10)))
       : st === 'making' || st === 'done'
-        ? Math.min(100, Math.max(0, (now - a.fedAt) / (A.cd / 100)))
+        ? Math.min(100, Math.max(0, (now - a.fedAt) / (cdOf(a, p.a) / 100)))
         : 0;
     const label = st === 'baby' ? '成長中' : st === 'done' ? '可收成' : st === 'making' ? '生產中' : '待餵食';
     const timer = st === 'baby' ? fmtLeft(animalGrowthLeft(a, now)) :
       st === 'making' ? `下一輪 ${fmtLeft(animalLeft(p, a, now))}` :
-        st === 'done' ? `${ranchIcon(A.prod)}×1` : '成體，等待餵食';
+        st === 'done' ? `${ranchIcon(prodOf(a, p.a))}×1` : '成體，等待餵食';
     return `<article class="ranch-detail-animal ${st === 'baby' ? 'growing' : st === 'done' ? 'ready' : st === 'making' ? 'producing' : 'hungry'}">
-      <img class="ranch-detail-animal-art ${st === 'baby' ? 'baby' : ''}" src="${A.img}" alt="${st === 'baby' ? '幼體' : '成體'}${A.n}" draggable="false">
+      <img class="ranch-detail-animal-art ${st === 'baby' ? 'baby' : ''}" src="${st === 'baby' ? A.img : BREEDS[p.a] ? BREEDS[p.a][tierOf(a, p.a)].img : A.adultImg}" alt="${st === 'baby' ? '幼體' : '成體'}${A.n}" draggable="false">
+      ${BREEDS[p.a] ? `<span class="ranch-breed t${tierOf(a, p.a)}">${BREEDS[p.a][tierOf(a, p.a)].n}</span>` : ''}
       <b class="ranch-detail-state">${label}</b>
       <small class="ranch-detail-timer">${timer}</small>
       ${st === 'baby' || st === 'making' ? `<div class="ranch-detail-progress"><i style="width:${progress}%"></i></div>` : ''}
@@ -2150,8 +2211,9 @@ function ranchPenDetailHTML(i, now = Date.now()) {
       <span class="ranch-detail-herd-type">${A.ic} ${ranchHerdLabel(p.a)}</span>
     </header>
     <div class="ranch-detail-grid">${animalCards}</div>
+    ${BREEDS[p.a] ? `<div class="ranch-detail-breedbar"><button class="ranch-detail-breed" data-detail-breed="${i}">🧬 配種升級</button><small>2 隻同品種成體 → 1 隻更高級品種，產出更值錢</small></div>` : ''}
     <footer class="ranch-detail-footer">
-      <div class="ranch-feed-stock"><b>飼料庫存</b><span>${feedStock}${altStock ? `　・　替代：${altStock}` : ''}　・　飼料袋 ×${R.bags[p.a] || 0}</span></div>
+      <div class="ranch-feed-stock"><b>飼料庫存</b><span>${feedStock}${altStock ? `　・　替代：${altStock}` : ''}　・　飼料袋 ${bagSummary(p.a)}</span></div>
       <button class="ranch-detail-feed" data-detail-feed="${i}" ${hungry ? '' : 'disabled'}>${ranchIcon('feed')}一鍵餵食</button>
       <button class="ranch-detail-collect" data-detail-collect="${i}" ${ready ? '' : 'disabled'}>${ranchIcon('collect')}一鍵收成全部</button>
     </footer>
@@ -2163,6 +2225,8 @@ function bindRanchPenDetail(i) {
   box.querySelectorAll('[data-detail-add]').forEach(b => b.onclick = () => buyBabyAnimal(i));
   box.querySelectorAll('[data-detail-feed-one]').forEach(b => b.onclick = () => feedPen(i, +b.dataset.detailFeedOne));
   box.querySelectorAll('[data-detail-harvest]').forEach(b => b.onclick = () => collectAnimal(i, +b.dataset.detailHarvest));
+  const breed = box.querySelector('[data-detail-breed]');
+  if (breed) breed.onclick = () => { sfx('tap'); breedPick(i); };
   const feed = box.querySelector('[data-detail-feed]');
   const collect = box.querySelector('[data-detail-collect]');
   if (feed) feed.onclick = () => feedPen(i);
@@ -2178,7 +2242,12 @@ function drawPens() {
   const now = Date.now(), cap = rlvAt(R.lv).pens;
   const grown = R.pens.reduce((n, p) => n + (p ? p.animals.reduce((m, a) => m + (checkGrowth(a, p.a, now) ? 1 : 0), 0) : 0), 0);
   if (grown) { save(); toast(`🐣 ${grown} 隻動物長大了！`); }
-  el.innerHTML = Array.from({ length: RANCH_MAXPENS }, (_, i) => {
+  if (!el._pdBound) {
+    el._pdBound = 1;
+    el.addEventListener('pointerdown', () => { el._pd = 1; });
+    ['pointerup', 'pointercancel'].forEach(t => el.addEventListener(t, () => setTimeout(() => { el._pd = 0; }, 80)));
+  }
+  const html = Array.from({ length: RANCH_MAXPENS }, (_, i) => {
     if (i >= cap) return `<div class="ranch-locked"><img src="assets/ui/pen_locked.webp" alt="" draggable="false"><span>Lv.${Math.floor(i / 2)} 解鎖</span></div>`;
     const p = R.pens[i], st = penState(p, now);
     if (st === 'empty') return `<button class="ranch-empty" data-pen="${i}" aria-label="新增圍欄，點此選擇並領養動物"><img src="assets/ui/pen_add.webp" alt="" draggable="false"><span>新增圍欄</span></button>`;
@@ -2206,6 +2275,8 @@ function drawPens() {
       </div>
     </article>`;
   }).join('');
+  if (el._pd && el._h) return;
+  if (el._h !== html) { el.innerHTML = html; el._h = html; }
   el.querySelectorAll('[data-pen]').forEach(b => b.onclick = () => penTap(+b.dataset.pen));
   el.querySelectorAll('[data-view-pen]').forEach(b => b.onclick = () => openRanchPenDetail(+b.dataset.viewPen));
   el.querySelectorAll('[data-pen-action]').forEach(b => b.onclick = () => {
@@ -2257,14 +2328,14 @@ function animalTap(i, j) {
 function collectAnimal(i, j) {
   const R = ranchData(), p = R.pens[i], a = p && p.animals[j];
   if (!a || animalState(a, p.a) !== 'done') return;
-  const A = LIVESTOCK[p.a], g = GOODS[A.prod];
-  R.goods[A.prod] = (R.goods[A.prod] || 0) + 1; R.xp += 8;
+  const A = LIVESTOCK[p.a], pk = prodOf(a, p.a), g = GOODS[pk];
+  R.goods[pk] = (R.goods[pk] || 0) + 1; R.xp += 8;
   a.fed = false; a.fedAt = 0; a.lastHarvest = Date.now(); a.hungrySince = a.lastHarvest;
   save(); sfx('coin'); drawPens(); toast(`${g.ic} 收到${g.n} ×1！牧場經驗 +8`);
 }
 /* ---------- 畜牧速成藥劑 ---------- */
 const apotEta = (b, p, a, now = Date.now()) => { const rem = animalLeft(p, a, now); return b.kind === 'finish' ? 0 : Math.round(rem * (1 - b.pct)); };
-const apotApply = (b, p, a, now = Date.now()) => { const rem = animalLeft(p, a, now); a.fedAt = b.kind === 'finish' ? now - LIVESTOCK[p.a].cd : a.fedAt - Math.round(rem * b.pct); };
+const apotApply = (b, p, a, now = Date.now()) => { const rem = animalLeft(p, a, now); a.fedAt = b.kind === 'finish' ? now - cdOf(a, p.a) : a.fedAt - Math.round(rem * b.pct); };
 function apotionPick(i, j) {
   const p = ranchData().pens[i], a = p && p.animals[j];
   if (!p || !a || animalState(a, p.a) !== 'making') return;
@@ -2291,17 +2362,25 @@ function apotionPreview(b, i, j) {
 /* 餵食優先使用作物，缺少時再找替代作物、專用飼料袋與牧草。 */
 const feedAlt = A => (A.alt || []).findIndex(o => Object.entries(o).every(([f, n]) => barnHave(f) >= n));
 const feedAltText = A => (A.alt || []).map(o => Object.entries(o).map(([f, n]) => `${CROPS[f].n}×${n}`).join('＋')).join('、');
-const feedSrc = (A, k) => Object.entries(A.feed).every(([f, n]) => barnHave(f) >= n) ? 'crop' : feedAlt(A) >= 0 ? 'alt' + feedAlt(A) : (ranchData().bags[k] || 0) > 0 ? 'bag' : barnHave('pasture') >= Object.values(A.feed).reduce((s, n) => s + n, 0) ? 'grass' : null;
-const feedTake = (A, k, src) => { if (src === 'crop') Object.entries(A.feed).forEach(([f, n]) => barnTake(f, n)); else if (src.startsWith('alt')) Object.entries(A.alt[+src.slice(3)]).forEach(([f, n]) => barnTake(f, n)); else if (src === 'bag') ranchData().bags[k]--; else barnTake('pasture', Object.values(A.feed).reduce((s, n) => s + n, 0)); };
+function feedSrc(A, k, tier = 0) {
+  if (tier <= FEED_CROP_TIER) {
+    if (Object.entries(A.feed).every(([f, n]) => barnHave(f) >= n)) return 'crop';
+    if (feedAlt(A) >= 0) return 'alt' + feedAlt(A);
+  }
+  for (let t = tier; t < FEED_TIER_N.length; t++) if (bagHave(k, t) > 0) return 'bag' + t;
+  return tier <= FEED_CROP_TIER && barnHave('pasture') >= Object.values(A.feed).reduce((s, n) => s + n, 0) ? 'grass' : null;
+}
+const feedTake = (A, k, src) => { if (src === 'crop') Object.entries(A.feed).forEach(([f, n]) => barnTake(f, n)); else if (src.startsWith('alt')) Object.entries(A.alt[+src.slice(3)]).forEach(([f, n]) => barnTake(f, n)); else if (src.startsWith('bag')) ranchData().bags[bagKey(k, +src.slice(3))]--; else barnTake('pasture', Object.values(A.feed).reduce((s, n) => s + n, 0)); };
 function feedAnimalNow(p, a) {
-  const A = LIVESTOCK[p.a], src = feedSrc(A, p.a);
+  const A = LIVESTOCK[p.a], src = feedSrc(A, p.a, tierOf(a, p.a));
   if (!src) return null;
   feedTake(A, p.a, src); a.fed = true; a.fedAt = Date.now(); a.hungrySince = null;
   return src;
 }
-function feedError(A) {
+function feedError(A, k, tier = 0) {
   const need = Object.entries(A.feed);
   sfx('bad');
+  if (tier > FEED_CROP_TIER) return toast(`${BREEDS[k][tier].n}${A.n}要吃${FEED_TIER_N[tier]}（或更高級）的飼料袋，到森林工坊合成`);
   toast(`餵食需要 ${need.map(([k, n]) => `${CROPS[k].n}×${n}`).join('＋')}${A.alt ? `（或 ${feedAltText(A)}）` : ''}（或飼料袋／牧草×${need.reduce((s, [, n]) => s + n, 0)}），倉庫的作物不夠`);
 }
 function feedPen(i, animalIndex = null) {
@@ -2318,12 +2397,12 @@ function feedPen(i, animalIndex = null) {
     lastSrc = src;
     fed++;
   }
-  if (!fed) return feedError(LIVESTOCK[p.a]);
+  if (!fed) return feedError(LIVESTOCK[p.a], p.a, tierOf(targets[0], p.a));
   save(); sfx('ok'); drawPens();
   const shortage = fed < targets.length ? `，飼料只夠餵 ${fed}/${targets.length} 隻，已優先餵食等待最久的` : '';
   const source = lastSrc.startsWith('alt') ? `用了${Object.entries(LIVESTOCK[p.a].alt[+lastSrc.slice(3)]).map(([f]) => CROPS[f].n).join('')}，` :
-    lastSrc === 'bag' ? '用了飼料袋，' : lastSrc === 'grass' ? '餵牧草，' : '';
-  toast(`🍽️ ${source}${LIVESTOCK[p.a].n}吃飽 ${fed} 隻，${fmtLeft(LIVESTOCK[p.a].cd)} 後可收成${shortage}`);
+    lastSrc.startsWith('bag') ? '用了飼料袋，' : lastSrc === 'grass' ? '餵牧草，' : '';
+  toast(`🍽️ ${source}${LIVESTOCK[p.a].n}吃飽 ${fed} 隻，${fmtLeft(cdOf(targets[0], p.a))} 後可收成${shortage}`);
 }
 function ranchCollectPen(i) {
   const R = ranchData(), p = R.pens[i];
@@ -2331,12 +2410,37 @@ function ranchCollectPen(i) {
   let n = 0;
   p.animals.forEach(a => {
     if (animalState(a, p.a) !== 'done') return;
-    const k = LIVESTOCK[p.a].prod;
+    const k = prodOf(a, p.a);
     R.goods[k] = (R.goods[k] || 0) + 1; R.xp += 8;
     a.fed = false; a.fedAt = 0; a.lastHarvest = Date.now(); a.hungrySince = a.lastHarvest; n++;
   });
   if (!n) return toast('這個圍欄還沒有可以收成的動物');
   save(); sfx('coin'); drawPens(); toast(`🧺 整欄收成 ${n} 份產出！牧場經驗 +${n * 8}`);
+}
+/* ---------- 配種升級：2 隻同品種成體（未待收成）合成 1 隻下一級品種 ---------- */
+const breedCand = (p, t, now = Date.now()) => p.animals.filter(a => a.stage !== 'baby' && tierOf(a, p.a) === t && animalState(a, p.a, now) !== 'done')
+  .sort((x, y) => (animalState(y, p.a, now) === 'hungry') - (animalState(x, p.a, now) === 'hungry'));
+function breedPick(i) {
+  const p = ranchData().pens[i]; if (!p || !BREEDS[p.a]) return;
+  const B = BREEDS[p.a], A = LIVESTOCK[p.a];
+  modal(`<h2>🧬 ${A.n}配種升級</h2><p class="mnote">2 隻同品種、已長大的${A.n}合成 1 隻下一級品種（要付金幣）。生產中的會重置成「待餵食」，等著收成的請先收成。</p>
+    <div class="blist">${B.slice(0, -1).map((b, t) => { const n = breedCand(p, t).length, nx = B[t + 1], g = GOODS[nx.prod];
+      const why = n < 2 ? `需要 2 隻${b.n}成體（目前 ${n} 隻）` : ST.leaves < nx.cost ? `金幣不足（需要 ${nx.cost} 🍃）` : '';
+      return `<button class="brow" data-breed="${t}" ${why ? 'disabled' : ''}><span class="be"><img src="${nx.img}" style="width:40px;height:40px;object-fit:contain" alt=""></span><span class="bi"><b>${b.n} ×2 → ${nx.n}</b><small>${why || `花 ${nx.cost} 🍃・產出 ${g.ic}${g.n}（賣 ${g.sell} 🍃）・生產週期 ${fmtLeft(nx.cd)}`}</small></span></button>`; }).join('')}</div>
+    <div class="row center"><button class="btn" id="bdNo">返回</button></div>`);
+  $('#bdNo').onclick = () => openRanchPenDetail(i);
+  document.querySelectorAll('[data-breed]').forEach(b => b.onclick = () => breedDo(i, +b.dataset.breed));
+}
+function breedDo(i, t) {
+  const R = ranchData(), p = R.pens[i]; if (!p || !BREEDS[p.a] || !(t >= 0 && t < BREEDS[p.a].length - 1)) return;
+  const nx = BREEDS[p.a][t + 1], c = breedCand(p, t);
+  if (c.length < 2) { sfx('bad'); return toast('需要 2 隻同品種的成體'); }
+  if (ST.leaves < nx.cost) { sfx('bad'); return toast(`金幣不足（需要 ${nx.cost} 🍃）`); }
+  const keep = c[0], gone = c[1], now = Date.now();
+  ST.leaves -= nx.cost; p.animals.splice(p.animals.indexOf(gone), 1);
+  Object.assign(keep, { tier: t + 1, fed: false, fedAt: 0, hungrySince: now }); R.xp += 20;
+  save(); sfx('win'); drawPens(); openRanchPenDetail(i);
+  toast(`🧬 配種成功！得到 1 隻${nx.n}${LIVESTOCK[p.a].n}，產出${GOODS[nx.prod].n}`);
 }
 function buyBabyAnimal(penIndex, kind) {
   const R = ranchData();
@@ -2362,33 +2466,35 @@ function animalShop() {
   modal(`<h2>🐣 動物商店</h2><div class="animal-shop-grid">${Object.entries(LIVESTOCK).map(([k, A]) => {
     const locked = R.lv < A.lv;
     const price = BABY_ANIMAL_PRICE[k];
-    const feed = Object.entries(A.feed).map(([f, n]) => `${CROPS[f].n} ×${n}`).join('、');
+    const opts = [A.feed, ...(A.alt || [])].map(o => Object.entries(o).map(([f, n]) => `<span class="feed-option">${cropIcon(f, 30)}<b>×${n}</b><small>${CROPS[f].n}</small></span>`).join('<i class="feed-plus">＋</i>')).join('<i class="feed-or">或</i>');
     return `<article class="si asi animal-species-card ${locked ? 'own' : ''}">
-      <img src="${A.shopImg}" class="cimg" alt="${A.n}">
-      <b>${A.ic} ${A.n}</b>
+      <img class="shop-banner" src="assets/ui/ranch/shop_banner_normal.webp" alt="普通種" draggable="false">
+      <div class="shop-art"><img src="${BREEDS[k] ? BREEDS[k][0].img : A.adultImg}" class="cimg" alt="${A.n}"></div>
+      <b class="animal-shop-name"><img src="assets/ui/ranch/shop_head_${k}.webp" alt="" draggable="false">${A.n}</b>
       <div class="animal-shop-specs">
-        <div class="animal-shop-spec"><span class="animal-shop-spec-icon">⏱</span><span>幼體成長約 ${ANIMAL_GROW_TIME[k] / 3600} 小時</span></div>
-        <div class="animal-shop-spec"><span class="animal-shop-spec-icon">🧺</span><span>成體餵食後生產 ${fmtLeft(A.cd)}，可收成 ${GOODS[A.prod].ic}${GOODS[A.prod].n}</span></div>
-        <div class="animal-shop-spec animal-shop-feed ${locked ? 'locked' : ''}">
-          <img src="assets/ranch/feed-${k}.webp" alt="" draggable="false">
-          ${locked ? `<span class="animal-shop-lock">🔒 牧場 Lv${A.lv} 開放後顯示</span>` : `<span class="animal-shop-feed-copy"><b>飼料需求</b><span>${feed}</span>${A.alt ? `<small>替代：${feedAltText(A)}</small>` : ''}</span>`}
+        <div class="shop-info">
+          <div class="animal-shop-spec"><span class="animal-shop-spec-icon"><img class="ranch-icon" src="assets/ui/ranch/shop_hourglass.webp" alt=""></span><span>幼體成長：<b>${ANIMAL_GROW_TIME[k] / 3600} 小時</b></span></div>
+          <div class="animal-shop-spec"><span class="animal-shop-spec-icon">${ranchIcon(A.prod)}</span><span>生產週期：<b>${fmtLeft(A.cd)}</b></span></div>
+        </div>
+        <div class="animal-shop-feed ${locked ? 'locked' : ''}">
+          ${locked ? `<span class="animal-shop-lock">🔒 牧場 Lv${A.lv} 開放後顯示飼料需求</span>` : `<div class="animal-shop-feed-head"><img class="ranch-icon" src="assets/ui/ranch/shop_bowl.webp" alt=""><b>飼料需求（擇一）</b></div><div class="feed-options">${opts}</div>`}
         </div>
       </div>
-      <div class="sfoot">${locked ? `<span class="tagown">🔒 牧場 Lv${A.lv} 開放</span>` : `<button class="btn sm main" data-aby="${k}" ${!emptyPen || ST.leaves < price ? 'disabled' : ''}>孵化幼體 ${price} 🍃</button>`}</div>
+      <div class="sfoot">${locked ? `<span class="tagown">🔒 牧場 Lv${A.lv} 開放</span>` : `<button class="btn sm main btn-hatch" data-aby="${k}" ${!emptyPen || ST.leaves < price ? 'disabled' : ''}>${ranchIcon(A.prod)}孵化幼體 ${price} 🍃</button>`}</div>
     </article>`; }).join('')}</div>
     ${emptyPen ? '' : '<p class="mnote center">目前沒有空圍欄，請先升級牧場。</p>'}
-    <h3>🛍️ 飼料袋（專用飼料袋裝版，餵食時自動使用）</h3><div class="shopgrid">${Object.entries(LIVESTOCK).map(([k, A]) => {
-    const pr = feedBagPrice(A), have = R.bags[k] || 0;
-    return `<div class="si asi"><img src="assets/ranch/feed-${k}.webp" class="cimg" alt="${A.n}飼料"><b>${A.ic} ${A.n}飼料</b><div class="smeta"><span>${Object.entries(A.feed).map(([f, n]) => `${CROPS[f].n}×${n}`).join('＋')}</span><span>庫存 ×${have}</span></div><div class="sfoot"><button class="btn sm main" data-fbuy="${k}" ${ST.leaves >= pr ? '' : 'disabled'}>買 1 袋 ${pr} 🍃</button></div></div>`; }).join('')}</div>
+    <h3>🛍️ 飼料袋（餵食時自動使用；黃金以上要到森林工坊合成）</h3><div class="shopgrid">${Object.entries(LIVESTOCK).flatMap(([k, A]) => [0, 1].map(t => {
+    const pr = feedBagPriceT(A, t), have = bagHave(k, t);
+    return `<div class="si asi"><img src="${feedBagImg(k, t)}" class="cimg" alt="${feedBagName(k, t)}"><b>${A.ic} ${feedBagName(k, t)}</b><div class="smeta"><span>${Object.entries(A.feed).map(([f, n]) => `${CROPS[f].n}×${n}`).join('＋')}${t ? '（優良版）' : ''}</span><span>庫存 ×${have}・${t ? '可餵優良種以下' : '可餵普通種'}</span></div><div class="sfoot"><button class="btn sm main" data-fbuy="${k}:${t}" ${ST.leaves >= pr ? '' : 'disabled'}>買 1 袋 ${pr} 🍃</button></div></div>`; })).join('')}</div>
     <h3>🧪 畜牧速成藥劑（對生產中的動物使用）</h3><div class="shopgrid">${APOTS.map(b => {
     const have = ST.items[b.id] || 0;
     return `<div class="si asi"><img src="${bIcSrc(b.id)}" class="cimg" alt="${b.n}"><b>${b.e} ${b.n}</b>${rchip(b.r)}<div class="smeta"><span>${apotDesc(b)}</span><span>庫存 ×${have}</span></div><div class="sfoot"><button class="btn sm main" data-pbuy="${b.id}" ${ST.leaves >= b.price ? '' : 'disabled'}>買 1 瓶 ${b.price} 🍃</button></div></div>`; }).join('')}</div>`, 'wide animal-shop-modal');
   document.querySelectorAll('[data-aby]').forEach(b => b.onclick = () => buyBabyAnimal(null, b.dataset.aby));
   document.querySelectorAll('[data-fbuy]').forEach(b => b.onclick = () => {
-    const k = b.dataset.fbuy, A = LIVESTOCK[k], pr = feedBagPrice(A);
+    const [k, t0] = b.dataset.fbuy.split(':'), t = +t0 || 0, A = LIVESTOCK[k], pr = feedBagPriceT(A, t);
     if (ST.leaves < pr) return;
-    ST.leaves -= pr; ranchData().bags[k] = (ranchData().bags[k] || 0) + 1;
-    save(); sfx('coin'); animalShop(); toast(`🛍️ 買了${A.n}飼料 1 袋！`);
+    ST.leaves -= pr; ranchData().bags[bagKey(k, t)] = bagHave(k, t) + 1;
+    save(); sfx('coin'); animalShop(); toast(`🛍️ 買了${feedBagName(k, t)} 1 袋！`);
   });
   document.querySelectorAll('[data-pbuy]').forEach(b => b.onclick = () => {
     const b2 = APOT[b.dataset.pbuy];
@@ -2409,7 +2515,7 @@ function ranchCollectAll() {
   const R = ranchData(); let n = 0;
   R.pens.forEach(p => p && p.animals.forEach(a => {
     if (animalState(a, p.a) !== 'done') return;
-    const k = LIVESTOCK[p.a].prod;
+    const k = prodOf(a, p.a);
     R.goods[k] = (R.goods[k] || 0) + 1; R.xp += 8;
     a.fed = false; a.fedAt = 0; a.lastHarvest = Date.now(); n++;
   }));
@@ -2430,8 +2536,8 @@ function ranchFeedAll() {
   save(); sfx('ok'); drawPens(); toast(`🍽️ 餵飽了 ${n} 隻動物！${missed ? `另有 ${missed} 隻因飼料不足尚未餵食` : ''}`);
 }
 function goodsBag() {
-  const R = ranchData(), ks = Object.keys(GOODS);
-  modal(`<h2>🧺 牧場產物袋</h2><div class="barnl">${ks.map(k => `<div class="barni"><span style="font-size:36px">${GOODS[k].ic}</span><div><b>${GOODS[k].n} × ${R.goods[k] || 0}</b><small>可做料理・直接賣 ${GOODS[k].sell} 🍃</small></div>${(R.goods[k] || 0) > 0 ? `<button class="btn sm" data-gsell="${k}">賣 1 個</button>` : ''}</div>`).join('')}</div>`);
+  const R = ranchData(), ks = Object.keys(GOODS).filter(k => !GOODS[k].v || R.goods[k] > 0);
+  modal(`<h2>🧺 牧場產物袋</h2><div class="barnl">${ks.map(k => `<div class="barni">${matIcon(k, 44)}<div><b>${GOODS[k].n} × ${R.goods[k] || 0}</b><small>${GOODS[k].v ? "高級產出・" : "可做料理・"}直接賣 ${GOODS[k].sell} 🍃</small></div>${(R.goods[k] || 0) > 0 ? `<button class="btn sm" data-gsell="${k}">賣 1 個</button>` : ''}</div>`).join('')}</div>`);
   document.querySelectorAll('[data-gsell]').forEach(b => b.onclick = () => { const k = b.dataset.gsell; if (!(ranchData().goods[k] > 0)) return;
     ranchData().goods[k]--; ST.leaves += GOODS[k].sell; save(); sfx('coin'); goodsBag(); toast(`💰 ${GOODS[k].ic}${GOODS[k].n}賣出 +${GOODS[k].sell} 🍃`); });
 }
@@ -2446,7 +2552,7 @@ function goRanch() {
       <div class="ranch-resources" aria-label="牧場資源">
         <span class="ranch-resource"><img src="${RANCH_UI_ICONS.coins}" alt="" draggable="false"><b>${ST.leaves}</b><span>＋</span></span>
         <span class="ranch-resource"><img src="${RANCH_UI_ICONS.xp}" alt="" draggable="false"><b>${ST.stars || 0}</b></span>
-        ${Object.keys(GOODS).map(k => `<button class="ranch-resource product" data-open-bag aria-label="查看${GOODS[k].n}數量 ${R.goods[k] || 0}"><img src="${RANCH_UI_ICONS[k]}" alt="" draggable="false"><b>${R.goods[k] || 0}</b></button>`).join('')}
+        ${Object.keys(GOODS).filter(k => !GOODS[k].v).map(k => `<button class="ranch-resource product" data-open-bag aria-label="查看${GOODS[k].n}數量 ${goodFam(R, k)}"><img src="${RANCH_UI_ICONS[k]}" alt="" draggable="false"><b>${goodFam(R, k)}</b></button>`).join('')}
       </div>
       <div class="ranch-top-actions"><button class="ranch-help-open" id="rHelpOpen" type="button" aria-label="牧場說明" aria-expanded="false">?</button><button class="ranch-close" id="fBack" type="button" aria-label="關閉牧場並返回村莊">×</button></div>
     </header>
@@ -2586,7 +2692,7 @@ const RECIPES = {
     steps: ['小米洗淨，加水煮開', '倒入鮮奶，邊煮邊攪拌', '煮到濃稠，再淋上一圈鮮奶'] },
   tart: { n: '莓果起司塔', ic: '🧀', img: 'assets/dish-tart.webp', lv: 2, min: 45, need: { berry: 3, milk: 1 },
     steps: ['塔皮倒入起司糊抹平', '排上新鮮莓果', '烤到表面微金即可出爐'] },
-  pasta: { n: '松露野菇麵', ic: '🍝', img: 'assets/dish-pasta.webp', lv: 2, min: 40, need: { truffle: 1, corn: 1 },
+  pasta: { n: '松露野菇麵', ic: '🍝', img: 'assets/dish-pasta.webp', lv: 2, min: 40, need: { trufflem: 1, corn: 1 },
     steps: ['松露與玉米切小塊炒香', '加入煮好的麵條拌炒', '收乾湯汁後盛盤即可'] },
   riceball: { n: '森林飯糰', ic: '🍙', img: 'assets/dish-riceball.webp', lv: 2, min: 30, need: { rice: 3, egg: 1 },
     steps: ['稻米煮成白飯，稍微放涼', '雞蛋煎熟，放在飯的中間', '捏成三角形，包上海苔'] },
@@ -2602,7 +2708,7 @@ const RECIPES = {
     steps: ['胡蘿蔔、馬鈴薯削皮切塊', '炒香後加水煮軟，拌入咖哩', '和白飯一起盛盤就完成了'] },
   smoothie: { n: '熱帶水果冰沙', ic: '🥤', img: 'assets/dish-smoothie.webp', lv: 4, min: 10, need: { mango: 1, starfruit: 1, milk: 1 },
     steps: ['芒果、楊桃洗淨切塊', '和鮮奶一起放進果汁機', '打成冰沙倒入杯中即可'] },
-  creamsoup: { n: '松露奶油濃湯', ic: '🍄', img: 'assets/dish-creamsoup.webp', lv: 4, min: 50, need: { truffle: 2, potato: 1, milk: 1 },
+  creamsoup: { n: '松露奶油濃湯', ic: '🍄', img: 'assets/dish-creamsoup.webp', lv: 4, min: 50, need: { trufflem: 2, potato: 1, milk: 1 },
     steps: ['松露切片、馬鈴薯切塊', '炒香後加水煮軟', '倒入鮮奶打成濃湯即可'] }
 };
 const RECIPE_CATEGORIES = [['all', '全部'], ['soup', '湯品'], ['rice', '飯食'], ['dessert', '甜點'], ['drink', '飲品'], ['main', '主菜']];

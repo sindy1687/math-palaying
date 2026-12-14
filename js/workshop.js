@@ -33,7 +33,7 @@ function workshopMake(k) {
   goWorkshop();
 }
 
-const WS_CATEGORIES = [['all', '全部'], ['top', '上衣'], ['hat', '帽子'], ['acc', '配件'], ['dye', '染料'], ['deco', '農場擺設']];
+const WS_CATEGORIES = [['all', '全部'], ['top', '上衣'], ['hat', '帽子'], ['acc', '配件'], ['dye', '染料'], ['feed', '飼料'], ['deco', '農場擺設']];
 const WS_PAGE_SIZE = 8;
 const WS_BROWSER = { cat: 'all', page: 0, query: '', selected: null };
 function wsFurnitureCard(k) {
@@ -72,6 +72,35 @@ function wsDyeCard(k) {
     </div>
   </div>`;
 }
+const FEED_STEPS = ['', '把作物切碎、拌勻', '稻米、小米曬乾，磨成粗粉', '花瓣曬乾，撒進飼料裡增香', '用稀有的高級產出調成魔法配方'];
+function feedMake(k, t) {
+  const Rc = FEED_RECIPES[k] && FEED_RECIPES[k][t]; if (!Rc) return;
+  if (!Object.entries(Rc.mats).every(([m, n]) => matHave(m) >= n)) { sfx('bad'); return toast('材料還不夠，再收集一下吧！'); }
+  if (ST.leaves < Rc.coins) { sfx('bad'); return toast(`金幣不足（需要 ${Rc.coins} 🍃）`); }
+  Object.entries(Rc.mats).forEach(([m, n]) => matTake(m, n)); ST.leaves -= Rc.coins;
+  ranchData().bags[bagKey(k, t)] = bagHave(k, t) + 1; save(); hud(); sfx('win');
+  toast(`🛠️ 做好了「${feedBagName(k, t)}」！牧場背包有 ${bagHave(k, t)} 袋`);
+  goWorkshop();
+}
+const feedOk = (k, t) => { const Rc = FEED_RECIPES[k][t]; return Object.entries(Rc.mats).every(([m, n]) => matHave(m) >= n) && ST.leaves >= Rc.coins; };
+function wsFeedCard(k, t) {
+  const Rc = FEED_RECIPES[k][t], A = LIVESTOCK[k], ok = feedOk(k, t), tn = BREEDS[k][t].n;
+  return `<div class="rcbook">
+    <div class="rcpg l">
+      <div class="rcframe wsframe"><img src="${feedBagImg(k, t)}" alt="${feedBagName(k, t)}"></div>
+      <div class="rcname">${feedBagName(k, t)}</div>
+      <div class="rclv">${A.n}${tn}以下都能吃</div>
+      <div class="rcmeta"><span>🎒 持有 ×${bagHave(k, t)}</span><span>⚡ 即時完成</span></div>
+    </div>
+    <div class="rcpg r">
+      <div class="rch"><img src="assets/ui/rc/basket.webp" alt="">材料</div>
+      <ul class="rcneed">${Object.entries(Rc.mats).map(([m, n]) => `<li>${matIcon(m, 18)} <span class="rcnm">${matName(m)}</span><span class="rcq">×${n}${matHave(m) < n ? `<em>（有${matHave(m)}）</em>` : ''}</span></li>`).join('')}<li>🍃 <span class="rcnm">金幣</span><span class="rcq">×${Rc.coins}${ST.leaves < Rc.coins ? `<em>（有${ST.leaves}）</em>` : ''}</span></li></ul>
+      <div class="rch"><img src="assets/ui/rc/hat.webp" alt="">作法</div>
+      <ol class="rcsteps"><li>${FEED_STEPS[t]}</li><li>裝進袋子，縫上${A.n}的標籤</li></ol>
+      <button class="rcstart" data-feedmake="${k}:${t}" ${ok ? '' : 'disabled'}>${ok ? '做 1 袋' : '材料不足'}</button>
+    </div>
+  </div>`;
+}
 function wsRows() {
   const F = farmData('farm'), rows = [];
   Object.entries(WORKSHOP).forEach(([k, W]) => {
@@ -88,6 +117,10 @@ function wsRows() {
     const have = (ST.items || {})[k] || 0, can = Object.entries(D.need).every(([m, n]) => matHave(m) >= n);
     rows.push({ id: 'dye:' + k, key: k, cat: 'dye', name: D.n, own: have > 0, locked: false, can, art: `<img src="assets/items/${k}.webp" alt="">`, detail: wsDyeCard(k) });
   });
+  Object.keys(FEED_RECIPES).forEach(k => [1, 2, 3, 4].forEach(t => {
+    const have = bagHave(k, t);
+    rows.push({ id: `feed:${k}:${t}`, key: `${k}_${t}`, cat: 'feed', name: feedBagName(k, t), own: have > 0, locked: false, can: feedOk(k, t), art: `<img src="${feedBagImg(k, t)}" alt="">`, detail: wsFeedCard(k, t) });
+  }));
   return rows;
 }
 function drawWorkshopBrowser() {
@@ -114,7 +147,7 @@ function drawWorkshopBrowser() {
       <div class="rctabs">${WS_CATEGORIES.map(([k, n]) => `<button class="rctab${WS_BROWSER.cat === k ? ' on' : ''}" data-wscat="${k}">${n}</button>`).join('')}</div>
       ${selected ? '' : `<p class="mnote center">已擁有與可製作物品會優先排列；選擇物品查看材料和作法。</p>`}${content}
     </div>
-    <p class="mnote center">用自己種的作物和牧場產出製作擺設、服裝與染料；服裝完成後可到森林衣櫥試穿。</p>
+    <p class="mnote center">用自己種的作物和牧場產出製作擺設、服裝、染料與高級飼料；服裝完成後可到森林衣櫥試穿。</p>
     <div class="row center"><button class="btn" id="wsDress">👗 去換裝</button><button class="btn" id="wsFarm">🪴 去農場看看</button></div>`, 'rcpick workshop-m');
   $('#wsSearch').oninput = e => { WS_BROWSER.query = e.target.value; WS_BROWSER.page = 0; WS_BROWSER.selected = null; drawWorkshopBrowser(); const input = $('#wsSearch'); input.focus(); input.setSelectionRange(input.value.length, input.value.length); };
   document.querySelectorAll('[data-wscat]').forEach(b => b.onclick = () => { WS_BROWSER.cat = b.dataset.wscat; WS_BROWSER.page = 0; WS_BROWSER.selected = null; drawWorkshopBrowser(); });
@@ -123,6 +156,7 @@ function drawWorkshopBrowser() {
   if ($('#wsNext')) $('#wsNext').onclick = () => { WS_BROWSER.page++; drawWorkshopBrowser(); };
   if ($('#wsBackToGrid')) $('#wsBackToGrid').onclick = () => { WS_BROWSER.selected = null; drawWorkshopBrowser(); };
   document.querySelectorAll('[data-wmake]').forEach(b => b.onclick = () => workshopMake(b.dataset.wmake));
+  document.querySelectorAll('[data-feedmake]').forEach(b => b.onclick = () => { const [k, t] = b.dataset.feedmake.split(':'); feedMake(k, +t); });
   document.querySelectorAll('[data-dye]').forEach(b => b.onclick = () => dyeMake(b.dataset.dye));
   document.querySelectorAll('[data-wear]').forEach(b => b.onclick = () => wearMake(b.dataset.wear));
   $('#wsDress').onclick = () => { sfx('tap'); if (typeof openDress === 'function') openDress(); };

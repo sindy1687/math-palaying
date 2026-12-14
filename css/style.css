@@ -4666,13 +4666,34 @@ button.advseg.on:hover{filter:brightness(1.15)}
 .asi .cimg{width:118px;height:118px;object-fit:contain}
 .mbox.animal-shop-modal{max-width:780px}
 .animal-shop-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:10px;margin-bottom:12px}
-.animal-species-card{width:100%;min-width:0;min-height:350px;box-sizing:border-box;overflow:hidden;align-items:stretch}
-.animal-species-card>.cimg{width:min(100%,118px);height:auto;aspect-ratio:1;align-self:center}
+.animal-species-card{width:100%;min-width:0;min-height:0;box-sizing:border-box;overflow:hidden;align-items:stretch}
 .animal-shop-specs{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;width:100%;font-size:12px;font-weight:700;line-height:1.35;color:#765f48}
 .animal-shop-spec{display:flex;align-items:flex-start;gap:6px;min-width:0;text-align:left;white-space:normal;overflow-wrap:anywhere}
 .animal-shop-spec>span:last-child{min-width:0;white-space:normal;overflow-wrap:anywhere}
 .animal-shop-spec-icon{width:20px;flex:none;text-align:center}
 .animal-shop-feed>img{width:20px;height:20px;flex:none;object-fit:contain}
+.animal-shop-grid .ranch-icon{width:24px;height:24px;object-fit:contain;vertical-align:middle}
+.animal-species-card{background:linear-gradient(#fff8e2,#f6e4b4);border:3px solid #d8b366;border-radius:24px;box-shadow:0 4px 0 #b88c45,inset 0 0 0 3px #fff3cf;padding:6px 10px 10px;gap:6px}
+.animal-species-card.own{background:linear-gradient(#f4efe0,#e5dcc2)}
+.shop-banner{display:block;width:62%;max-width:190px;height:auto;margin:-2px auto -8px;position:relative;z-index:1}
+.shop-art{width:100%;border-radius:18px;background:radial-gradient(ellipse at 50% 85%,#cfe6a3 0,#e8f1c8 45%,rgba(255,248,226,0) 75%)}
+.animal-species-card .shop-art>.cimg{display:block;width:min(100%,170px);height:auto;aspect-ratio:1;margin:0 auto}
+.animal-shop-name{display:flex;align-items:center;justify-content:center;gap:8px;font-size:24px;color:#5d4328;text-align:center;width:100%;padding-bottom:4px}
+.animal-shop-name img{width:34px;height:34px;object-fit:contain}
+.shop-info{display:grid;gap:4px;padding:6px 8px;background:#fff9ea;border:1.5px solid #e3d6ae;border-radius:12px}
+.animal-shop-spec{align-items:center;font-size:14px}
+.animal-shop-spec-icon{width:26px}
+.animal-shop-spec b{color:#5d4935}
+.animal-shop-feed{background:#fff9ea;border:1.5px solid #e3d6ae;border-radius:12px;padding:6px 6px 8px}
+.animal-shop-feed-head{display:flex;align-items:center;justify-content:center;gap:6px;margin-bottom:6px;color:#5d4935}
+.feed-options{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px}
+.feed-option{display:inline-flex;flex-direction:column;align-items:center;gap:1px;min-width:46px;padding:4px 6px;background:#fff;border:1.5px solid #e3d6ae;border-radius:10px;line-height:1.1}
+.asi .feed-option .cimg{width:30px;height:30px}
+.feed-option b{font-size:12px;color:#6b5230}
+.feed-option small{font-size:10px;color:#88735b}
+.feed-or,.feed-plus{font-style:normal;font-size:11px;font-weight:800;color:#9a8460}
+.btn-hatch{display:flex;align-items:center;justify-content:center;gap:6px;background:linear-gradient(#7fd05c,#3f9a32)!important;color:#fff!important;border-color:#2f7a28!important;text-shadow:0 1px 1px #27651f;font-weight:900}
+.btn-hatch:disabled{background:#d8e6cc!important;color:#9ca98c!important;text-shadow:none;border-color:#c3d3b3!important}
 .animal-shop-feed-copy{display:flex;flex-direction:column;gap:1px}
 .animal-shop-feed-copy b{color:#5d4935}
 .animal-shop-feed-copy small{color:#88735b;font-size:11px}
@@ -4689,10 +4710,13 @@ button.advseg.on:hover{filter:brightness(1.15)}
   .animal-shop-spec-icon{width:18px}
   .animal-shop-feed>img{width:18px;height:18px}
 }
+.animal-shop-modal .shopgrid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
+.animal-shop-modal .shopgrid>.si{min-width:0;box-sizing:border-box;overflow:hidden}
+.animal-shop-modal .smeta{grid-template-columns:minmax(0,1fr);width:100%;text-align:center}
+.animal-shop-modal .smeta span{white-space:normal;overflow-wrap:anywhere}
+.animal-shop-modal .shopgrid>.si>b{text-align:center}
 @media(max-width:520px){
   .animal-shop-modal .shopgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .animal-shop-modal .smeta{grid-template-columns:minmax(0,1fr)}
-  .animal-shop-modal .smeta span{white-space:normal;overflow-wrap:anywhere}
 }
 
 /* ========== 木屋廚房＋小吃攤 ========== */
@@ -4924,6 +4948,14 @@ body[data-scr="ranch"] #screen{overflow:hidden!important}
 .ranch-detail-animal.hungry{border-color:#d8aa6a}
 .ranch-detail-animal.ready{border:3px solid #e8ad35;background:linear-gradient(#fff4c4,#f7d96f);box-shadow:0 0 18px #f7c947b8,inset 0 0 0 2px #fff3bd;animation:ranchReadyGlow 1.8s ease-in-out infinite alternate}
 .ranch-detail-animal-art{width:76px;height:76px;object-fit:contain;filter:drop-shadow(0 2px 2px #70451f35)}
+.ranch-breed{padding:1px 8px;border-radius:999px;background:#d9c9a8;color:#5b4524;font-size:11px;font-weight:1000;white-space:nowrap}
+.ranch-breed.t1{background:#e6b98a;color:#6a3d16}
+.ranch-breed.t2{background:#ffd75a;color:#6b4a00}
+.ranch-breed.t3{background:#5b6fc9;color:#fff}
+.ranch-breed.t4{background:linear-gradient(90deg,#7a54d6,#d58bf0);color:#fff}
+.ranch-detail-breedbar{display:flex;align-items:center;gap:10px;padding:8px 0}
+.ranch-detail-breedbar small{color:#754b22;font-weight:800}
+.ranch-detail-breed{padding:4px 14px;min-height:38px;border:3px solid #7b5bc0;border-radius:999px;background:linear-gradient(#d9c4ff,#a780e8);box-shadow:0 3px 0 #59409a;color:#fff;font:inherit;font-weight:1000;text-shadow:0 1px 1px #473076;cursor:pointer;white-space:nowrap}
 .ranch-detail-animal-art.baby{filter:grayscale(.4) hue-rotate(155deg) saturate(.72);opacity:.78}
 .ranch-detail-state{padding:3px 10px;border-radius:999px;background:#8fc24e;color:#fff;font-size:13px;font-weight:1000;white-space:nowrap}
 .ranch-detail-animal.producing .ranch-detail-state{background:#5b9cc5}

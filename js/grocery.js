@@ -50,11 +50,11 @@ function gsItems(cat) {
     });
   } else if (cat === 'feed') {
     const R = ranchData();
-    Object.entries(LIVESTOCK).forEach(([k, A]) => out.push({
-      key: 'feed:' + k, name: A.n + '飼料', icon: `<img class="cimg" src="assets/ranch/feed-${k}.webp" alt="">`, price: feedBagPrice(A), multi: true,
-      desc: Object.entries(A.feed).map(([f, n]) => `${CROPS[f].n}×${n}`).join('＋') + '，餵食時自動使用', have: R.bags[k] || 0,
-      buy: q => { R.bags[k] = (R.bags[k] || 0) + q; }
-    }));
+    Object.entries(LIVESTOCK).forEach(([k, A]) => [0, 1].forEach(t => out.push({
+      key: 'feed:' + bagKey(k, t), name: feedBagName(k, t), icon: `<img class="cimg" src="${feedBagImg(k, t)}" alt="">`, price: feedBagPriceT(A, t), multi: true,
+      desc: Object.entries(A.feed).map(([f, n]) => `${CROPS[f].n}×${n}`).join('＋') + (t ? '（優良版，可餵優良種以下）' : '，餵食時自動使用'), have: bagHave(k, t),
+      buy: q => { R.bags[bagKey(k, t)] = (R.bags[bagKey(k, t)] || 0) + q; }
+    })));
     APOTS.forEach(b => out.push({
       key: 'apot:' + b.id, name: b.n, icon: `<img class="cimg" src="${bIcSrc(b.id)}" alt="">`, price: b.price, multi: true,
       desc: apotDesc(b), have: (ST.items || {})[b.id] || 0, buy: q => boostGive(b.id, q)
