@@ -862,14 +862,17 @@ function modal(html, cls = '') { $('#mbox').className = 'mbox ' + cls; $('#mbox'
 function closeModal() { $('#modal').classList.add('hidden'); }
 let toastT = null;
 function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 2200); }
+/* 水獺扭蛋攤的獎品（OT_TIERS）只能扭蛋取得：家具店、每日扭蛋與過關獎勵都不會出現 */
+const furnSold = k => FURN[k].price > 0 && !(typeof OT_TIERS !== 'undefined' && OT_TIERS.some(t => t.items.includes(k)));
 let SHOPCAT = 'F';
 function openShop(cat) {
   if (cat === 'I') return goGrocery('item');
   if (cat) SHOPCAT = cat;
+  if (SHOPCAT !== 'FARM' && !matchMedia('(max-width:760px)').matches) return openFurn2();
   const render = () => {
     const newOk = f => (typeof furnIsNew === 'function' ? furnIsNew(f) : f.new);
-    const ids = Object.keys(FURN).filter(k => FURN[k].price > 0 && (SHOPCAT === 'NEW' ? newOk(FURN[k]) : FURN[k].cat === SHOPCAT && !newOk(FURN[k]))).sort((a, b) => (!!ST.owned[a] - !!ST.owned[b]) || (FURN[a].r || 0) - (FURN[b].r || 0) || FURN[a].price - FURN[b].price);
-    const cnt = c => { const all = Object.keys(FURN).filter(k => FURN[k].price > 0 && (c === 'NEW' ? newOk(FURN[k]) : FURN[k].cat === c && !newOk(FURN[k]))); return `${all.filter(k => ST.owned[k]).length}/${all.length}`; };
+    const ids = Object.keys(FURN).filter(k => furnSold(k) && (SHOPCAT === 'NEW' ? newOk(FURN[k]) : FURN[k].cat === SHOPCAT && !newOk(FURN[k]))).sort((a, b) => (!!ST.owned[a] - !!ST.owned[b]) || (FURN[a].r || 0) - (FURN[b].r || 0) || FURN[a].price - FURN[b].price);
+    const cnt = c => { const all = Object.keys(FURN).filter(k => furnSold(k) && (c === 'NEW' ? newOk(FURN[k]) : FURN[k].cat === c && !newOk(FURN[k]))); return `${all.filter(k => ST.owned[k]).length}/${all.length}`; };
     const tab = (key, label, count = '') => `<button class="tab ${key === SHOPCAT ? 'on' : ''}" data-cat="${key}" aria-pressed="${key === SHOPCAT}">${label}${count ? `<small>${count}</small>` : ''}</button>`;
     const isFarm = SHOPCAT === 'FARM', isItem = SHOPCAT === 'I';
     const title = isFarm ? '農場用品' : isItem ? '森林道具店' : '森林家具店';
@@ -902,6 +905,60 @@ function openShop(cat) {
     $('#shopBag').onclick = () => { sfx('tap'); openBag(); };
     if (SHOPCAT === 'FARM') { farmShopBind(render); if ($('#lgBuy')) $('#lgBuy').onclick = () => { if (ST.leaves < 30000) return; ST.leaves -= 30000; ST.owned.starharvest = 1; save(); hud(); sfx('win'); toast('🌟 兌換「星光豐收樹」成功！已放進小屋背包'); render(); }; }
     document.querySelectorAll('[data-ibuy]').forEach(b => b.onclick = () => { const k = b.dataset.ibuy, it = ITEMS2[k]; if (ST.leaves < it.price) return; ST.leaves -= it.price; if (it.buy) it.buy(); else { ST.items = ST.items || {}; ST.items[k] = (ST.items[k] || 0) + 1; } save(); hud(); sfx('buy'); toast(`買到「${it.name}」了！${it.got || '已放進背包'}`); render(); });
+  };
+  render();
+}
+/* ===== 森林家具店（設計稿版，2026-12-23）：外框 assets/furn2/frame.webp（1530×941）；左側 11 分類固定，右側 3×2 展示架分頁。
+   手機寬度（≤760px）與農場用品仍走上面的經典版。價格、分類、購買邏輯與經典版相同。 ===== */
+let FURN_PG = 0;
+const FURN_PER = 6;
+const FURN2_IC = { NEW: 'new', F: 'F', B: 'B', L: 'L', R: 'R', P: 'P', C: 'C', T: 'T', S: 'S' };
+function openFurn2() {
+  const newOk = f => (typeof furnIsNew === 'function' ? furnIsNew(f) : f.new);
+  const inCat = (k, c) => furnSold(k) && (c === 'NEW' ? newOk(FURN[k]) : FURN[k].cat === c && !newOk(FURN[k]));
+  const render = () => {
+    const ids = Object.keys(FURN).filter(k => inCat(k, SHOPCAT)).sort((a, b) => (!!ST.owned[a] - !!ST.owned[b]) || (FURN[a].r || 0) - (FURN[b].r || 0) || FURN[a].price - FURN[b].price);
+    const pages = Math.max(1, Math.ceil(ids.length / FURN_PER));
+    if (FURN_PG >= pages) FURN_PG = pages - 1;
+    const cnt = c => { const all = Object.keys(FURN).filter(k => inCat(k, c)); return `${all.filter(k => ST.owned[k]).length}/${all.length}`; };
+    const cats = [['NEW', '新品'], ...HCATS.map(([c, , n]) => [c, n])];
+    const side = cats.map(([c, n]) => `<button class="f2-cat ${c === SHOPCAT ? 'on' : ''}" data-cat="${c}" aria-pressed="${c === SHOPCAT}"><img src="assets/furn2/ic_${FURN2_IC[c]}.webp" alt=""><b>${n}</b><small>${cnt(c)}</small></button>`).join('')
+      + `<button class="f2-cat" id="f2Guide"><img src="assets/furn2/ic_guide.webp" alt=""><b>引導角色</b></button><button class="f2-cat" id="shopBag"><img src="assets/furn2/ic_bag.webp" alt=""><b>背包</b></button>`;
+    const cards = ids.slice(FURN_PG * FURN_PER, FURN_PG * FURN_PER + FURN_PER).map((k, i) => {
+      const fu = FURN[k], { price, name, r } = fu, own = ST.owned[k], can = ST.leaves >= price;
+      const foot = own ? '<span class="f2-buy own">✔ 已擁有</span>'
+        : `<button class="f2-buy ${can ? '' : 'lack'}" ${can ? `data-buy="${k}"` : 'disabled'} aria-label="購買${name}，${price} 葉子幣"><img src="assets/furn2/leaf.svg" alt="">${price.toLocaleString()}</button>`;
+      const desc = own || can ? (fu.use || (fu.prevs ? '👆 點圖片預覽效果' : '小屋家具')) : `還差 ${(price - ST.leaves).toLocaleString()} 葉子幣`;
+      return `<article class="f2-card p${i} ${own ? 'own' : ''}"><div class="f2-art" ${fu.prevs ? `data-prev="${k}" title="點我預覽效果"` : ''}><svg viewBox="0 0 120 125" aria-hidden="true">${fu.draw()}</svg></div>
+        <b class="f2-nm">${name}</b><div class="f2-chips">${rchip(r || 0)}${typeof furnTagChip === 'function' ? furnTagChip(fu) : ''}</div><small class="f2-use ${own || can ? '' : 'lack'}">${desc}</small>${foot}</article>`;
+    }).join('');
+    modal(`<h2 class="f2-h">森林家具店</h2>
+      <div class="f2-bal"><b>${ST.leaves.toLocaleString()}</b> 葉子幣</div>
+      <nav class="f2-side" role="group" aria-label="家具分類">${side}</nav>
+      <div class="f2-grid">${cards || '<p class="f2-empty">這一類目前沒有可以買的家具喔！</p>'}</div>
+      ${pages > 1 ? `<div class="f2-pager"><button id="f2Prev" ${FURN_PG ? '' : 'disabled'} aria-label="上一頁">◀</button><span>${FURN_PG + 1} / ${pages}</span><button id="f2Next" ${FURN_PG < pages - 1 ? '' : 'disabled'} aria-label="下一頁">▶</button></div>` : ''}
+      ${SCREEN !== 'house' ? '<button class="f2-home" id="goH">🏠 回小屋布置</button>' : ''}`, 'wide shop-refresh furn2');
+    document.querySelectorAll('.f2-cat[data-cat]').forEach(b => b.onclick = () => { if (SHOPCAT !== b.dataset.cat) { SHOPCAT = b.dataset.cat; FURN_PG = 0; } sfx('tap'); render(); });
+    if ($('#f2Prev')) $('#f2Prev').onclick = () => { FURN_PG--; sfx('tap'); render(); };
+    if ($('#f2Next')) $('#f2Next').onclick = () => { FURN_PG++; sfx('tap'); render(); };
+    document.querySelectorAll('.f2-art[data-prev]').forEach(el => el.onclick = () => {
+      const f = FURN[el.dataset.prev], sv = el.querySelector('svg');
+      if (!f || !f.prevs || el.dataset.play) return;
+      el.dataset.play = 1; sfx('tap'); let n = 0;
+      const tm = setInterval(() => {
+        sv.innerHTML = f.draw(null, f.prevs[n]);
+        if (++n >= f.prevs.length) { clearInterval(tm); setTimeout(() => { sv.innerHTML = f.draw(); delete el.dataset.play; }, 450); }
+      }, 300);
+    });
+    document.querySelectorAll('.f2-buy[data-buy]').forEach(b => b.onclick = () => {
+      const k = b.dataset.buy; if (ST.owned[k] || ST.leaves < FURN[k].price) return;
+      ST.leaves -= FURN[k].price; ST.owned[k] = 1; save(); hud(); sfx('buy'); toast(`買到「${FURN[k].name}」了！`);
+      if (SCREEN === 'house') trayUpdate();
+      render();
+    });
+    if ($('#goH')) $('#goH').onclick = () => { closeModal(); goHouse(); };
+    $('#f2Guide').onclick = () => { sfx('tap'); openGuides(); };
+    $('#shopBag').onclick = () => { sfx('tap'); openBag(); };
   };
   render();
 }
@@ -1779,7 +1836,7 @@ function trayUpdate() { invUpdate(); }
 /* ---------- 過關家具獎勵 ---------- */
 function awardFurniture(stars, perfect, prevBest) {
   const cap = perfect ? (prevBest >= 3 ? 4 : 3) : stars >= 3 ? 2 : stars >= 2 ? 1 : -1; if (cap < 0) return null;
-  const pool = Object.keys(FURN).filter(k => !ST.owned[k] && FURN[k].price > 0 && (FURN[k].r || 0) <= cap); if (!pool.length) return null;
+  const pool = Object.keys(FURN).filter(k => !ST.owned[k] && furnSold(k) && (FURN[k].r || 0) <= cap); if (!pool.length) return null;
   const wt = k => [6, 4, 3, 3, 2][FURN[k].r || 0] * ((FURN[k].r || 0) >= 3 ? 2 : 1);
   let t = Math.random() * pool.reduce((a, k) => a + wt(k), 0), pick = pool[0];
   for (const k of pool) { t -= wt(k); if (t <= 0) { pick = k; break; } }
@@ -2823,7 +2880,7 @@ function shopRename() {
   $('#shNmBack').onclick = goShop;
   $('#shNmGo').onclick = () => { S.name = ($('#shName').value || '').trim().slice(0, 8).replace(/</g, ''); save(); sfx('ok'); goShop(); toast(S.name ? `🏪 店名改成「${S.name}」` : '🏪 恢復預設店名'); };
 }
-function goShop() {
+function goShopClassic() {
   shopTick();
   const S = shopData(), capped = S.lv >= SHOP_CAP, N = capped ? null : SHOP_LV[S.lv + 1], maxSlots = shopLvAt(S.lv).slots;
   const sgn = shopTitle(S), gm = GS_MOOD === 'gift' ? 'hi' : GS_MOOD, gl = GS_SELL_LINE || gsPick(GS_SAY.sell);
@@ -2865,6 +2922,74 @@ function goShop() {
     }
     document.querySelectorAll('.shelf[data-shi]').forEach(el => {
       const s = S.slots[+el.dataset.shi], tEl = el.querySelector('.shtime'), bEl = el.querySelector('b');
+      if (s && s.t === el.dataset.sht && s.k === el.dataset.shk && tEl) { const left = s.t0 + shopTierMs(shopUnit(s.t, s.k)) - Date.now(); tEl.textContent = left > 0 ? `⏱${fmtLeft(left)}` : '售出！'; if (bEl) bEl.textContent = `${shopName(s.t, s.k)}×${s.left}`; }
+    });
+  }, 1000);
+}
+/* 森林雜貨舖・販售（設計稿版，2026-12-23）：寬螢幕用設計稿外框 assets/shop2/frame.webp（1218×902），
+   店名／等級／葉子幣／貨架數／經驗條／升級條件與按鈕／貨架格疊在設計稿相同位置；窄螢幕（≤760px）沿用 goShopClassic。
+   貨架排法：4 格 2×2，8 格以上每頁 4×2（最多 8 格），超過 8 格分頁，商品圖維持同樣大小。上架、販售、升級、改名流程不變。 */
+let SHOP_PG = 0;
+const SHOP_PER_PAGE = 8;
+const shopGrid = n => n <= 4 ? [2, 2] : [4, 2];
+const shopLvImg = lv => `assets/shop2/${lv <= 1 ? 'lv_stall' : 'lv_shop'}.webp`;
+function shopCells2() {
+  const S = shopData(), maxSlots = shopLvAt(S.lv).slots, pages = Math.max(1, Math.ceil(maxSlots / SHOP_PER_PAGE));
+  SHOP_PG = Math.min(SHOP_PG, pages - 1);
+  const from = SHOP_PG * SHOP_PER_PAGE, to = Math.min(maxSlots, from + SHOP_PER_PAGE), out = [];
+  for (let i = from; i < to; i++) {
+    const s = S.slots[i];
+    if (!s) { out.push(`<button type="button" class="sh2-cell empty" data-shpick="1" aria-label="上架商品"><i class="sh2-plus">＋</i><span class="sh2-put">上架商品</span></button>`); continue; }
+    const u = shopUnit(s.t, s.k), per = shopTierMs(u), left = s.t0 + per - Date.now();
+    out.push(`<button type="button" class="sh2-cell full" data-shpick="1" data-shi="${i}" data-sht="${s.t}" data-shk="${s.k}" aria-label="${shopName(s.t, s.k)}，剩 ${s.left} 件"><span class="sh2-tag">🍃${u}<em class="shtime">${left > 0 ? `⏱${fmtLeft(left)}` : '售出！'}</em></span><span class="sh2-pic">${shopIcon(s.t, s.k, 120)}</span><span class="sh2-rib"><b>${shopName(s.t, s.k)}×${s.left}</b></span></button>`);
+  }
+  return out.join('');
+}
+function goShop() {
+  if (window.matchMedia && matchMedia('(max-width:760px)').matches) return goShopClassic();
+  shopTick();
+  const S = shopData(), capped = S.lv >= SHOP_CAP, N = capped ? null : SHOP_LV[S.lv + 1], maxSlots = shopLvAt(S.lv).slots;
+  const gl = GS_SELL_LINE || gsPick(GS_SAY.sell); GS_SELL_LINE = ''; GS_MOOD = 'hi';
+  const [cols, rows] = shopGrid(maxSlots), pages = Math.max(1, Math.ceil(maxSlots / SHOP_PER_PAGE));
+  const pct = capped ? 100 : Math.min(100, Math.round(S.xp / N.xp * 100));
+  modal(`<h2 class="sh2-h">森林雜貨舖・販售</h2>
+    <button type="button" class="sh2-owl" id="gsOwl" aria-label="貓頭鷹店長"></button><div class="sh2-bub"><span>${gl}</span></div>
+    <button type="button" class="sh2-tab t-buy" data-gm="buy" aria-label="購買"></button><button type="button" class="sh2-tab t-sell on" aria-pressed="true" aria-label="販售"></button><button type="button" class="sh2-tab t-order" data-gm="order" aria-label="委託"></button>
+    <img class="sh2-lvimg" src="${shopLvImg(S.lv)}" alt="" draggable="false">
+    <b class="sh2-name">${lbEsc(shopTitle(S))}</b><small class="sh2-sub">Lv.${S.lv}・${shopLvAt(S.lv).n}</small>
+    <button type="button" class="sh2-rename" id="shRename" aria-label="改名"></button>
+    <b class="sh2-v sh2-coins" id="shCoins">${ST.leaves.toLocaleString()}</b><b class="sh2-v sh2-slotn" id="shSlotN">${S.slots.length}/${maxSlots}</b>
+    <div class="sh2-exp" id="shExpBar" data-max="${capped ? 0 : N.xp}"><i style="width:${pct}%"></i><span>${capped ? '🏆 商店已滿級' : `${Math.min(S.xp, N.xp)}/${N.xp} EXP`}</span></div>
+    <div class="sh2-upbox">${capped ? '<b class="sh2-max">🏆 已達最高等級</b>' : `<div class="sh2-up1"><img src="${shopLvImg(S.lv + 1)}" alt="" draggable="false"><b>升級成「${N.n}」</b></div><div class="sh2-up2"><span><img src="assets/shop2/ic_coin.webp" alt="" draggable="false">金幣 ${N.cost.toLocaleString()}</span><span><img src="assets/shop2/ic_shelf.webp" alt="" draggable="false">貨架 ${N.slots} 格</span></div>`}</div>
+    ${capped ? '<div class="sh2-upbtn max">已達最高等級</div>' : `<button type="button" class="sh2-upbtn${S.xp >= N.xp && ST.leaves >= N.cost ? ' ready' : ''}" id="shUp">⬆ 升級成「${N.n}」</button>`}
+    <b class="sh2-shelft" id="shShelfT">貨架 ${S.slots.length}/${maxSlots}</b>
+    <div class="sh2-grid shelves" style="--c:${cols};--r:${rows}">${shopCells2()}</div>
+    ${pages > 1 ? `<div class="sh2-pager"><button type="button" id="shPrev" ${SHOP_PG <= 0 ? 'disabled' : ''}>◀</button><span>${SHOP_PG + 1}/${pages}</span><button type="button" id="shNext" ${SHOP_PG >= pages - 1 ? 'disabled' : ''}>▶</button></div>` : ''}`, 'shop-m grocery-m gsm-sell shop2');
+  $('#mx').setAttribute('aria-label', '關閉');
+  if ($('#shUp')) $('#shUp').onclick = shopUpgrade;
+  $('#shRename').onclick = shopRename;
+  if ($('#shPrev')) $('#shPrev').onclick = () => { SHOP_PG--; sfx('tap'); goShop(); };
+  if ($('#shNext')) $('#shNext').onclick = () => { SHOP_PG++; sfx('tap'); goShop(); };
+  gsBindModes(() => { GS_MOOD = 'wow'; GS_SELL_LINE = gsPick(GS_SAY.poke); sfx('tap'); goShop(); });
+  $('.shop2 .sh2-grid').onclick = e => { const b = e.target.closest('[data-shpick]'); if (b) { sfx('tap'); shopPick('dish'); } };
+  let fading = false;
+  clearInterval(KTIMER); KTIMER = setInterval(() => { if (!$('.shop2')) return clearInterval(KTIMER);
+    if (fading) return;
+    const r = shopTick(), c = $('#shCoins'); if (c) c.textContent = ST.leaves.toLocaleString();
+    const mx = shopLvAt(S.lv).slots, sn = $('#shSlotN'); if (sn) sn.textContent = `${S.slots.length}/${mx}`;
+    const tt = $('#shShelfT'); if (tt) tt.textContent = `貨架 ${S.slots.length}/${mx}`;
+    const eb = $('#shExpBar'), em = eb ? +eb.dataset.max : 0; if (eb && em) { eb.querySelector('i').style.width = Math.min(100, Math.round(S.xp / em * 100)) + '%'; eb.querySelector('span').textContent = `${Math.min(S.xp, em)}/${em} EXP`; }
+    if (r.sold) {
+      const amt = {}; r.list.forEach(x => { amt[x.t + ':' + x.k] = (amt[x.t + ':' + x.k] || 0) + x.amt; });
+      document.querySelectorAll('.sh2-cell[data-shi]').forEach(el => {
+        const s = S.slots[+el.dataset.shi], ok = s && s.t === el.dataset.sht && s.k === el.dataset.shk;
+        if (!ok) { el.classList.add('sold'); el.insertAdjacentHTML('beforeend', `<span class="shcoin">+${(amt[el.dataset.sht + ':' + el.dataset.shk] || 0).toLocaleString()}🍃</span>`); }
+      });
+      fading = true; setTimeout(() => { const sh = $('.shop2 .sh2-grid'); if (sh) sh.innerHTML = shopCells2(); fading = false; }, 620);
+      return;
+    }
+    document.querySelectorAll('.sh2-cell[data-shi]').forEach(el => {
+      const s = S.slots[+el.dataset.shi], tEl = el.querySelector('.shtime'), bEl = el.querySelector('.sh2-rib b');
       if (s && s.t === el.dataset.sht && s.k === el.dataset.shk && tEl) { const left = s.t0 + shopTierMs(shopUnit(s.t, s.k)) - Date.now(); tEl.textContent = left > 0 ? `⏱${fmtLeft(left)}` : '售出！'; if (bEl) bEl.textContent = `${shopName(s.t, s.k)}×${s.left}`; }
     });
   }, 1000);
@@ -2944,7 +3069,7 @@ function recipeCard(k) {
       <ul class="rcneed">${Object.entries(r.need).map(([m, n]) => { const need = n * q, have = matHave(m), short = have < need; return `<li class="${short ? 'rcshort' : ''}">${matIcon(m, 18)} <span class="rcnm">${matName(m)}</span><span class="rcq">×${need}<em>（有${have}${short ? `・缺${need - have}` : ''}）</em></span></li>`; }).join('')}</ul>
       <div class="rch"><img src="assets/ui/rc/hat.webp" alt="">作法</div>
       <ol class="rcsteps">${r.steps.map(s => `<li>${s}</li>`).join('')}</ol>
-      ${locked ? `<div class="rclock">🔒 廚房 Lv${r.lv} 開放</div>` : `<div class="rcbatch" aria-label="料理份數"><button type="button" class="rcqb" data-cq="-1" ${q <= 1 ? 'disabled' : ''} aria-label="減少">－</button><span class="rcqv" id="rcQty">${q}</span><button type="button" class="rcqb" data-cq="1" ${q >= Math.max(1, maxN) ? 'disabled' : ''} aria-label="增加">＋</button><button type="button" class="rcqb rcmax" data-cq="max" ${maxN < 1 ? 'disabled' : ''}>最大${maxN > 0 ? ` ${maxN}` : ''}</button></div>
+      ${locked ? `<div class="rclock">🔒 廚房 Lv${r.lv} 開放</div>` : `<div class="rcbatch" aria-label="料理份數"><button type="button" class="rcqb${q <= 1 ? ' off' : ''}" data-cq="-1" aria-label="減少">－</button><span class="rcqv" id="rcQty">${q}</span><button type="button" class="rcqb${q >= Math.max(1, maxN) ? ' off' : ''}" data-cq="1" aria-label="增加">＋</button><button type="button" class="rcqb rcmax${maxN < 1 ? ' off' : ''}" data-cq="max">最大${maxN > 0 ? ` ${maxN}` : ''}</button></div>
       ${miss.length ? `<p class="rcmiss">缺少材料：${miss.join('、')}</p>` : `<p class="rcgain">完成可得 ${q} 份・廚房經驗 +${12 * q}</p>`}
       <button class="rcstart" data-cook="${k}" data-n="${q}" ${can ? '' : 'disabled'}>${can ? `立即烹飪 ×${q}` : '材料不足'}</button>`}
     </div>
@@ -3025,43 +3150,49 @@ function kitchenUpgrade() {
   save(); sfx('lvup'); openKitchen(); toast(`🎉 廚房升到 Lv${K.lv}！可以解鎖更多食譜`);
 }
 function openKitchen() {
-  shopTick();
-  const K = kitchenData(), now = Date.now(), capped = K.lv >= KITCHEN_CAP, N = capped ? null : klvAt(K.lv + 1);
-  /* 木屋廚房（2026-12-23 改版，圖：assets/kitchen2/）：木牌標題＋資訊列（經驗條／升級費用／貨幣／升級鈕）＋左側爐灶場景＋右側餐點庫存＋底部說明。
-     爐位 1 個時是一座大爐灶；升級後有多個爐位時，場景裡並排多座爐灶，各自顯示料理圖與剩餘時間。點爐位、升級、上架的流程不變。 */
-  const multi = K.stoves.length > 1, K2 = 'assets/kitchen2/';
-  const stoves = K.stoves.map((s, i) => {
-    if (!s) return `<button type="button" class="k2-stove idle" data-stove="${i}"><span class="k2-ov"><img class="k2-oven" src="${K2}oven.webp" alt="" draggable="false"><span class="k2-plq">爐位 ${i + 1}</span><span class="k2-act">選擇食譜</span></span></button>`;
-    const r = RECIPES[s.d], left = s.t0 + r.min * 60e3 - now, done = left <= 0;
-    return `<button type="button" class="k2-stove ${done ? 'done' : 'busy'}" data-stove="${i}"><span class="k2-ov"><img class="k2-oven" src="${K2}oven.webp" alt="" draggable="false"><span class="k2-dish">${dishIc(s.d, 64)}</span><span class="k2-plq">爐位 ${i + 1}・${r.n}</span><span class="k2-act"><small class="ktime" data-kt="${s.t0 + r.min * 60e3}">${done ? '出爐！點我收' : fmtLeft(left)}</small></span></span></button>`;
-  }).join('');
-  const dl = Object.keys(RECIPES).filter(d => K.dishes[d] > 0);
-  const dishRow = dl.length ? `<div class="k2-dishes">${dl.map(d => `<div class="k2-dl">${dishIc(d, 50)}<div><b>${RECIPES[d].n} × ${K.dishes[d]}</b><small>攤價 ${dishSell(d)} 🍃</small></div><button class="btn sm main" data-goshop="1">去商店上架</button></div>`).join('')}</div>`
-    : `<div class="k2-empty"><img src="${K2}plate.webp" alt="" draggable="false"><p>還沒有煮好的餐點</p></div>`;
+  shopTick(); kitchenFlush();
+  const K = kitchenData(), capped = K.lv >= KITCHEN_CAP, N = capped ? null : klvAt(K.lv + 1), K2 = 'assets/kitchen2/';
+  /* 木屋廚房（2026-12-23）：即時料理，只有一個「選擇食譜」入口（不再有爐位等待／倒數）。
+     寬螢幕：外框整張用設計稿（assets/kitchen2/frame_mock.webp），等級、經驗條、費用、貨幣、升級鈕、選食譜鈕、餐點庫存疊在相同位置；
+     窄螢幕（≤760px）：改用 kitchen2 直式版面。升級、上架流程不變。 */
   const ready = !capped && K.xp >= N.xp && ST.leaves >= N.cost;
-  const snow = typeof mbOpen === 'function' && mbOpen();
-  modal(`<div class="k2-sign"><img src="${K2}sign.webp" alt="" draggable="false"><h2>木屋廚房 <span>Lv.${K.lv}</span></h2></div>
-    <div class="k2-info">
-      <div class="k2-xp"><span>${capped ? `經驗 ${K.xp}` : `經驗 ${Math.min(K.xp, N.xp)}/${N.xp}`}</span><i class="k2-bar"><i style="width:${capped ? 100 : Math.min(100, Math.round(K.xp / N.xp * 100))}%"></i></i></div>
-      <span class="k2-cost">${capped ? '🏆 已達最高等級' : `<img src="assets/barn2/coin.webp" alt="" draggable="false">升級需要金幣 ${N.cost.toLocaleString()}`}</span>
-      <span class="k2-pill">🍃 <b id="kCoins">${ST.leaves.toLocaleString()}</b></span><span class="k2-pill">⭐ ${K.xp} EXP</span>
-      ${capped ? '' : `<button type="button" class="k2-up${ready ? ' ready' : ''}" id="kUp">升級廚房</button>`}
-    </div>
-    <div class="k2-main">
-      <div class="k2-scene${multi ? ' multi' : ''}" style="--n:${K.stoves.length}">
-        <img class="k2-d k2-window" src="${K2}window.webp" alt="" draggable="false"><img class="k2-d k2-spice" src="${K2}spice1.webp" alt="" draggable="false">
-        <img class="k2-d k2-uten" src="${K2}utensils.webp" alt="" draggable="false"><img class="k2-d k2-plant" src="${K2}plant.webp" alt="" draggable="false"><i class="k2-rug"></i>
-        <div class="k2-stoves">${stoves}</div>
+  const pct = capped ? 100 : Math.min(100, Math.round(K.xp / N.xp * 100));
+  const dl = Object.keys(RECIPES).filter(d => K.dishes[d] > 0);
+  const dishList = `<div class="k2-dishes">${dl.map(d => `<div class="k2-dl">${dishIc(d, 46)}<div><b>${RECIPES[d].n} × ${K.dishes[d]}</b><small>攤價 ${dishSell(d)} 🍃</small></div><button class="btn sm main" data-goshop="1">去商店上架</button></div>`).join('')}</div>`;
+  const narrow = window.matchMedia && matchMedia('(max-width:760px)').matches;
+  if (!narrow) {
+    modal(`<h2 class="k3-h">木屋廚房 Lv.${K.lv}</h2>
+      <b class="k3-lv" aria-hidden="true">Lv.${K.lv}</b>
+      <span class="k3-xpt">${capped ? `經驗 ${K.xp}` : `經驗 ${Math.min(K.xp, N.xp)}/${N.xp}`}</span><i class="k3-bar"><i style="width:${pct}%"></i></i>
+      <span class="k3-cost">${capped ? '🏆 已達最高等級' : `升級需要金幣 ${N.cost.toLocaleString()}`}</span>
+      <b class="k3-coins" id="kCoins">${ST.leaves.toLocaleString()}</b><b class="k3-exp">${K.xp} EXP</b>
+      <button type="button" class="k3-up${ready ? ' ready' : ''}${capped ? ' max' : ''}" id="kUp" ${capped ? 'disabled' : ''}>${capped ? '已達上限' : '升級廚房'}</button>
+      <button type="button" class="k3-cook" id="kCook" aria-label="選擇食譜（爐位 1）"></button>
+      ${dl.length ? `<div class="k3-stock">${dishList}</div>` : ''}`, 'kitchen-m kitchen3');
+    $('#mx').setAttribute('aria-label', '關閉');
+  } else {
+    modal(`<div class="k2-sign"><img src="${K2}sign.webp" alt="" draggable="false"><h2>木屋廚房 <span>Lv.${K.lv}</span></h2></div>
+      <div class="k2-info">
+        <div class="k2-xp"><span>${capped ? `經驗 ${K.xp}` : `經驗 ${Math.min(K.xp, N.xp)}/${N.xp}`}</span><i class="k2-bar"><i style="width:${pct}%"></i></i></div>
+        <span class="k2-cost">${capped ? '🏆 已達最高等級' : `<img src="assets/barn2/coin.webp" alt="" draggable="false">升級需要金幣 ${N.cost.toLocaleString()}`}</span>
+        <span class="k2-pill">🍃 <b id="kCoins">${ST.leaves.toLocaleString()}</b></span><span class="k2-pill">⭐ ${K.xp} EXP</span>
+        ${capped ? '' : `<button type="button" class="k2-up${ready ? ' ready' : ''}" id="kUp">升級廚房</button>`}
       </div>
-      <div class="k2-stock"><div class="k2-ribbon"><img src="${K2}ribbon.webp" alt="" draggable="false"><b>餐點庫存</b></div>${dishRow}</div>
-    </div>
-    <div class="k2-note"><img src="${K2}pot.webp" alt="" draggable="false"><span>餐點售價約為材料總值的 1.6 倍</span><i></i><span>煮好的餐點可至森林雜貨舖上架販售</span></div>`, `kitchen-m kitchen2${snow ? ' k2-snow' : ''}`);
-  if ($('#kUp')) $('#kUp').onclick = kitchenUpgrade;
-  document.querySelectorAll('[data-stove]').forEach(b => b.onclick = () => cookStove(+b.dataset.stove));
+      <div class="k2-main">
+        <div class="k2-scene" style="--n:1">
+          <img class="k2-d k2-window" src="${K2}window.webp" alt="" draggable="false"><img class="k2-d k2-spice" src="${K2}spice1.webp" alt="" draggable="false">
+          <img class="k2-d k2-uten" src="${K2}utensils.webp" alt="" draggable="false"><img class="k2-d k2-plant" src="${K2}plant.webp" alt="" draggable="false"><i class="k2-rug"></i>
+          <div class="k2-stoves"><button type="button" class="k2-stove idle" id="kCook"><span class="k2-ov"><img class="k2-oven" src="${K2}oven.webp" alt="" draggable="false"><span class="k2-plq">爐位 1</span><span class="k2-act">選擇食譜</span></span></button></div>
+        </div>
+        <div class="k2-stock"><div class="k2-ribbon"><img src="${K2}ribbon.webp" alt="" draggable="false"><b>餐點庫存</b></div>${dl.length ? dishList : `<div class="k2-empty"><img src="${K2}plate.webp" alt="" draggable="false"><p>還沒有煮好的餐點</p></div>`}</div>
+      </div>
+      <div class="k2-note"><img src="${K2}pot.webp" alt="" draggable="false"><span>餐點售價約為材料總值的 1.6 倍</span><i></i><span>煮好的餐點可至森林雜貨舖上架販售</span></div>`, `kitchen-m kitchen2${typeof mbOpen === 'function' && mbOpen() ? ' k2-snow' : ''}`);
+  }
+  if ($('#kUp') && !capped) $('#kUp').onclick = kitchenUpgrade;
+  $('#kCook').onclick = () => { sfx('tap'); recipePick(0); };
   document.querySelectorAll('[data-goshop]').forEach(b => b.onclick = goShop);
   clearInterval(KTIMER); KTIMER = setInterval(() => { if (!$('.kitchen-m')) return clearInterval(KTIMER);
     shopTick(); const c = $('#kCoins'); if (c) c.textContent = ST.leaves.toLocaleString();
-    document.querySelectorAll('.ktime').forEach(el => { const left = +el.dataset.kt - Date.now(); el.textContent = left <= 0 ? '出爐！點我收' : fmtLeft(left); });
   }, 1000);
 }
 let KTIMER = null;

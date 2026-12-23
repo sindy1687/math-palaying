@@ -206,9 +206,11 @@ function fpStats() {
 function fpSide() {
   const f = fishSt(), kinds = fishKinds();
   return `<button class="fp-card fp-dexbtn" id="fdex" type="button">${fishImg('basket', 'fp-basket')}<span><h3>池塘圖鑑</h3><b>${kinds}／${FISH.length} 種</b><small>累計釣到 ${f.total} 隻</small></span></button>
-    <button class="fp-card fp-otcard" id="fotter" type="button"><img class="fp-otimg" src="assets/gacham-a.webp" alt=""><span><h3>水獺扭蛋攤</h3><b>轉蛋券 ×${otterSt().tix}</b><small>本期主題：把池塘帶回家</small></span></button>
+    <button class="fp-card fp-otcard" id="fotter" type="button"><img class="fp-otimg" src="assets/${fp2On() ? 'fish2/gacha' : 'gacham-a'}.webp" alt=""><span><h3>水獺扭蛋攤</h3><b>轉蛋券 ×${otterSt().tix}</b><small>本期主題：把池塘帶回家</small></span></button>
     <button class="fp-card fp-obscard" id="fobs" type="button"><i>📓</i><span><h3>水獺觀察簿</h3><b>今日觀察 ${obsSt().prog}／${OBS_GOAL}</b><small>幫水獺做紀錄，集觀察章</small></span></button>`;
 }
+/* 設計稿版（2026-12-23）：寬螢幕用 assets/fish2/frame.webp 外框＋場景框疊層；手機寬度維持原版排版 */
+const fp2On = () => !!document.querySelector('#mbox.fp2');
 function fpRefreshSide() {
   $('#fpside').innerHTML = fpSide(); const st = $('#fpstats'); if (st) st.innerHTML = fpStats();
   $('#fdex').onclick = () => { sfx('tap'); fpClear(); fishDex(); };
@@ -276,7 +278,7 @@ function fpLoc() {
 }
 function fishOpen() {
   sfx('tap'); fpClear(); FP.state = 'idle';
-  const f = fishToday(), fantasy = f.pool === 'fantasy' && fishUnlocked();
+  const f = fishToday(), fantasy = f.pool === 'fantasy' && fishUnlocked(), fp2 = !matchMedia('(max-width:760px)').matches;
   modal(`<h2 class="fp-title">${fishImg('rod', 'fp-rodicon')}森林釣魚池</h2>
     <div class="fp-wrap">
       <div class="fp-main">
@@ -300,7 +302,7 @@ function fishOpen() {
         <div class="fp-result" id="fq"></div>
       </div>
       <aside class="fp-side" id="fpside"></aside>
-    </div>`, 'fp-modal');
+    </div>${fp2 ? '<img class="fp2-sf" src="assets/fish2/scene_frame.webp" alt="" draggable="false">' : ''}`, fp2 ? 'fp-modal fp2' : 'fp-modal');
   fpRefreshSide(); fpAmbStart(); fpBgStart(); $('#fcast').onclick = fpAct; fpBtn();
   const lop = f.lastOp; // 上次已結算但還沒處理的結果：釣到未放生→補播領取卡；落空→提示一次
   if (lop && lop.hit && !lop.rel) fishReveal(lop);
@@ -576,7 +578,7 @@ function fishDex() {
 const GACHA_COST = 60;
 const gachaSt = () => ST.gacha || (ST.gacha = { day: '', free: 0, pulls: 0, best: -1 });
 function gachaPool() {
-  const pool = [], unowned = Object.keys(FURN).filter(k => FURN[k].price > 0 && !ST.owned[k]);
+  const pool = [], unowned = Object.keys(FURN).filter(k => furnSold(k) && !ST.owned[k]);
   unowned.forEach(k => { const r = FURN[k].r || 0; pool.push({ w: [40, 26, 16, 8, 3][r] || 10, k, type: 'furn' }); });
   pool.push({ w: 26, type: 'leaves', v: 30 }, { w: 9, type: 'leaves', v: 80 }, { w: 3, type: 'leaves', v: 150 });
   if (!(ST.items && ST.items.rename)) pool.push({ w: 2, type: 'item', v: 'rename' });
@@ -628,9 +630,9 @@ const otterSt = () => ST.otter || (ST.otter = { tix: 0, shells: 0, taskDay: '', 
 /* 五級蛋殼：等級機率為總機率，同級兩件各占一半；重複換貝殼 1/2/4/8/15、兌換價 5/10/20/35/60 */
 const OT_TIERS = [
   { n: '綠葉蛋', w: 60, shell: 1, cost: 5, items: ['lilyrug', 'shelldeco'] },
-  { n: '藍星蛋', w: 25, shell: 2, cost: 10, items: ['starlamp', 'framepond'] },
-  { n: '紫月蛋', w: 11, shell: 4, cost: 20, items: ['moonbox', 'maplewin'] },
-  { n: '金冠蛋', w: 3, shell: 8, cost: 35, items: ['koifount', 'fireflylamp'] },
+  { n: '藍星蛋', w: 25, shell: 2, cost: 10, items: ['starlamp', 'framepond', 'pearllamp', 'crystalbottle', 'fishbowl', 'frogchime', 'jellybottle', 'aquajar', 'tropicbowl', 'cloudpot', 'bottlemsg', 'mushlamp', 'snailjar', 'starjar', 'snowglobe', 'teaset', 'moonchime'] },
+  { n: '紫月蛋', w: 11, shell: 4, cost: 20, items: ['moonbox', 'maplewin', 'lilyfount', 'moonfirefly', 'otterboat', 'mushdome', 'waterwheel', 'lilyduck', 'bonsaipond', 'shellfount', 'bamboospout', 'ottercup', 'lotusbox', 'wishwell', 'birdbath'] },
+  { n: '金冠蛋', w: 3, shell: 8, cost: 35, items: ['koifount', 'fireflylamp', 'otterfloat', 'otterbath', 'otterhammock', 'windmill', 'crystalfall', 'otterfish', 'otterlily', 'lightboat'] },
   { n: '彩虹蛋', w: 1, shell: 15, cost: 60, items: ['startank'] },
 ];
 const OT_EGG = ['leaf', 'star', 'moon', 'crown', 'rainbow'];
@@ -651,7 +653,16 @@ function otterPull() {
 let OTRUN = 0, OT_BUSY = 0; /* OTRUN 只增不減當場次 token；OT_BUSY 才是「動畫播放中」旗標，結束要歸零才能再抽 */
 /* 玻璃球裡隨機排滿扭蛋（五級蛋混合，兩層堆疊） */
 function otDome() {
-  const eggs = [];
+  const eggs = [], m2 = !!document.querySelector('.otm2');
+  if (m2) { /* 設計稿版大扭蛋機（assets/gacha2/machine.webp）：玻璃球約 x 21–79%、底部 y 約 53% */
+    for (let i = 0; i < 18; i++) {
+      const t = OT_EGG[Math.floor(Math.random() * OT_EGG.length)], row = i / 6 | 0;
+      const x = 31 + (i % 6) * 7.6 + (row % 2) * 3 + Math.random() * 2 - 1, y = 37 + row * 5 + Math.random() * 1.5 - (x - 50) * (x - 50) / 140;
+      const sz = 12 + row * 1 + Math.random() * 1.5, r = (Math.random() * 30 - 15).toFixed(0);
+      eggs.push(`<img class="oteggi" src="assets/eggc-${t}.webp" style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%;width:${sz.toFixed(1)}%;z-index:${row};transform:translate(-50%,-50%) rotate(${r}deg)" alt="">`);
+    }
+    return eggs.join('');
+  }
   for (let i = 0; i < 18; i++) {
     const t = OT_EGG[Math.floor(Math.random() * OT_EGG.length)];
     const row = i / 6 | 0;                                            // 三層：後排小顆在上、前排大顆在下
@@ -665,8 +676,10 @@ function otRefill() {  /* 抽完自動補充：重新隨機排滿，淡入 */
   const d = document.querySelector('.oteggs'); if (!d) return;
   d.innerHTML = otDome(); d.classList.remove('fill'); void d.offsetWidth; d.classList.add('fill');
 }
+const OT_M2 = () => !!document.querySelector('.otm2');
 function otterGacha() {
   sfx('tap'); const o = otterSt();
+  if (!matchMedia('(max-width:760px)').matches) return otterGacha2(o);
   modal(`<h2>🥚 水獺扭蛋攤</h2>
     <p class="mnote center">小水獺：「用釣魚任務拿到的券轉一顆蛋，把池塘的紀念品帶回小屋吧！」</p>
     <div class="otstage" id="otst">
@@ -686,6 +699,35 @@ function otterGacha() {
   if (!o.seen) { o.seen = 1; save(); document.querySelector('[data-ot=how]').classList.add('on'); document.querySelector('[data-ot=prize]').classList.remove('on'); }
   document.querySelectorAll('[data-ot]').forEach(b => b.onclick = () => { document.querySelectorAll('[data-ot]').forEach(x => x.classList.toggle('on', x === b)); otterInfo(b.dataset.ot); sfx('tap'); });
   $('#otgo').onclick = otterGo;
+  if (typeof fpSay === 'function' && document.getElementById('fpsay')) fpSay('轉一顆蛋，把池塘的紀念品帶回小屋吧！');
+}
+/* 水獺扭蛋攤（設計稿版，2026-12-23）：外框 assets/gacha2/frame.webp（1133×872）；左邊大扭蛋機，右邊券數、轉蛋按鈕與資訊。
+   轉蛋規則、機率、貝殼兌換都沿用上面的函式；手機寬度維持原版。 */
+function otterGacha2(o) {
+  document.querySelector('#mbox').className = 'mbox otm2'; /* 讓 otDome() 先知道要用新版排法 */
+  modal(`<h2 class="ot2-h">水獺扭蛋攤</h2>
+    <div class="otstage ot2st" id="otst">
+      <div class="oteggs fill">${otDome()}</div>
+      <img class="otmach" id="otmach" src="assets/gacha2/mach0.webp" alt="">
+      <div class="otegg" id="otegg" hidden></div>
+      <img class="otspark" id="otspark" src="assets/ot-spark.webp" alt="" hidden>
+    </div>
+    <div class="ot2-tix" aria-live="polite">轉蛋券 ×<b id="ottix">${o.tix}</b></div>
+    <button class="ot2-go otgo" id="otgo" type="button" ${o.tix ? '' : 'disabled'}><img class="otico" src="assets/eggc-leaf.webp" alt="">轉一次・1 張券</button>
+    <div class="ot2-row">
+      <button type="button" data-ot="prize">🎁 本期獎品</button><button type="button" data-ot="odds">📊 機率</button>
+      <button type="button" data-ot="shell">🐚 貝殼 <b id="otshell">${o.shells}</b></button><button type="button" data-ot="how">📖 玩法</button>
+      <button type="button" class="ot2-skip" id="otskip" hidden>⏩ 跳過動畫</button>
+    </div>
+    <div id="otres" class="ot2-res"></div>
+    <div class="ot2-info" id="ot2info" hidden><button type="button" class="ot2-ix" id="ot2ix" aria-label="關閉">×</button><div id="otinfo"></div></div>`, 'otm2');
+  for (let i = 1; i < 8; i++) { const im = new Image(); im.src = `assets/gacha2/mach${i}.webp`; } /* 預先載入動畫畫格 */
+  const info = $('#ot2info');
+  const show = tab => { document.querySelectorAll('.ot2-row [data-ot]').forEach(x => x.classList.toggle('on', x.dataset.ot === tab)); info.hidden = false; otterInfo(tab); };
+  document.querySelectorAll('.ot2-row [data-ot]').forEach(b => b.onclick = () => { sfx('tap'); if (!info.hidden && b.classList.contains('on')) { info.hidden = true; b.classList.remove('on'); } else show(b.dataset.ot); });
+  $('#ot2ix').onclick = () => { sfx('tap'); info.hidden = true; document.querySelectorAll('.ot2-row [data-ot]').forEach(x => x.classList.remove('on')); };
+  $('#otgo').onclick = () => { info.hidden = true; document.querySelectorAll('.ot2-row [data-ot]').forEach(x => x.classList.remove('on')); otterGo(); };
+  if (!o.seen) { o.seen = 1; save(); show('how'); }
   if (typeof fpSay === 'function' && document.getElementById('fpsay')) fpSay('轉一顆蛋，把池塘的紀念品帶回小屋吧！');
 }
 function otterHowHTML() {
@@ -736,13 +778,25 @@ function otterGo() {
   const eggOpen = () => { egg.innerHTML = `<img class="et" src="assets/egg-${eggK}-t.webp" alt=""><div class="otp"><svg viewBox="0 0 120 125">${FURN[k].draw()}</svg></div><img class="eb" src="assets/egg-${eggK}-b.webp" alt="">`; egg.classList.add('open'); };
   const rm = document.documentElement.classList.contains('rm') || matchMedia('(prefers-reduced-motion: reduce)').matches;
   const done = () => { if (run !== OTRUN) return; otterShow(k, ti, dup); };
-  skip.onclick = () => { if (run !== OTRUN) return; OTRUN++; clearInterval(OT.iv); OT.ts.forEach(clearTimeout); st.classList.remove('crank'); mach.src = 'assets/gacham-a.webp'; egg.className = 'otegg go'; eggOpen(); otterShow(k, ti, dup); };
+  skip.onclick = () => { if (run !== OTRUN) return; OTRUN++; clearInterval(OT.iv); OT.ts.forEach(clearTimeout); st.classList.remove('crank'); mach.src = OT_M2() ? 'assets/gacha2/mach0.webp' : 'assets/gacham-a.webp'; egg.style.visibility = ''; egg.className = 'otegg go'; eggOpen(); otterShow(k, ti, dup); };
   window.OT = window.OT || {}; OT.ts = [];
   if (rm) { egg.classList.add('go'); eggOpen(); done(); return; }
+  if (OT_M2()) { /* 設計稿版：8 格扭蛋機動畫（轉握把→蛋滾動→掉落→托盤發光），之後換成抽中等級的蛋在托盤裡打開 */
+    egg.classList.add('go'); egg.style.visibility = 'hidden';
+    [0, 160, 320, 480, 640, 800, 960, 1080].forEach((t, i) => OT.ts.push(setTimeout(() => { if (run === OTRUN) mach.src = `assets/gacha2/mach${i}.webp`; }, t)));
+    OT.ts.push(setTimeout(() => { if (run === OTRUN) sfx('tap'); }, 640));
+    OT.ts.push(setTimeout(() => { if (run !== OTRUN) return; mach.src = 'assets/gacha2/mach0.webp'; egg.style.visibility = ''; egg.classList.add('shake'); }, 1250));
+    OT.ts.push(setTimeout(() => { if (run !== OTRUN) return; egg.classList.remove('shake'); eggOpen();
+      const sp = $('#otspark'); sp.hidden = false; sp.classList.add('on');
+      sfx(ti >= 3 ? 'win' : 'ok'); if (ti >= 3) { try { celebrate(true); } catch (e) { } }
+    }, 1800));
+    OT.ts.push(setTimeout(done, 2150));
+    return;
+  }
   /* 1. 轉握把：機身兩幀切換＋蛋在玻璃球裡滾動 */
   st.classList.add('crank');
-  let flip = 0; OT.iv = setInterval(() => { flip ^= 1; mach.src = `assets/gacham-${flip ? 'b' : 'a'}.webp`; }, 160);
-  OT.ts.push(setTimeout(() => { if (run !== OTRUN) return; clearInterval(OT.iv); st.classList.remove('crank'); mach.src = 'assets/gacham-a.webp';
+  let flip = 0; OT.iv = setInterval(() => { flip ^= 1; if (!OT_M2()) mach.src = `assets/gacham-${flip ? 'b' : 'a'}.webp`; }, 160);
+  OT.ts.push(setTimeout(() => { if (run !== OTRUN) return; clearInterval(OT.iv); st.classList.remove('crank'); if (!OT_M2()) mach.src = 'assets/gacham-a.webp';
     /* 2. 抽中的蛋從玻璃球往下掉進木托盤，輕彈停住 */
     egg.classList.add('go'); sfx('tap');
   }, 640));
@@ -755,19 +809,30 @@ function otterGo() {
   }, 1750));
   OT.ts.push(setTimeout(done, 2100));
 }
+/* 設計稿版結果卡：金框展示＋狀態區別（首次＝全新收藏；重複＝已自動換成貝殼，不再顯示收進背包／擺放） */
+function otCard2(f, ti, dup, tier, o) {
+  return `<div class="ot2card r${ti}${dup ? ' dup' : ''}"><b class="ot2c-t">扭蛋結果</b>
+    <div class="ot2c-art"><svg viewBox="0 0 120 125">${f.draw()}</svg><i class="sp a">✦</i><i class="sp b">✦</i><i class="sp c">✦</i><i class="sp d">✦</i></div>
+    <div class="ot2c-info"><b class="ot2c-nm">${f.name}</b><div class="ot2c-chips">${rchip(ti)}${typeof furnTagChip === 'function' ? furnTagChip(f) : ''}</div>
+      ${dup ? `<p class="ot2c-st">已收藏，換成 ${tier.shell} 枚貝殼</p><p class="ot2c-shell"><img src="assets/ot-shell.webp" alt="">貝殼餘額 <b>${o.shells}</b> 枚</p>`
+        : `<p class="ot2c-st new">✨ 全新收藏</p><p class="ot2c-use">${f.use || '已放進小屋背包'}</p>`}</div>
+    <div class="ot2c-btns">${dup ? '<button type="button" class="ot2c-b ok" id="otok">✔ 知道了</button>'
+      : '<button type="button" class="ot2c-b bag" id="otbag">🎒 收進背包</button><button type="button" class="ot2c-b home" id="othouse">🏠 去小屋擺放</button>'}</div></div>`;
+}
 function otterShow(k, ti, dup) {
   OT_BUSY = 0; /* 不管正常播完、跳過還是視窗中途被關，都先解除「播放中」 */
   const res = $('#otres'), skip = $('#otskip'); if (!res) return;
   const o = otterSt(), f = FURN[k], tier = OT_TIERS[ti];
   if (skip) skip.hidden = true;
-  res.innerHTML = `<div class="gprize r${ti} otcard">${!dup ? '<i class="fb-anim fp-new"><img src="assets/fnew.webp" alt="NEW"></i>' : ''}
+  if (OT_M2()) res.innerHTML = otCard2(f, ti, dup, tier, o); else res.innerHTML = `<div class="gprize r${ti} otcard">${!dup ? '<i class="fb-anim fp-new"><img src="assets/fnew.webp" alt="NEW"></i>' : ''}
     <svg viewBox="0 0 120 125">${f.draw()}</svg><b>${f.name}</b>${rchip(ti)}${typeof furnTagChip === 'function' ? furnTagChip(f) : ''}
     ${dup ? `<i class="otdup">已收藏，換成 ${tier.shell} 枚貝殼</i><span class="otshells">🐚 貝殼餘額 ${o.shells} 枚</span>` : `<small class="fuse">${f.use || ''}</small>`}
     <div class="row center" style="margin-top:6px"><button class="btn sm" id="otbag">🎒 收進背包</button><button class="btn sm main" id="othouse">🏠 去小屋擺放</button></div></div>`;
   $('#ottix').textContent = o.tix; $('#otshell').textContent = o.shells;
   $('#otgo').disabled = !o.tix;
-  $('#otbag').onclick = () => { res.innerHTML = ''; sfx('ok'); toast(`「${f.name}」收進小屋背包了`); };
-  $('#othouse').onclick = () => { closeModal(); HMODE = 'deco'; goHouse(); toast(`背包裡找到「${f.name}」，拖進房間吧！`); };
+  if ($('#otok')) $('#otok').onclick = () => { res.innerHTML = ''; sfx('ok'); };
+  if ($('#otbag')) $('#otbag').onclick = () => { res.innerHTML = ''; sfx('ok'); toast(`「${f.name}」收進小屋背包了`); };
+  if ($('#othouse')) $('#othouse').onclick = () => { closeModal(); HMODE = 'deco'; goHouse(); toast(`背包裡找到「${f.name}」，拖進房間吧！`); };
   const eg = $('#otegg'); eg.className = 'otegg go open';
   otRefill();   /* 扭完自動補充：玻璃球重新排滿蛋 */
   setTimeout(() => res.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 80);
@@ -892,6 +957,49 @@ Object.assign(FURN, {
   floorlamp: { name: '落地燈', cat: 'L', r: 1, w: 0.7, price: 240, act: 'lamp', new: 1, prevs: PS2, use: '點一下開關燈，房間跟著變亮', draw: (p, v) => FURN_ART('floorlamp', v || (typeof HFX !== 'undefined' && HFX.lamp ? 'v1-2' : 'v1-1')) },
   plantpot: { name: '小盆栽', cat: 'P', r: 0, w: 0.8, price: 160, act: 'green', new: 1, prevs: PS2, use: '點一下，葉子輕輕搖晃', draw: (p, v) => FURN_ART('plantpot', v || 'v1-1') },
   shopsign: { name: '甜點店招牌', cat: 'S', r: 1, w: 0.9, price: 260, act: 'pretty', new: 1, prevs: PS2, use: '甜點店今天也開張囉', draw: (p, v) => FURN_ART('shopsign', v || 'v1-1') },
+});
+/* 水獺扭蛋攤動態收藏獎品（2026-12-23）：assets/otp/<key>-0..3.webp 四格循環動畫，畫格時間依設計建議。
+   四張圖疊在一起，CSS 依序切換不透明度（.otpf）；減少動態時只顯示第一格。 */
+const FURN_ANI = (k, ms) => [0, 1, 2, 3].map(i => `<image class="otpf" href="assets/otp/${k}-${i}.webp" x="0" y="-7" width="120" height="125" preserveAspectRatio="xMidYMax meet" style="${i ? 'opacity:0;' : ''}animation-duration:${ms * 4}ms;animation-delay:${i * ms - ms * 4}ms"/>`).join('');
+Object.assign(FURN, {
+  pearllamp: { name: '珍珠貝殼夜燈', cat: 'L', r: 1, w: 0.8, price: 220, act: 'lamp', new: 1, use: '珍珠會慢慢發光，點一下開關夜燈', draw: () => FURN_ANI('pearllamp', 250) },
+  crystalbottle: { name: '水晶泡泡瓶', cat: 'C', r: 1, w: 0.6, price: 220, new: 1, use: '瓶子裡的小氣泡一顆顆往上冒', draw: () => FURN_ANI('crystalbottle', 180) },
+  fishbowl: { name: '悠游小魚缸', cat: 'S', r: 1, w: 0.8, price: 240, new: 1, use: '小金魚在魚缸裡左右游來游去', draw: () => FURN_ANI('fishbowl', 300) },
+  lilyfount: { name: '迷你睡蓮噴泉', cat: 'S', r: 2, w: 1.1, price: 320, new: 1, use: '睡蓮噴泉流水不停，水波一圈圈擴散', draw: () => FURN_ANI('lilyfount', 200) },
+  moonfirefly: { name: '月光螢火蟲燈', cat: 'L', r: 2, w: 0.8, price: 320, new: 1, use: '螢火蟲的暖光一明一暗，點一下開關燈', draw: () => FURN_ANI('moonfirefly', 400) },
+  otterfloat: { name: '漂浮小水獺', cat: 'S', r: 3, w: 1.2, price: 600, act: 'pretty', new: 1, use: '小水獺抱著石頭，在泳圈上悠哉漂浮', draw: () => FURN_ANI('otterfloat', 350) },
+  /* 第三、四批（名稱／稀有度／畫格時間為暫定，可再調整） */
+  frogchime: { name: '青蛙荷葉風鈴', cat: 'S', r: 1, w: 0.6, wall: true, price: 220, new: 1, use: '風一吹，小青蛙風鈴叮叮噹噹響', draw: () => FURN_ANI('frogchime', 300) },
+  jellybottle: { name: '水母星光瓶', cat: 'C', r: 1, w: 0.5, price: 220, new: 1, use: '瓶子裡的小水母慢慢漂上漂下', draw: () => FURN_ANI('jellybottle', 300) },
+  aquajar: { name: '水草生態瓶', cat: 'C', r: 1, w: 0.6, price: 220, new: 1, use: '水草輕輕搖，小氣泡一顆顆冒上來', draw: () => FURN_ANI('aquajar', 300) },
+  tropicbowl: { name: '熱帶魚小魚缸', cat: 'S', r: 1, w: 0.8, price: 240, new: 1, use: '三條小熱帶魚在魚缸裡游來游去', draw: () => FURN_ANI('tropicbowl', 300) },
+  otterboat: { name: '水獺划船音樂盒', cat: 'S', r: 2, w: 1.0, price: 320, act: 'music', new: 1, use: '小水獺划著葉子船，音樂盒叮咚播放', draw: () => FURN_ANI('otterboat', 250) },
+  mushdome: { name: '發光蘑菇玻璃罩', cat: 'C', r: 2, w: 0.8, price: 320, new: 1, use: '玻璃罩裡的小蘑菇輪流發出藍紫色的光', draw: () => FURN_ANI('mushdome', 400) },
+  waterwheel: { name: '森林小水車', cat: 'S', r: 2, w: 1.1, price: 320, new: 1, use: '水流不停，木水車慢慢轉動', draw: () => FURN_ANI('waterwheel', 200) },
+  lilyduck: { name: '睡蓮小鴨音樂盆', cat: 'S', r: 2, w: 1.0, price: 320, act: 'music', new: 1, use: '小鴨在睡蓮旁游一圈，音符跟著飄起來', draw: () => FURN_ANI('lilyduck', 300) },
+  bonsaipond: { name: '彩虹露珠盆景', cat: 'P', r: 2, w: 1.0, price: 320, new: 1, use: '荷葉上的露珠閃著彩虹光，滴進小水池', draw: () => FURN_ANI('bonsaipond', 350) },
+  otterbath: { name: '水獺泡澡木桶', cat: 'S', r: 3, w: 1.0, price: 600, act: 'pretty', new: 1, use: '小水獺泡在熱水裡，冒著暖暖的蒸氣', draw: () => FURN_ANI('otterbath', 350) },
+  otterhammock: { name: '葉子吊床小水獺', cat: 'S', r: 3, w: 1.0, price: 600, act: 'pretty', new: 1, use: '小水獺在葉子吊床上睡午覺，輕輕晃呀晃', draw: () => FURN_ANI('otterhammock', 400) },
+  windmill: { name: '水獺葉子風車', cat: 'S', r: 3, w: 1.1, price: 600, act: 'pretty', new: 1, use: '葉子風車轉呀轉，小水獺在旁邊幫忙打水', draw: () => FURN_ANI('windmill', 250) },
+  /* 第五、六批（名稱／稀有度／畫格時間為暫定） */
+  cloudpot: { name: '雲朵澆花盆栽', cat: 'P', r: 1, w: 0.7, price: 220, new: 1, use: '小雲朵飄在盆栽上，下起細細的小雨', draw: () => FURN_ANI('cloudpot', 300) },
+  bottlemsg: { name: '漂流瓶紙船罐', cat: 'C', r: 1, w: 0.7, price: 220, new: 1, use: '罐子裡的紙船和漂流瓶隨著水波搖晃', draw: () => FURN_ANI('bottlemsg', 300) },
+  mushlamp: { name: '夢幻蘑菇燈罩', cat: 'L', r: 1, w: 0.6, price: 220, act: 'lamp', new: 1, use: '玻璃罩裡的小蘑菇換著顏色發光', draw: () => FURN_ANI('mushlamp', 400) },
+  snailjar: { name: '蝸牛小森林罐', cat: 'C', r: 1, w: 0.6, price: 220, new: 1, use: '小蝸牛在玻璃罐裡的樹枝上慢慢爬', draw: () => FURN_ANI('snailjar', 400) },
+  starjar: { name: '星光瓶提燈', cat: 'L', r: 1, w: 0.6, price: 220, act: 'lamp', new: 1, use: '瓶子裡的星光一閃一閃，點一下開關燈', draw: () => FURN_ANI('starjar', 400) },
+  snowglobe: { name: '雪景水晶球', cat: 'C', r: 1, w: 0.6, price: 220, new: 1, use: '水晶球裡的小木屋下著雪', draw: () => FURN_ANI('snowglobe', 400) },
+  teaset: { name: '倒茶小茶壺組', cat: 'F', r: 1, w: 0.7, price: 220, act: 'pretty', new: 1, use: '小茶壺自己倒茶，茶杯冒著熱氣', draw: () => FURN_ANI('teaset', 300) },
+  moonchime: { name: '月亮水晶風鈴', cat: 'S', r: 1, w: 0.6, wall: true, price: 220, new: 1, use: '月亮和水晶吊飾輕輕搖，鈴鐺叮噹響', draw: () => FURN_ANI('moonchime', 350) },
+  shellfount: { name: '海螺水獺噴泉', cat: 'S', r: 2, w: 1.0, price: 320, act: 'fountain', new: 1, use: '石雕小水獺捧著海螺，噴出一道水柱', draw: () => FURN_ANI('shellfount', 250) },
+  bamboospout: { name: '竹筒流水', cat: 'S', r: 2, w: 1.0, price: 320, act: 'fountain', new: 1, use: '竹筒裝滿水就咚一聲倒進石盆', draw: () => FURN_ANI('bamboospout', 250) },
+  ottercup: { name: '茶杯小水獺', cat: 'S', r: 2, w: 0.7, price: 320, act: 'pretty', new: 1, use: '小水獺泡在茶杯裡，頭上冒著熱氣', draw: () => FURN_ANI('ottercup', 350) },
+  lotusbox: { name: '蓮花音樂盒', cat: 'S', r: 2, w: 0.8, price: 320, act: 'music', new: 1, use: '轉一轉發條，蓮花音樂盒飄出音符', draw: () => FURN_ANI('lotusbox', 300) },
+  wishwell: { name: '森林許願井', cat: 'S', r: 2, w: 0.9, price: 320, act: 'pretty', new: 1, use: '轉動轆轤，水桶慢慢放進井裡', draw: () => FURN_ANI('wishwell', 300) },
+  birdbath: { name: '小鳥戲水盆', cat: 'S', r: 2, w: 0.9, price: 320, act: 'pretty', new: 1, use: '小鳥飛來石盆裡玩水，濺起小水花', draw: () => FURN_ANI('birdbath', 300) },
+  crystalfall: { name: '水晶瀑布石景', cat: 'S', r: 3, w: 1.2, price: 600, act: 'fountain', new: 1, use: '瀑布從水晶岩間流下，閃著彩色的光', draw: () => FURN_ANI('crystalfall', 200) },
+  otterfish: { name: '浮木釣魚小水獺', cat: 'S', r: 3, w: 1.2, price: 600, act: 'pretty', new: 1, use: '小水獺坐在浮木上，耐心等魚上鉤', draw: () => FURN_ANI('otterfish', 350) },
+  otterlily: { name: '荷葉提燈小水獺', cat: 'S', r: 3, w: 1.2, price: 600, act: 'pretty', new: 1, use: '小水獺躺在荷葉上，提燈暖暖地亮著', draw: () => FURN_ANI('otterlily', 400) },
+  lightboat: { name: '星光小木船', cat: 'S', r: 3, w: 1.3, price: 600, act: 'pretty', new: 1, use: '掛滿燈串的小木船在水面輕輕搖晃', draw: () => FURN_ANI('lightboat', 350) },
 });
 /* 舊家具依分類＋名稱自動配上互動與用途，讓每件家具點了都有反應 */
 Object.entries(FURN).forEach(([k, f]) => {
