@@ -1670,7 +1670,7 @@ function toolUpdate() {
     return;
   }
   const witem = kindOf(FURN[it.id]) === 'wall';
-  t.innerHTML = `<b>${FURN[it.id].name}</b>${rchip(FURN[it.id].r || 0)}
+  t.innerHTML = `<span class="tbthumb"><svg viewBox="0 0 120 125">${FURN[it.id].draw()}</svg></span><b>${FURN[it.id].name}</b>${rchip(FURN[it.id].r || 0)}
     <button class="tb" data-t="mL">◀<span>左移</span></button><button class="tb" data-t="mU">▲<span>後移</span></button><button class="tb" data-t="mD">▼<span>前移</span></button><button class="tb" data-t="mR">▶<span>右移</span></button>
     <button class="tb" data-t="flip">🔄<span>翻面</span></button>${witem ? '' : '<button class="tb" data-t="rot">🔃<span>側轉</span></button>'}<button class="tb" data-t="big">➕<span>放大</span></button><button class="tb" data-t="small">➖<span>縮小</span></button>
     <button class="tb" data-t="store">📦<span>收回</span></button><button class="tb ok" data-t="done">✅<span>完成</span></button>`;
@@ -1722,6 +1722,15 @@ const extImg = l => { const [w, h] = SC_DIM['ext' + l]; return `<svg viewBox="0 
 function upUpdate() {
   const box = $('#hup'); if (!box) return; const D = HD(), lv = D.lv;
   const gridTxt = l => HLV[l].rooms.map(k => `${ROOMS[k].c}×${ROOMS[k].r}`).join('＋');
+  if (hz2()) {
+    box.innerHTML = `<div class="h2ph"><b>小屋升級</b><button class="h2back" data-back aria-label="回到小屋">⬅</button></div><div class="hlv2s">${(lv >= 4 ? [1, 2, 3, 4, 5] : [1, 2, 3, 4]).map(l => {
+      const st = l < lv ? 'done' : l === lv ? 'now' : l === lv + 1 && !VIEW ? 'next' : 'lock';
+      const foot = st === 'done' ? '<span class="hlvb done">✔ 已完成</span>' : st === 'now' ? '<span class="hlvb now">✨ 目前 ✨</span>' : st === 'next' ? '<button class="hlvb go" id="hupBtn">升級 ⬆️</button>' : '<span class="hlvb lock">🔒 尚未解鎖</span>';
+      return `${l > 1 ? '<i class="hlvar">➜</i>' : ''}<div class="hlv2 ${st}">${extImg(l)}<b class="hlvn">Lv.${l} ${HLV[l].name}</b><small>${HLV[l].rooms.length} 個房間・${gridTxt(l)} 格</small>${st === 'next' ? `<small class="hcost">🍃 需要 ${HLV[l].cost}・🏅 ${HLV[l].medals} 枚徽章</small>` : '<small class="hcost"></small>'}${foot}</div>`; }).join('')}</div>`;
+    if ($('#hupBtn')) $('#hupBtn').onclick = doUpgrade;
+    box.querySelectorAll('[data-back]').forEach(b => b.onclick = () => { sfx('tap'); goHouse(); });
+    return;
+  }
   box.innerHTML = `<div class="hupt">🏡 小屋升級</div>${[1, 2, 3, 4, 5].map(l => `<div class="hlv ${l === lv ? 'now' : l < lv ? 'done' : 'lock'}">${extImg(l)}<div class="hlvi"><b>Lv.${l} ${HLV[l].name}</b><small>${HLV[l].rooms.length} 個房間・${gridTxt(l)} 格</small>${l === lv ? '<i class="hnow">目前</i>' : !VIEW && l === lv + 1 ? `<small>需要 🍃 ${HLV[l].cost}・🏅 ${HLV[l].medals} 枚徽章</small><button class="btn sm main" id="hupBtn">升級 ⬆️</button>` : l < lv ? '<small>✓ 已完成</small>' : '<small>🔒</small>'}</div></div>`).join('')}`;
   if ($('#hupBtn')) $('#hupBtn').onclick = doUpgrade;
 }
@@ -1745,13 +1754,16 @@ const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(
 function petsHere() { const D = HD(), rs = HLV[D.lv].rooms; return Object.keys(PETS).filter(k => { const P = D.pets && D.pets[k]; if (!P || !P.home) return false; const r = rs.includes(P.room) ? P.room : rs[0]; return r === roomKey(); }); }
 function petUpdate() {
   const box = $('#hpet'); if (!box) return; const D = HD(), m = medalCount(), max = HLV[D.lv].pets, home = Object.keys(PETS).filter(k => D.pets && D.pets[k] && D.pets[k].home).length;
-  box.innerHTML = `<div class="hupt">🐾 我的寵物 <small>${home}/${max}</small></div>` + Object.keys(PETS).map(k => {
+  const h2 = hz2();
+  box.innerHTML = (h2 ? `<div class="h2ph"><b>我的寵物 <small>${home}/${max}</small></b><button class="h2back" data-back aria-label="回到小屋">⬅</button></div><div class="hpcs">` : `<div class="hupt">🐾 我的寵物 <small>${home}/${max}</small></div>`) + Object.keys(PETS).map(k => {
     const P = (D.pets && D.pets[k]) || {}, lock = !VIEW && m < PET_NEED[k], love = P.love || 0;
     if (VIEW && !P.home) return '';
     if (k === 'xdog' && !P.home && !(typeof mbOpen === 'function' && mbOpen())) return '';
     const pr = HLV[D.lv].rooms.includes(P.room) ? P.room : HLV[D.lv].rooms[0], where = P.home ? `住在${ROOMS[pr] ? ROOMS[pr].name : '小屋'}` : k === 'xdog' ? '🎄 聖誕限定' : '在森林玩';
+    if (hz2()) return `<div class="hpc2 ${lock ? 'lock' : ''} ${P.home ? 'home' : ''} ${!lock && !P.home ? 'can' : ''}"><div class="hpimg">${scImgBox('pet_' + k)}</div><div class="hpi2"><b>${PETS[k]}</b><div class="hlove"><span>❤️ ${love}</span><div class="hheart"><i style="width:${Math.min(100, love * 5)}%"></i></div></div>${lock ? `<div class="hneed">🔒 需要 ${PET_NEED[k]} 枚徽章</div>` : `<div class="hwhere">${P.home ? '🏠 ' : ''}${where}</div>`}${!VIEW && !lock ? `<button class="hpbtn ${P.home ? '' : 'go'}" data-pet="${k}">${P.home ? (pr === roomKey() ? '回森林' : '叫來這裡') : '入住'}</button>` : ''}</div>${lock ? '<i class="hlockic">🔒</i>' : ''}</div>`;
     return `<div class="hpc ${lock ? 'lock' : ''} ${P.home ? 'home' : ''}">${scImgBox('pet_' + k)}<div class="hpi"><b>${PETS[k]}</b><div class="hheart"><i style="width:${Math.min(100, love * 5)}%"></i></div><small>❤️ ${love}　${lock ? `🔒 需要 ${PET_NEED[k]} 枚徽章` : where}</small></div>${!VIEW && !lock ? `<button class="btn sm ${P.home ? '' : 'main'}" data-pet="${k}">${P.home ? (pr === roomKey() ? '回森林' : '叫來這裡') : '入住'}</button>` : ''}</div>`;
-  }).join('') + (VIEW ? '' : '<p class="dim">收集徽章可以解鎖新寵物；點房間裡的寵物摸摸牠，愛心會增加！房間裡有寵物碗會更開心喔。</p>');
+  }).join('') + (h2 ? '</div><p class="h2foot">🌿 收集徽章可解鎖新寵物，點房間裡的寵物摸摸牠，愛心會增加！房間裡有寵物碗會更開心喔 🌿</p>' : VIEW ? '' : '<p class="dim">收集徽章可以解鎖新寵物；點房間裡的寵物摸摸牠，愛心會增加！房間裡有寵物碗會更開心喔。</p>');
+  box.querySelectorAll('[data-back]').forEach(b => b.onclick = () => { sfx('tap'); goHouse(); });
   box.querySelectorAll('[data-pet]').forEach(b => b.onclick = () => {
     const k = b.dataset.pet, H = ST.house; H.pets[k] = H.pets[k] || { love: 0 }; const P = H.pets[k];
     if (P.home && !HLV[H.lv].rooms.includes(P.room)) P.room = HLV[H.lv].rooms[0];
@@ -1811,17 +1823,24 @@ function openVisit() {
   $('#vgo').onclick = () => { try { VIEW = readCode($('#vcode').value); closeModal(); PETPOS = {}; goHouse(true); sfx('ok'); } catch (e) { toast('代碼好像不對，再檢查一次喔！'); } };
 }
 /* ---------- 進入小屋 ---------- */
-function goHouse(keepView) {
+/* 設計稿版（2026-12-24）：寬螢幕 .hz.h2＝房間放大＋右側家具背包＋底部工具列；「我的寵物」「小屋升級」改成上方獨立頁籤（HTAB） */
+let HTAB = 'room';
+const hz2On = () => !matchMedia('(max-width:900px), (orientation:portrait)').matches;
+const hz2 = () => !!document.querySelector('.hz.h2');
+function goHouse(keepView, tab) {
   if (keepView !== true) VIEW = null;
   ensureHouse(); HSEL = -1; HUNDO = []; PETPOS = {};
-  const mode = VIEW ? '' : `<div class="hmodes"><button class="hm ${HMODE === 'deco' ? 'on' : ''}" data-m="deco">🛠️ 裝飾模式</button><button class="hm ${HMODE === 'view' ? 'on' : ''}" data-m="view">👀 欣賞模式</button>${typeof nmWallHtml === 'function' && nmWallHtml() ? '<button class="hm" id="nmWallBtn">🏅 徽章牆</button>' : ''}</div>`;
-  setScreen(`<div class="hz ${VIEW ? 'visiting' : ''}">
-    <div class="htop"><h1 class="house-title">動物小屋</h1>${mode}<span class="grow"></span>${VIEW && VIEW.u ? '<button class="btn sm" id="hlike">❤️ 按讚</button><button class="btn sm" id="hstamp">💌 留貼紙</button>' : ''}${VIEW ? '' : '<button class="btn sm" id="hgb">💌 留言本</button><button class="btn sm" id="hshare">📤 分享代碼</button>'}<button class="btn sm" id="hvisit">🔍 參觀同學</button>${VIEW ? '' : '<button class="btn sm main" id="hshop">🪑 家具店</button>'}</div>
+  const h2 = hz2On(); HTAB = !VIEW && h2 && (tab === 'pets' || tab === 'up') ? tab : 'room';
+  const onM = m => HTAB === 'room' && HMODE === m ? 'on' : '';
+  const mode = VIEW ? '' : `<div class="hmodes"><button class="hm ${onM('deco')}" data-m="deco">🛠️ 裝飾模式</button><button class="hm ${onM('view')}" data-m="view">👀 欣賞模式</button>${typeof nmWallHtml === 'function' && nmWallHtml() ? '<button class="hm" id="nmWallBtn">🏅 徽章牆</button>' : ''}${h2 ? `<button class="hm ${HTAB === 'pets' ? 'on' : ''}" data-tab="pets">🐾 我的寵物</button><button class="hm ${HTAB === 'up' ? 'on' : ''}" data-tab="up">🏡 小屋升級</button>` : ''}</div>`;
+  setScreen(`<div class="hz ${VIEW ? 'visiting' : ''} ${h2 ? 'h2 tab-' + HTAB : ''}">
+    <div class="htop"><h1 class="house-title">${h2 && !VIEW ? '我的小屋' : '動物小屋'}</h1>${mode}<span class="grow"></span>${VIEW && VIEW.u ? '<button class="btn sm" id="hlike">❤️ 按讚</button><button class="btn sm" id="hstamp">💌 留貼紙</button>' : ''}${VIEW ? '' : '<button class="btn sm" id="hgb">💌 留言本</button><button class="btn sm" id="hshare">📤 分享代碼</button>'}<button class="btn sm" id="hvisit">🔍 參觀同學</button>${VIEW ? '' : '<button class="btn sm main" id="hshop">🪑 家具店</button>'}</div>
     <aside class="hup" id="hup"></aside>
     <div class="hroom"><div class="hfloors" id="hfloors"></div><div class="hroombox"><svg viewBox="0 0 800 533" id="room" class="scene-svg"></svg></div><div class="htool" id="htool"></div></div>
     <aside class="hpet" id="hpet"></aside>
     <div class="hinv" id="hinv"></div></div>`, 'house');
   document.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { HMODE = b.dataset.m; HSEL = -1; sfx('tap'); goHouse(); });
+  document.querySelectorAll('.hmodes [data-tab]').forEach(b => b.onclick = () => { sfx('tap'); goHouse(false, b.dataset.tab); });
   { const w = $('#nmWallBtn'); if (w) w.onclick = () => { sfx('tap'); modal(nmWallHtml(), 'wide'); }; }
   if ($('#hshare')) $('#hshare').onclick = openShare;
   $('#hvisit').onclick = openVisit;
@@ -2240,6 +2259,7 @@ function matTake(k, n) {
   return barnTake(k, n);
 }
 const matIcon = (k, px = 22) => GOODS[k] ? (RANCH_UI_ICONS[k] ? `<img class="cimg" src="${RANCH_UI_ICONS[k]}" width="${px}" height="${px}" style="object-fit:contain" alt="${GOODS[k].n}" draggable="false">` : `<span class="matic" style="font-size:${px}px">${GOODS[k].ic}</span>`) : cropIcon(k, px);
+const RANCH_SCENE = { chicken: 1, sheep: 1, pig: 1, cow: 1 }; /* 2026-12-24 設計稿：圍欄卡用整張草地場景圖（assets/ranch2） */
 const ranchPenName = k => ({ chicken: '雞舍', sheep: '羊圈', cow: '牛棚', pig: '豬舍' }[k] || `${LIVESTOCK[k].n}舍`);
 const ranchHerdLabel = k => ({ chicken: '雞群', sheep: '羊群', cow: '牛群', pig: '豬群' }[k] || '動物群');
 function ranchPenDetailHTML(i, now = Date.now()) {
@@ -2332,11 +2352,11 @@ function drawPens() {
       <button type="button" class="ranch-animal-head" data-pen="${i}" aria-label="${home}，${p.animals.length}/${PEN_CAPACITY} 隻，點擊互動">
         <span><img src="${A.img}" alt="" draggable="false"><b>${home}</b></span><small>Lv.1 · ${p.animals.length}/${PEN_CAPACITY}</small>
       </button>
-      <div class="ranch-card-scene"><img class="ranch-card-building" src="${A.shopImg}" alt="" draggable="false"><img class="ranch-card-animal" src="${A.img}" alt="${A.n}" draggable="false"></div>
+      ${RANCH_SCENE[p.a] ? `<div class="ranch-card-scene has-art"><img class="ranch-card-art" src="assets/ranch2/scene_${p.a}.webp" alt="${A.n}" draggable="false"></div>` : `<div class="ranch-card-scene"><img class="ranch-card-building" src="${A.shopImg}" alt="" draggable="false"><img class="ranch-card-animal" src="${A.img}" alt="${A.n}" draggable="false"></div>`}
       <div class="ranch-card-facts">
         <span>👥 ${p.animals.length}/${PEN_CAPACITY} 隻</span>
         <span>${ranchIcon(A.prod)}可收成 ${counts.done}</span>
-        <span>${ranchIcon('clock')}最快：${fastest}</span>
+        <span>${ranchIcon('clock')}<em class="ranch-fast">最快：${fastest}</em></span>
       </div>
       <div class="ranch-pen-actions">
         <button class="ranch-action view" data-view-pen="${i}">🔍查看${ranchHerdLabel(p.a)}</button>
@@ -2634,7 +2654,7 @@ function goRanch() {
     </section>
     <section class="ranch-guide" aria-label="牧場玩法">
       <img src="assets/ranch/watercolor_chicken.webp" alt="" draggable="false">
-      <b id="rHelpText">孵化幼體 → 長大成體 → 整欄餵食 → 生產收成</b>
+      <b id="rHelpText" class="ranch-steps">${['孵化幼體', '長大成體', '整欄餵食', '生產收成'].map((t, i) => `${i ? '<i class="ranch-step-ar" aria-hidden="true">→</i>' : ''}<span class="ranch-step"><img src="assets/ranch2/step${i + 1}.webp" alt="" draggable="false">${t}</span>`).join('')}</b>
       <button class="ranch-guide-toggle" id="rHelpToggle" type="button" aria-expanded="false" aria-controls="rHelpDetail" aria-label="展開牧場說明">⌄</button>
       <div class="ranch-help-detail" id="rHelpDetail" hidden>
         <span>每欄最多 7 隻；幼體長大後才能餵食。餵食會使用倉庫作物或飼料袋，成體生產完成後可整欄收成。</span>

@@ -628,11 +628,11 @@ function gachaGo() {
 /* ================= 🥚 水獺扭蛋攤（釣魚轉蛋券） ================= */
 const otterSt = () => ST.otter || (ST.otter = { tix: 0, shells: 0, taskDay: '', expTix: 0, miles: [], last: null, seen: 0 });
 /* 五級蛋殼：等級機率為總機率，同級兩件各占一半；重複換貝殼 1/2/4/8/15、兌換價 5/10/20/35/60 */
-const OT_TIERS = [
-  { n: '綠葉蛋', w: 60, shell: 1, cost: 5, items: ['lilyrug', 'shelldeco'] },
-  { n: '藍星蛋', w: 25, shell: 2, cost: 10, items: ['starlamp', 'framepond', 'pearllamp', 'crystalbottle', 'fishbowl', 'frogchime', 'jellybottle', 'aquajar', 'tropicbowl', 'cloudpot', 'bottlemsg', 'mushlamp', 'snailjar', 'starjar', 'snowglobe', 'teaset', 'moonchime'] },
-  { n: '紫月蛋', w: 11, shell: 4, cost: 20, items: ['moonbox', 'maplewin', 'lilyfount', 'moonfirefly', 'otterboat', 'mushdome', 'waterwheel', 'lilyduck', 'bonsaipond', 'shellfount', 'bamboospout', 'ottercup', 'lotusbox', 'wishwell', 'birdbath'] },
-  { n: '金冠蛋', w: 3, shell: 8, cost: 35, items: ['koifount', 'fireflylamp', 'otterfloat', 'otterbath', 'otterhammock', 'windmill', 'crystalfall', 'otterfish', 'otterlily', 'lightboat'] },
+const OT_TIERS = [ /* 2026-12-24：新獎品分進綠葉蛋，並調高藍星／紫月／金冠蛋機率（彩虹蛋維持 1%） */
+  { n: '綠葉蛋', w: 50, shell: 1, cost: 5, items: ['lilyrug', 'shelldeco', 'cloudpot', 'bottlemsg', 'snailjar', 'snowglobe', 'teaset', 'moonchime', 'frogchime', 'aquajar'] },
+  { n: '藍星蛋', w: 28, shell: 2, cost: 10, items: ['starlamp', 'framepond', 'pearllamp', 'crystalbottle', 'fishbowl', 'jellybottle', 'tropicbowl', 'mushlamp', 'starjar'] },
+  { n: '紫月蛋', w: 15, shell: 4, cost: 20, items: ['moonbox', 'maplewin', 'lilyfount', 'moonfirefly', 'otterboat', 'mushdome', 'waterwheel', 'lilyduck', 'bonsaipond', 'shellfount', 'bamboospout', 'ottercup', 'lotusbox', 'wishwell', 'birdbath'] },
+  { n: '金冠蛋', w: 6, shell: 8, cost: 35, items: ['koifount', 'fireflylamp', 'otterfloat', 'otterbath', 'otterhammock', 'windmill', 'crystalfall', 'otterfish', 'otterlily', 'lightboat'] },
   { n: '彩虹蛋', w: 1, shell: 15, cost: 60, items: ['startank'] },
 ];
 const OT_EGG = ['leaf', 'star', 'moon', 'crown', 'rainbow'];
@@ -969,9 +969,9 @@ Object.assign(FURN, {
   moonfirefly: { name: '月光螢火蟲燈', cat: 'L', r: 2, w: 0.8, price: 320, new: 1, use: '螢火蟲的暖光一明一暗，點一下開關燈', draw: () => FURN_ANI('moonfirefly', 400) },
   otterfloat: { name: '漂浮小水獺', cat: 'S', r: 3, w: 1.2, price: 600, act: 'pretty', new: 1, use: '小水獺抱著石頭，在泳圈上悠哉漂浮', draw: () => FURN_ANI('otterfloat', 350) },
   /* 第三、四批（名稱／稀有度／畫格時間為暫定，可再調整） */
-  frogchime: { name: '青蛙荷葉風鈴', cat: 'S', r: 1, w: 0.6, wall: true, price: 220, new: 1, use: '風一吹，小青蛙風鈴叮叮噹噹響', draw: () => FURN_ANI('frogchime', 300) },
+  frogchime: { name: '青蛙荷葉風鈴', cat: 'S', r: 0, w: 0.6, wall: true, price: 220, new: 1, use: '風一吹，小青蛙風鈴叮叮噹噹響', draw: () => FURN_ANI('frogchime', 300) },
   jellybottle: { name: '水母星光瓶', cat: 'C', r: 1, w: 0.5, price: 220, new: 1, use: '瓶子裡的小水母慢慢漂上漂下', draw: () => FURN_ANI('jellybottle', 300) },
-  aquajar: { name: '水草生態瓶', cat: 'C', r: 1, w: 0.6, price: 220, new: 1, use: '水草輕輕搖，小氣泡一顆顆冒上來', draw: () => FURN_ANI('aquajar', 300) },
+  aquajar: { name: '水草生態瓶', cat: 'C', r: 0, w: 0.6, price: 220, new: 1, use: '水草輕輕搖，小氣泡一顆顆冒上來', draw: () => FURN_ANI('aquajar', 300) },
   tropicbowl: { name: '熱帶魚小魚缸', cat: 'S', r: 1, w: 0.8, price: 240, new: 1, use: '三條小熱帶魚在魚缸裡游來游去', draw: () => FURN_ANI('tropicbowl', 300) },
   otterboat: { name: '水獺划船音樂盒', cat: 'S', r: 2, w: 1.0, price: 320, act: 'music', new: 1, use: '小水獺划著葉子船，音樂盒叮咚播放', draw: () => FURN_ANI('otterboat', 250) },
   mushdome: { name: '發光蘑菇玻璃罩', cat: 'C', r: 2, w: 0.8, price: 320, new: 1, use: '玻璃罩裡的小蘑菇輪流發出藍紫色的光', draw: () => FURN_ANI('mushdome', 400) },
@@ -982,14 +982,14 @@ Object.assign(FURN, {
   otterhammock: { name: '葉子吊床小水獺', cat: 'S', r: 3, w: 1.0, price: 600, act: 'pretty', new: 1, use: '小水獺在葉子吊床上睡午覺，輕輕晃呀晃', draw: () => FURN_ANI('otterhammock', 400) },
   windmill: { name: '水獺葉子風車', cat: 'S', r: 3, w: 1.1, price: 600, act: 'pretty', new: 1, use: '葉子風車轉呀轉，小水獺在旁邊幫忙打水', draw: () => FURN_ANI('windmill', 250) },
   /* 第五、六批（名稱／稀有度／畫格時間為暫定） */
-  cloudpot: { name: '雲朵澆花盆栽', cat: 'P', r: 1, w: 0.7, price: 220, new: 1, use: '小雲朵飄在盆栽上，下起細細的小雨', draw: () => FURN_ANI('cloudpot', 300) },
-  bottlemsg: { name: '漂流瓶紙船罐', cat: 'C', r: 1, w: 0.7, price: 220, new: 1, use: '罐子裡的紙船和漂流瓶隨著水波搖晃', draw: () => FURN_ANI('bottlemsg', 300) },
+  cloudpot: { name: '雲朵澆花盆栽', cat: 'P', r: 0, w: 0.7, price: 220, new: 1, use: '小雲朵飄在盆栽上，下起細細的小雨', draw: () => FURN_ANI('cloudpot', 300) },
+  bottlemsg: { name: '漂流瓶紙船罐', cat: 'C', r: 0, w: 0.7, price: 220, new: 1, use: '罐子裡的紙船和漂流瓶隨著水波搖晃', draw: () => FURN_ANI('bottlemsg', 300) },
   mushlamp: { name: '夢幻蘑菇燈罩', cat: 'L', r: 1, w: 0.6, price: 220, act: 'lamp', new: 1, use: '玻璃罩裡的小蘑菇換著顏色發光', draw: () => FURN_ANI('mushlamp', 400) },
-  snailjar: { name: '蝸牛小森林罐', cat: 'C', r: 1, w: 0.6, price: 220, new: 1, use: '小蝸牛在玻璃罐裡的樹枝上慢慢爬', draw: () => FURN_ANI('snailjar', 400) },
+  snailjar: { name: '蝸牛小森林罐', cat: 'C', r: 0, w: 0.6, price: 220, new: 1, use: '小蝸牛在玻璃罐裡的樹枝上慢慢爬', draw: () => FURN_ANI('snailjar', 400) },
   starjar: { name: '星光瓶提燈', cat: 'L', r: 1, w: 0.6, price: 220, act: 'lamp', new: 1, use: '瓶子裡的星光一閃一閃，點一下開關燈', draw: () => FURN_ANI('starjar', 400) },
-  snowglobe: { name: '雪景水晶球', cat: 'C', r: 1, w: 0.6, price: 220, new: 1, use: '水晶球裡的小木屋下著雪', draw: () => FURN_ANI('snowglobe', 400) },
-  teaset: { name: '倒茶小茶壺組', cat: 'F', r: 1, w: 0.7, price: 220, act: 'pretty', new: 1, use: '小茶壺自己倒茶，茶杯冒著熱氣', draw: () => FURN_ANI('teaset', 300) },
-  moonchime: { name: '月亮水晶風鈴', cat: 'S', r: 1, w: 0.6, wall: true, price: 220, new: 1, use: '月亮和水晶吊飾輕輕搖，鈴鐺叮噹響', draw: () => FURN_ANI('moonchime', 350) },
+  snowglobe: { name: '雪景水晶球', cat: 'C', r: 0, w: 0.6, price: 220, new: 1, use: '水晶球裡的小木屋下著雪', draw: () => FURN_ANI('snowglobe', 400) },
+  teaset: { name: '倒茶小茶壺組', cat: 'F', r: 0, w: 0.7, price: 220, act: 'pretty', new: 1, use: '小茶壺自己倒茶，茶杯冒著熱氣', draw: () => FURN_ANI('teaset', 300) },
+  moonchime: { name: '月亮水晶風鈴', cat: 'S', r: 0, w: 0.6, wall: true, price: 220, new: 1, use: '月亮和水晶吊飾輕輕搖，鈴鐺叮噹響', draw: () => FURN_ANI('moonchime', 350) },
   shellfount: { name: '海螺水獺噴泉', cat: 'S', r: 2, w: 1.0, price: 320, act: 'fountain', new: 1, use: '石雕小水獺捧著海螺，噴出一道水柱', draw: () => FURN_ANI('shellfount', 250) },
   bamboospout: { name: '竹筒流水', cat: 'S', r: 2, w: 1.0, price: 320, act: 'fountain', new: 1, use: '竹筒裝滿水就咚一聲倒進石盆', draw: () => FURN_ANI('bamboospout', 250) },
   ottercup: { name: '茶杯小水獺', cat: 'S', r: 2, w: 0.7, price: 320, act: 'pretty', new: 1, use: '小水獺泡在茶杯裡，頭上冒著熱氣', draw: () => FURN_ANI('ottercup', 350) },

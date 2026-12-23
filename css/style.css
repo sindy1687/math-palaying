@@ -6314,3 +6314,217 @@ html.rm .otpf, html.am-off .otpf { animation:none; }
 .otm2 .ot2st .otegg { width:16.5%; }
 .otm2 .ot2st .otegg.go { top:75.4%; transition:none; }
 .otm2 .ot2st .otspark { top:66%; }
+
+/* ===== 我的小屋（設計稿版，2026-12-24）：寬螢幕 .hz.h2 — 房間約 70%＋右側家具背包＋底部工具列；寵物／升級為獨立頁籤 ===== */
+.tbthumb { display:none; }
+.hz.h2 { grid-template-columns:minmax(0,1fr) clamp(300px,31%,540px); grid-template-rows:auto minmax(0,1fr); grid-template-areas:"top top" "room inv"; gap:12px; padding:10px 12px 12px;
+  background:linear-gradient(180deg,#fbf4e2,#f3ead2); }
+.hz.h2 .htop { padding:6px 12px; border:2px solid #e6d3a8; border-radius:18px; background:linear-gradient(180deg,#fffdf4,#fbf2dc); box-shadow:0 3px 8px rgba(120,90,40,.12); gap:10px; }
+.hz.h2 .house-title { font-size:clamp(22px,2.2vw,32px); color:#5a3a1c; letter-spacing:.05em; margin-right:6px; }
+.hz.h2 .hmodes { gap:6px; padding:0; border:0; background:none; box-shadow:none; }
+.hz.h2 .hm { padding:8px 16px; border:2px solid #e2cfa6; border-radius:99px; background:#fffaf0; color:#5a3a1c; font-size:clamp(13px,1.05vw,17px); font-weight:900; box-shadow:0 2px 0 #e2cfa6; }
+.hz.h2 .hm.on { background:linear-gradient(180deg,#d9efb5,#b5dc85); border-color:#8dbb5c; color:#2f5417; box-shadow:0 2px 0 #7fa94e; }
+.hz.h2 .htop .btn { border-radius:99px; border:2px solid #e2cfa6; background:#fffaf0; font-size:clamp(12px,1vw,16px); padding:7px 14px; }
+.hz.h2 .htop #hshop { background:linear-gradient(180deg,#c9e79d,#9fcf68); border-color:#79a845; color:#24430b; }
+.hz.h2 .hup, .hz.h2 .hpet { display:none; }
+/* 房間 */
+.hz.h2 .hroom { position:relative; gap:10px; }
+.hz.h2 .hfloors { position:absolute; left:14px; top:10px; z-index:4; }
+.hz.h2 .hft { border:2px solid #e2cfa6; border-radius:99px; background:#fffaf0; padding:6px 16px; font-size:clamp(13px,1.1vw,18px); box-shadow:0 2px 6px rgba(90,60,20,.18); }
+.hz.h2 .hft.on { background:linear-gradient(180deg,#ffe7a3,#f6c96a); }
+.hz.h2 .hroombox { flex:1 1 0; min-height:0; aspect-ratio:800 / 533; width:auto; max-width:100%; align-self:center; border:4px solid #fffaf0; border-radius:22px;
+  box-shadow:0 0 0 3px #d9b98a, 0 6px 16px rgba(90,60,20,.22); }
+.hz.h2 .hroombox svg { width:100%; height:100%; max-height:none; }
+/* 底部工具列 */
+.hz.h2 .htool { flex:none; min-height:84px; gap:8px; padding:8px 12px; flex-wrap:nowrap; border:2px solid #e2cfa6; border-radius:18px; background:linear-gradient(180deg,#fffdf4,#fbf2dc); box-shadow:0 3px 8px rgba(120,90,40,.12); overflow-x:auto; }
+.hz.h2 .htool > b { font-size:clamp(14px,1.15vw,19px); color:#4f2f12; white-space:nowrap; }
+.hz.h2 .htool > .rar { flex:none; margin-right:auto; }
+.hz.h2 .tbthumb { display:block; flex:none; width:62px; height:62px; border-radius:14px; background:#f6ecd6; }
+.hz.h2 .tbthumb svg { width:100%; height:100%; }
+.hz.h2 .tb { flex:none; width:66px; height:66px; justify-content:center; gap:2px; border:2px solid #d9c29a; border-radius:14px; background:linear-gradient(180deg,#fffdf6,#f5e9d0); box-shadow:0 3px 0 #cdb185; font-size:24px; }
+.hz.h2 .tb span { font-size:13px; }
+.hz.h2 .tb:hover { filter:brightness(1.04); }
+.hz.h2 .tb:active { transform:translateY(2px); box-shadow:none; }
+.hz.h2 .tb.ok { background:linear-gradient(180deg,#d9efb5,#b5dc85); border-color:#8dbb5c; box-shadow:0 3px 0 #7fa94e; }
+.hz.h2 .hhint { font-size:clamp(13px,1vw,16px); color:#6b4a2a; font-weight:700; }
+/* 家具背包 */
+.hz.h2 .hinv { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); grid-template-rows:auto auto auto auto minmax(0,1fr) auto; gap:8px; align-content:stretch; padding:12px; overflow:hidden;
+  border:2px solid #e2cfa6; border-radius:20px; background:linear-gradient(180deg,#fffdf4,#fbf2dc); box-shadow:0 3px 8px rgba(120,90,40,.12); }
+.hz.h2 .htabs { display:contents; }
+.hz.h2 .hbagt { grid-column:1 / -1; order:0; display:flex; align-items:baseline; justify-content:space-between; gap:8px; font-size:clamp(18px,1.6vw,26px); font-weight:900; color:#4f2f12; margin:0 0 2px; }
+.hz.h2 .hcount { display:inline; font-size:clamp(12px,.95vw,15px); opacity:.8; color:#7a5a3a; }
+.hz.h2 .htab { grid-column:span 2; order:1; justify-content:center; gap:6px; padding:7px 6px; border:2px solid #e2cfa6; border-radius:99px; background:#fffaf0; color:#4f2f12; font-size:clamp(12px,1vw,16px); font-weight:900; box-shadow:0 2px 0 #e2cfa6; min-width:0; }
+.hz.h2 .htab span { overflow:hidden; text-overflow:ellipsis; }
+.hz.h2 .htab small { opacity:.75; }
+.hz.h2 .htab.on { background:linear-gradient(180deg,#ffe7a3,#f6c96a); border-color:#d9a443; }
+.hz.h2 #hLayBtn, .hz.h2 .htab.hdanger { grid-column:span 3; order:3; margin:0; padding:10px 6px; font-size:clamp(14px,1.25vw,20px); }
+.hz.h2 #hLayBtn { background:linear-gradient(180deg,#c9e79d,#9fcf68); border-color:#79a845; color:#24430b; box-shadow:0 3px 0 #79a845; }
+.hz.h2 .htab.hdanger { background:#fff6f0; border-color:#e8a58a; color:#b4452a; box-shadow:0 3px 0 #e8a58a; }
+.hz.h2 .hgrid, .hz.h2 .hempty { grid-column:1 / -1; order:2; min-height:0; }
+.hz.h2 .hgrid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); grid-auto-rows:max-content; gap:10px; overflow-y:auto; overflow-x:hidden; padding:4px 4px 8px; scroll-snap-type:none; }
+.hz.h2 .hitem { width:auto; padding:6px 4px 8px; gap:2px; border-width:2.5px; border-radius:16px; background:#fffdf8; box-shadow:0 3px 0 #d9c29a; font-size:clamp(12px,.95vw,15px); font-weight:900; touch-action:pan-y; }
+.hz.h2 .hitem svg { width:78%; height:auto; aspect-ratio:120 / 125; }
+.hz.h2 .hitem span { max-width:100%; }
+.hz.h2 .hitem .ftag { top:4px; right:4px; font-size:10px; }
+/* 頁籤面板共用 */
+.hz.h2.tab-pets .hroom, .hz.h2.tab-pets .hinv, .hz.h2.tab-up .hroom, .hz.h2.tab-up .hinv { display:none; }
+.hz.h2.tab-pets .hpet, .hz.h2.tab-up .hup { display:flex; flex-direction:column; grid-area:2 / 1 / 3 / 3; min-height:0; overflow:hidden; padding:14px 22px 16px; gap:12px;
+  border:3px solid #e2c48f; border-radius:26px; background:linear-gradient(180deg,#fffdf5,#fbf0d8); box-shadow:0 0 0 4px #fff7e4, 0 8px 22px rgba(90,60,20,.22); }
+.hz.h2 .h2ph { position:relative; display:flex; justify-content:center; align-items:center; flex:none; }
+.hz.h2 .h2ph > b { padding:8px 48px; border-radius:18px; border:3px solid #c99a5c; background:linear-gradient(180deg,#f8dcae,#eec58a); box-shadow:inset 0 2px 0 rgba(255,255,255,.5), 0 4px 0 #b9874a;
+  font-size:clamp(22px,2.4vw,38px); font-weight:900; color:#4f2f12; letter-spacing:.06em; }
+.hz.h2 .h2ph > b small { font-size:.7em; color:#6b4a2a; margin-left:8px; }
+.hz.h2 .h2back { position:absolute; right:0; top:50%; transform:translateY(-50%); width:56px; height:56px; border-radius:50%; border:3px solid #c99a5c; background:linear-gradient(180deg,#fff8ea,#f1dfbb);
+  font-size:26px; font-weight:900; color:#5a3a1c; cursor:pointer; box-shadow:0 3px 0 #b9874a; }
+.hz.h2 .h2foot { flex:none; margin:0 auto; padding:8px 26px; border-radius:99px; border:2px solid #e2cfa6; background:#fffaf0; color:#5a3a1c; font-weight:900; font-size:clamp(13px,1.15vw,18px); }
+/* 我的寵物：4 欄 × 2 列 */
+.hz.h2 .hpcs { flex:1; min-height:0; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); grid-auto-rows:minmax(0,1fr); gap:14px; overflow:auto; padding:4px; }
+.hz.h2 .hpc2 { position:relative; display:grid; grid-template-columns:44% 1fr; align-items:center; gap:8px; padding:10px 12px; border:2.5px solid #ead7b6; border-radius:20px; background:#fffdf8; box-shadow:0 3px 0 #e2cfa6; min-height:0; }
+.hz.h2 .hpc2.can { border-color:#9ccc6a; box-shadow:0 0 0 2px #dff0c6, 0 3px 0 #9ccc6a; }
+.hz.h2 .hpc2.lock { background:#efeee9; border-color:#d6d2c6; box-shadow:0 3px 0 #cfcabd; }
+.hz.h2 .hpimg { align-self:stretch; display:flex; align-items:center; justify-content:center; border-radius:16px; background:radial-gradient(ellipse at 50% 80%,#e3f1c8 0 45%,transparent 70%); }
+.hz.h2 .hpimg .hhouse { width:100%; height:auto; max-height:100%; }
+.hz.h2 .hpc2.lock .hpimg .hhouse { filter:grayscale(1) opacity(.6); }
+.hz.h2 .hpi2 { display:flex; flex-direction:column; gap:6px; min-width:0; }
+.hz.h2 .hpi2 > b { font-size:clamp(16px,1.5vw,24px); color:#4f2f12; }
+.hz.h2 .hlove { display:flex; align-items:center; gap:6px; font-weight:900; font-size:clamp(13px,1.05vw,17px); color:#5a3a1c; }
+.hz.h2 .hlove .hheart { flex:1; height:9px; margin:0; }
+.hz.h2 .hwhere, .hz.h2 .hneed { font-size:clamp(12px,.95vw,15px); font-weight:800; color:#5a3a1c; }
+.hz.h2 .hneed { padding:5px 10px; border-radius:99px; background:#fff8e6; border:1.5px solid #e6cf9a; color:#6b4a2a; }
+.hz.h2 .hpbtn { align-self:stretch; padding:8px 0; border-radius:99px; border:2.5px solid #8a6a4a; background:#fffaf0; color:#4f2f12; font:inherit; font-size:clamp(14px,1.2vw,19px); font-weight:900; cursor:pointer; box-shadow:0 3px 0 #8a6a4a; }
+.hz.h2 .hpbtn.go { border-color:#5e9a2e; background:linear-gradient(180deg,#a8d872,#74b13d); color:#fff; text-shadow:0 1px 0 rgba(30,70,10,.5); box-shadow:0 3px 0 #4d8526; }
+.hz.h2 .hpbtn:active { transform:translateY(2px); box-shadow:none; }
+.hz.h2 .hlockic { position:absolute; top:0; right:0; width:38px; height:38px; display:flex; align-items:center; justify-content:center; font-style:normal; font-size:18px; border-radius:0 18px 0 14px; background:#d9d5c9; }
+/* 小屋升級：橫向進化路線 */
+.hz.h2 .hlv2s { flex:1; min-height:0; display:flex; align-items:stretch; gap:6px; overflow-x:auto; padding:6px 4px; }
+.hz.h2 .hlvar { flex:none; align-self:center; font-style:normal; font-size:clamp(22px,2.4vw,38px); color:#f0b52e; text-shadow:0 2px 0 #b9862c; }
+.hz.h2 .hlv2 { flex:1 1 0; min-width:150px; display:flex; flex-direction:column; align-items:center; justify-content:space-between; gap:6px; padding:12px 10px 14px; text-align:center;
+  border:2.5px solid #e6d3b0; border-radius:22px; background:#fffdf8; box-shadow:0 3px 0 #e2cfa6; }
+.hz.h2 .hlv2 .hhouse { width:100%; height:auto; max-height:45%; flex:1 1 auto; min-height:0; }
+.hz.h2 .hlv2.lock .hhouse, .hz.h2 .hlv2.next .hhouse { filter:none; }
+.hz.h2 .hlv2.lock .hhouse { filter:grayscale(1) opacity(.55); }
+.hz.h2 .hlv2.now { border-color:#f0b84a; background:radial-gradient(ellipse at 50% 25%,#fff3c2,#fffaf0 70%); box-shadow:0 0 0 3px #ffe08a, 0 6px 16px rgba(220,160,40,.35); }
+.hz.h2 .hlvn { padding:5px 16px; border-radius:99px; border:2px solid #e2cfa6; background:#fffaf0; font-size:clamp(14px,1.35vw,22px); color:#4f2f12; white-space:nowrap; }
+.hz.h2 .hlv2 small { font-size:clamp(12px,1vw,16px); font-weight:800; color:#5a3a1c; }
+.hz.h2 .hlv2 .hcost { min-height:1.3em; color:#2f5e17; }
+.hz.h2 .hlvb { align-self:stretch; padding:9px 0; border-radius:99px; font-size:clamp(14px,1.3vw,21px); font-weight:900; border:2.5px solid; }
+.hz.h2 .hlvb.done { border-color:#9ccc6a; background:#eaf6da; color:#3f6e1f; }
+.hz.h2 .hlvb.now { border-color:#d9a443; background:linear-gradient(180deg,#ffe7a3,#f6c96a); color:#5a3713; }
+.hz.h2 .hlvb.go { border-color:#5e9a2e; background:linear-gradient(180deg,#a8d872,#74b13d); color:#fff; text-shadow:0 1px 0 rgba(30,70,10,.5); box-shadow:0 3px 0 #4d8526; cursor:pointer; font-family:inherit; }
+.hz.h2 .hlvb.lock { border-color:#c9c5ba; background:#e9e7e1; color:#6e6a60; }
+/* 新版小屋不捲頁：蓋過「電腦版可往下捲動」對 .hz 的 !important */
+.hz.h2 { position:absolute!important; inset:0!important; min-height:0!important; overflow:hidden!important; grid-template-rows:auto minmax(0,1fr)!important; }
+.hz.h2 .htop { flex-wrap:nowrap; }
+.hz.h2.visiting { grid-template-columns:minmax(0,1fr); grid-template-rows:auto minmax(0,1fr) auto!important; grid-template-areas:"top" "room" "inv"; }
+.hz.h2.visiting .hinv { display:block; padding:6px 14px; }
+.hz.h2.visiting .hview { padding:4px; font-size:clamp(14px,1.1vw,18px); }
+.hz.h2 .htool:empty { display:none; }
+.hz.h2 .htool { overflow:hidden; }
+.hz.h2 .tb { flex:0 1 66px; width:auto; min-width:40px; height:auto; aspect-ratio:1; max-height:66px; font-size:clamp(17px,1.5vw,24px); }
+.hz.h2 .tb span { font-size:clamp(10px,.8vw,13px); white-space:nowrap; }
+.hz.h2 .htool > b { flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; }
+.hz.h2 .tbthumb { width:clamp(40px,3.7vw,62px); height:clamp(40px,3.7vw,62px); }
+/* 矮螢幕（高 ≤600，例如瀏覽器放大）也維持新版：蓋過舊的直式堆疊規則 */
+.hz.h2 { display:grid!important; padding:8px 10px!important; gap:8px!important; }
+.hz.h2 > * { flex:initial; }
+.hz.h2 .hroom { order:0; display:flex; flex-direction:column; min-height:0; }
+.hz.h2 .hroombox { flex:1 1 0!important; min-height:0; }
+.hz.h2 .hroombox svg { width:100%!important; height:100%!important; max-height:none!important; }
+.hz.h2.tab-pets .hpet, .hz.h2.tab-up .hup { overflow:hidden!important; }
+@media (max-height:600px) {
+  .hz.h2 .htop { padding:4px 10px; }
+  .hz.h2 .hm, .hz.h2 .htop .btn { padding:5px 11px; font-size:13px; }
+  .hz.h2 .house-title { font-size:20px; }
+  .hz.h2 .htool { min-height:0; padding:5px 10px; }
+  .hz.h2 .tb { max-height:48px; }
+  .hz.h2 .hinv { padding:8px; gap:6px; }
+  .hz.h2 .htab { padding:4px 6px; font-size:12px; }
+  .hz.h2 #hLayBtn, .hz.h2 .htab.hdanger { padding:6px; font-size:14px; }
+  .hz.h2 .hbagt { font-size:17px; }
+  .hz.h2 .h2ph > b { padding:4px 36px; font-size:22px; }
+  .hz.h2 .h2back { width:40px; height:40px; font-size:20px; }
+  .hz.h2.tab-pets .hpet, .hz.h2.tab-up .hup { padding:8px 14px 10px; gap:8px; }
+  .hz.h2 .hpcs { gap:8px; }
+  .hz.h2 .hpc2 { padding:6px 8px; }
+  .hz.h2 .hpbtn, .hz.h2 .hlvb { padding:5px 0; }
+  .hz.h2 .h2foot { padding:4px 18px; font-size:12px; }
+}
+
+/* ===== 開心牧場（設計稿版，2026-12-24）：大招牌＋大資源列、牧場等級列、四步驟圖示、圍欄卡填滿一整排 ===== */
+.ranch-steps { display:contents; }
+.ranch-step { display:inline-flex; align-items:center; gap:4px; }
+.ranch-step img { display:none; }
+.ranch-card-scene.has-art { display:block; padding:0; border:0; background:#cfe7a8; }
+.ranch-card-art { width:100%; height:100%; object-fit:cover; display:block; }
+.ranch-fast { font-style:normal; }
+@media (min-width:901px) {
+  .farm.farm-refresh.ranch { grid-template-rows:clamp(96px,16vh,150px) clamp(62px,9.8vh,92px) clamp(46px,7.2vh,68px) minmax(0,1fr); gap:clamp(6px,1.06vh,10px); padding:clamp(4px,.9vh,8px) clamp(18px,2.2vw,36px) clamp(58px,9.1vh,86px); }
+  .ranch-bottom-fence { height:clamp(58px,9.1vh,86px); background-size:auto 100%; }
+  /* 招牌與資源 */
+  .ranch-topbar { grid-template-columns:clamp(240px,23vw,390px) minmax(0,1fr) clamp(110px,10vw,170px); align-self:stretch; }
+  .ranch-brand { width:100%; height:100%; }
+  .ranch-brand-small { font-size:clamp(13px,1.2vw,20px); }
+  .ranch-brand h1 { font-size:clamp(28px,3.2vw,54px); }
+  .ranch-mascot { width:32%; height:auto; left:-2%; bottom:6%; }
+  .ranch-resources { gap:clamp(8px,1vw,16px); }
+  .ranch-resource { height:clamp(46px,6.8vh,64px); min-width:clamp(78px,7vw,120px); padding:3px clamp(10px,1vw,18px); border-width:3px; font-size:clamp(19px,1.85vw,31px); box-shadow:0 4px 0 #9c5e2e; }
+  .ranch-resource img { width:clamp(36px,3.3vw,56px); height:clamp(36px,3.3vw,56px); }
+  .ranch-resource>span { width:clamp(24px,2vw,34px); height:clamp(24px,2vw,34px); font-size:clamp(18px,1.6vw,26px); }
+  .ranch-top-actions { gap:clamp(8px,1vw,16px); }
+  .ranch-top-actions button { width:clamp(46px,3.9vw,66px); height:clamp(46px,3.9vw,66px); font-size:clamp(26px,2.3vw,38px); border-width:4px; }
+  /* 牧場等級列 */
+  .ranch-level-card { grid-template-columns:clamp(70px,7vw,118px) auto minmax(180px,1fr) auto auto; gap:clamp(10px,1.4vw,24px); padding:4px clamp(12px,1.3vw,22px); border-width:4px; border-radius:26px; }
+  .ranch-level-art { width:100%; height:clamp(54px,8vh,84px); }
+  .ranch-level-title { font-size:clamp(22px,2.1vw,36px); }
+  .ranch-expbar { height:clamp(28px,4vh,38px); border-width:4px; }
+  .ranch-expbar span { font-size:clamp(15px,1.35vw,23px); }
+  .ranch-pen-count { font-size:clamp(17px,1.6vw,27px); }
+  .ranch-pen-count>span { font-size:clamp(26px,2.3vw,38px); }
+  .ranch-upgrade, .ranch-max-level { height:clamp(48px,7vh,68px); padding:0 clamp(18px,2.2vw,40px); font-size:clamp(23px,2.1vw,36px); border-width:4px; box-shadow:0 4px 0 #50852a; }
+  .ranch-upgrade .ranch-icon { width:clamp(34px,3vw,52px); height:clamp(34px,3vw,52px); }
+  /* 四步驟 */
+  .ranch-guide { width:auto!important; margin:0 clamp(16px,2.2vw,36px)!important; grid-template-columns:minmax(0,1fr) 38px; padding:0 clamp(14px,2vw,34px); border-width:3px; }
+  .ranch-guide>img { display:none; }
+  .ranch-guide>b.ranch-steps { display:flex; align-items:center; justify-content:center; gap:clamp(10px,2vw,36px); font-size:clamp(18px,1.75vw,30px); white-space:nowrap; }
+  .ranch-guide>b.ranch-steps::before, .ranch-guide>b.ranch-steps::after { content:'🌿'; font-size:.9em; opacity:.85; margin:0 auto; }
+  .ranch-guide>b.ranch-steps::after { transform:scaleX(-1); }
+  .ranch-step { gap:clamp(6px,1vw,16px); }
+  .ranch-step img { display:block; height:clamp(38px,6.6vh,64px); width:auto; }
+  .ranch-step-ar { font-style:normal; font-size:1.15em; color:#5a3a1c; }
+  .ranch-guide-toggle { justify-self:end; }
+  .ranch-help-detail { font-size:15px; }
+  /* 圍欄卡：一排四張填滿畫面高度，其餘往下捲 */
+  .ranch-pen-grid { grid-template-rows:none; grid-auto-rows:max(340px, calc(100% - 4px)); gap:clamp(10px,1vw,16px); padding:2px 2px 6px; }
+  .ranch-animal-card { grid-template-rows:clamp(38px,5.6vh,54px) minmax(0,1fr) auto clamp(44px,6.5vh,62px); gap:clamp(4px,.8vh,8px); padding:clamp(6px,.6vw,10px); border-width:5px; border-radius:24px; }
+  .ranch-animal-head { padding:0 clamp(8px,1vw,16px); border:0; border-radius:16px 16px 6px 6px; background:linear-gradient(#fff3d6,#f6dfae); }
+  .ranch-animal-head>span { font-size:clamp(20px,1.95vw,33px); gap:clamp(6px,.6vw,10px); }
+  .ranch-animal-head img { width:clamp(34px,3vw,52px); height:clamp(34px,3vw,52px); }
+  .ranch-animal-head>small { font-size:clamp(14px,1.3vw,22px); }
+  .ranch-card-scene { border-radius:16px; }
+  .ranch-card-facts { grid-template-rows:auto; gap:clamp(2px,.4vh,6px); padding:0 clamp(6px,.9vw,14px); font-size:clamp(15px,1.55vw,26px); }
+  .ranch-card-facts .ranch-icon { width:clamp(22px,2.1vw,36px); height:clamp(22px,2.1vw,36px); }
+  .ranch-card-facts>span { gap:clamp(6px,.6vw,10px); }
+  .ranch-fast { padding:1px clamp(8px,.9vw,14px); border-radius:999px; background:#fcebb0; }
+  .ranch-pen-actions { gap:clamp(6px,.6vw,10px); }
+  .ranch-action { border-width:3px; font-size:clamp(15px,1.45vw,25px); gap:clamp(4px,.5vw,8px); }
+  .ranch-action .ranch-icon { width:clamp(26px,2.4vw,40px); height:clamp(26px,2.4vw,40px); }
+  .ranch-action.collect:disabled { opacity:1; border-color:#c8c0ad; background:linear-gradient(#efebe0,#ddd6c4); box-shadow:0 3px 0 #b8ae98; color:#8b8273; text-shadow:none; }
+  .ranch-empty span, .ranch-locked span { font-size:clamp(15px,1.4vw,22px); }
+}
+@media (min-width:901px) {
+  .farm.farm-refresh.ranch { grid-template-rows:clamp(96px,16vh,150px) clamp(62px,9.8vh,92px) auto minmax(0,1fr); }
+  .ranch-guide { min-height:clamp(46px,7.2vh,68px); }
+  .ranch-help-detail { grid-column:1 / -1; }
+}
+.ranch-guide>b.ranch-steps { display:block; }
+.ranch-step-ar { font-style:normal; margin:0 .25em; }
+@media (min-width:901px) {
+  .ranch-guide>b.ranch-steps { display:flex; }
+  .ranch-pen-grid { grid-auto-rows:max(250px, calc(100% - 4px)); }
+}
+@media (min-width:901px) and (max-height:640px) {
+  .ranch-card-facts { font-size:clamp(13px,1.2vw,18px); }
+  .ranch-card-facts .ranch-icon { width:20px; height:20px; }
+  .ranch-animal-card { grid-template-rows:34px minmax(0,1fr) auto 40px; gap:3px; }
+  .ranch-action { font-size:15px; }
+}
