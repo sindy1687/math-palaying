@@ -2623,6 +2623,12 @@ body[data-scr="home"] .village-glade-wide {
   aspect-ratio:auto;
   box-shadow:none;
 }
+/* 春日花園版村莊（js/village.js village2SVG）：畫面太窄時 SVG 改 meet，四周用同一張背景模糊補滿 */
+body[data-scr="home"] .village-glade-wide.village2 { position:relative; background:#9ccb73; isolation:isolate; }
+.village-glade-wide.village2::before { content:''; position:absolute; inset:-24px; z-index:-1; background:url('../assets/village2/bg.webp') center / cover no-repeat; filter:blur(14px) saturate(1.05); }
+.village2 .vil2-entry:hover .vil-art, .village2 .vil2-entry:focus-visible .vil-art { filter:drop-shadow(0 0 7px #ffe9a0) drop-shadow(0 4px 4px #3a5a2a55); }
+.village2 .vil2-entry:focus-visible .vil-hit { stroke:#f2b84b; stroke-width:3; }
+html.am-off .village2 .vil2-entry:hover .vil-art, html.rm .village2 .vil2-entry:hover .vil-art { filter:drop-shadow(0 0 7px #ffe9a0); }
 .village-glade-wide .vil-label { font-size:19px; }
 .village-glade-wide .village-shortcut .vil-label { font-size:15px; }
 .village-glade .village-stop { cursor:pointer; }
@@ -5604,3 +5610,329 @@ body[data-scr="farm"] #screen { overflow:hidden!important; }
 .dpchip{font-size:11.5px;font-weight:800;color:#7a5c30;background:#fff4d6;border:1.5px solid #e4cfa0;border-radius:999px;padding:1px 9px}
 .dpchip.full{background:#eef8dd;border-color:#b6d88a;color:#4e8a2e}
 .dbts{margin-top:8px}
+
+/* ===== 新版村莊・雪夜主題（月光森林舞會期間，js/village.js VIL2_THEMES.winter）=====
+   活動疊層（mbmap-box）對齊整張背景圖，% ＝ 背景圖 1344×756 的位置。
+   中央廣場插畫自帶聖誕樹：舞會任務的樹按鈕改成透明、疊在插畫的樹上（標記／燈光仍顯示）；
+   市集入口就是廣場本身，所以隱藏原本的市集小牌；阿楓在廣場左邊、雪米在右邊（圖由 vil2Mascots 換成新吉祥物） */
+.village2 .mbmap-box { overflow:visible; }
+.village2.mbx .village-glade-map { filter:none; } /* 新版插畫本身配色，不套活動的冷色濾鏡 */
+.village2:has(.v2-winter) .mbmap-box .xqhtree { left:50.1%; top:61.5%; width:10.2%; height:13.5%; transform:translate(-50%,-100%); }
+.village2:has(.v2-winter) .mbmap-box .xqhtree .xt-tree { visibility:hidden; height:100%; object-fit:contain; }
+.village2:has(.v2-winter) .mbmap-box .xqdrag { left:41.5%; top:49%; width:5%; }
+.village2:has(.v2-winter) .mbres { width:5.3%; }
+.village2:has(.v2-winter) .mr-fox, .village2:has(.v2-winter) .mp-fox { left:34.8%; top:61.1%; }
+.village2:has(.v2-winter) .mbmap-box .xqhbun { left:65.3%; top:61.5%; width:4.3%; transform:translate(-50%,-100%); filter:drop-shadow(0 3px 3px rgba(30,50,40,.35)); }
+.village2:has(.v2-winter) .mbmap-box .xqhbun:hover { transform:translate(-50%,-100%) scale(1.07); }
+.village2:has(.v2-winter) .mbmap-box .xqdhome { left:65.5%; top:62%; width:9%; transform:translate(-50%,-100%); }
+.village2:has(.v2-winter) .mbt-market { display:none; }
+.vil2-mascot { display:block; width:100%; height:auto; transform-origin:center bottom; animation:vil2-hop 2.8s ease-in-out infinite; }
+.xqhbun .vil2-mascot { animation-delay:-1.4s; }
+@keyframes vil2-hop { 0%,100% { transform:translateY(0) rotate(0); } 45% { transform:translateY(-4%) rotate(-3deg); } 55% { transform:translateY(-4%) rotate(3deg); } }
+html.am-off .vil2-mascot, html.rm .vil2-mascot { animation:none; }
+.vil2-banner-t { font-size:22px; font-weight:800; fill:#fff8e6; letter-spacing:1px; paint-order:stroke; stroke:#7a1f2c; stroke-width:3px; }
+.village-glade-wide.village2:has(.v2-winter) { background:#e9e4f0; }
+.village-glade-wide.village2:has(.v2-winter)::before { background-image:url('../assets/village2/winter/bg.webp'); }
+
+/* ===== 作物種植區 v3（2026-12-23 版面）：A／B／C 三區各一欄、下一塊擴建條件排在各區正下方、
+   左側功能卡統一、下方工具列分「種子資訊｜快速操作」與「耕作工具｜提示」兩排 =====
+   排在所有舊規則之後；用 body[data-scr="farm"] 提高權重，舊規則不用動 */
+body[data-scr="farm"] .cropzone-screen .cropzone-main { grid-template-rows:clamp(52px,7.5vh,66px) minmax(0,1fr) auto auto; gap:6px; }
+/* 區名牌：木牌＋小花 */
+body[data-scr="farm"] .cropzone-screen .cropzone-zones { gap:clamp(10px,1.6vw,26px); padding-inline:4px; }
+body[data-scr="farm"] .cropzone-screen .cropzone-zones>div { width:min(62%,230px); height:clamp(42px,6.2vh,54px); border:3px solid #93592b; border-radius:999px; background:linear-gradient(#ffe6ad,#f2c26f); box-shadow:0 4px 0 #7a4823,inset 0 2px 0 #fff4d2; }
+body[data-scr="farm"] .cropzone-screen .cropzone-zones>div::after { content:'✿'; position:absolute; right:-14px; top:50%; transform:translateY(-50%); color:#fff; font-size:22px; text-shadow:0 0 2px #e9a1b5,0 1px 0 #c5799a; }
+body[data-scr="farm"] .cropzone-screen .cropzone-zones span { font-size:clamp(16px,1.7vw,24px); letter-spacing:1px; }
+/* 田區：三欄固定，地塊等高；鎖住的擴建卡較矮、排在該欄下一列 */
+body[data-scr="farm"] .cropzone-screen .cropzone-field-scroll { padding:4px 4px 8px; }
+body[data-scr="farm"] .cropzone-screen .fland { grid-template-columns:repeat(3,minmax(0,1fr))!important; grid-auto-rows:auto!important; align-items:start; gap:clamp(10px,1.6vw,26px) clamp(10px,1.6vw,26px)!important; }
+body[data-scr="farm"] .cropzone-screen .fland>.bed { grid-column:var(--bc); grid-row:var(--br); }
+body[data-scr="farm"] .cropzone-screen .bed:not(.lock) { height:clamp(150px,25vh,250px); padding:8px!important; border:5px solid #9a5f2c!important; border-radius:16px!important; background:linear-gradient(160deg,#e2ad69,#b0723a)!important; box-shadow:inset 0 0 0 2px #f6d08c,0 5px 0 #6f4120,0 8px 14px rgba(70,45,15,.25)!important; }
+body[data-scr="farm"] .cropzone-screen .bed:not(.lock) .bedg { gap:8px!important; padding:6px; background:#6e4a2a; border-radius:10px; }
+body[data-scr="farm"] .cropzone-screen .bed.lock.next { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; height:clamp(96px,15vh,140px); padding:6px!important; border:3px dashed rgba(255,255,230,.95)!important; border-radius:999px!important; background:radial-gradient(ellipse at 50% 60%,rgba(214,240,158,.75),rgba(160,206,96,.45))!important; box-shadow:inset 0 0 0 2px rgba(255,255,255,.35)!important; }
+body[data-scr="farm"] .cropzone-screen .bed.lock.next .lock-ico { font-size:clamp(30px,4vh,44px); line-height:1; filter:drop-shadow(0 3px 2px rgba(90,60,10,.35)); }
+body[data-scr="farm"] .cropzone-screen .bed.lock.next .lsign { position:static; transform:none; flex-direction:row; align-items:baseline; gap:6px; padding:6px 16px; border:3px solid #93592b; border-radius:999px; background:linear-gradient(#fff1cc,#f0cf8a); box-shadow:0 3px 0 #7a4823; }
+body[data-scr="farm"] .cropzone-screen .bed.lock.next .lsign b, body[data-scr="farm"] .cropzone-screen .bed.lock.next .lsign small { font-size:clamp(14px,1.5vw,20px); color:#5d3a1b!important; }
+/* 裝飾列：只有買了農場裝飾才顯示，不畫柵欄 */
+body[data-scr="farm"] .cropzone-screen .fdecos { height:auto; min-height:0; border:0; background:none; padding:0 6px; }
+body[data-scr="farm"] .cropzone-screen .fdecos::before, body[data-scr="farm"] .cropzone-screen .fdecos::after { display:none; }
+body[data-scr="farm"] .cropzone-screen .fdecos:not(:has(.fdi)) { display:none; }
+body[data-scr="farm"] .cropzone-screen .fdecos .fdi svg { width:56px; }
+/* 左側功能列：統一卡片＋木牌字 */
+body[data-scr="farm"] .cropzone-screen .cropzone-sidebar { gap:10px; padding:8px; border:3px solid #9f6736; border-radius:22px; background:linear-gradient(#fff3d2,#f6dfaa); }
+body[data-scr="farm"] .cropzone-screen .cropzone-sidebutton { display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:4px; padding:6px 6px 8px; border:2px solid #c99a5f; border-radius:16px; background:linear-gradient(#fffaf0,#f8e7c2); box-shadow:0 3px 0 #b07a43,inset 0 1px 0 #fff; }
+body[data-scr="farm"] .cropzone-screen .cropzone-sidebutton img { flex:1; min-height:0; width:auto; max-width:100%; height:auto; max-height:110px; }
+body[data-scr="farm"] .cropzone-screen .cropzone-sidebutton span { position:static; padding:3px 12px; border:2px solid #93592b; border-radius:999px; background:linear-gradient(#fff1cc,#f0cf8a); box-shadow:0 2px 0 #7a4823; color:#4f2f12; font-size:clamp(12px,1.25vw,18px); white-space:nowrap; }
+/* 下方工具列 */
+body[data-scr="farm"] .cropzone-screen .cropzone-controls { grid-template-columns:minmax(0,1fr) auto; gap:8px 12px; padding:10px 14px; border:3px solid #a66c38; border-radius:20px; background:linear-gradient(#fffaf0,#fbefd3); box-shadow:0 4px 0 #84522a,inset 0 0 0 2px #fff; }
+body[data-scr="farm"] .cropzone-screen .farm-seedbar { gap:12px; }
+body[data-scr="farm"] .cropzone-screen .farm-seedbar #fSeeds { min-height:42px; padding:6px 16px; border:2px solid #a66c38; border-radius:999px; background:#fff; box-shadow:0 3px 0 #b48d60; font-size:clamp(14px,1.35vw,18px); font-weight:900; }
+body[data-scr="farm"] .cropzone-screen .fcursel { display:inline-flex; align-items:center; gap:6px; padding-left:12px; border-left:2px solid #d8b98a; color:#5b3c1d; font-weight:900; font-size:clamp(13px,1.2vw,16px); white-space:nowrap; }
+body[data-scr="farm"] .cropzone-screen .fcursel i { display:inline-grid; place-items:center; min-width:40px; height:40px; padding:0 4px; border:2px solid #a66c38; border-radius:10px; background:#fff; font-style:normal; font-size:22px; }
+body[data-scr="farm"] .cropzone-screen .fcursel i svg, body[data-scr="farm"] .cropzone-screen .fcursel i img { width:30px; height:30px; }
+body[data-scr="farm"] .cropzone-screen .fcursel i small { font-size:11px; color:#9c8370; }
+body[data-scr="farm"] .cropzone-screen .farm-bulkbar { gap:8px; }
+body[data-scr="farm"] .cropzone-screen .farm-bulkbar .btn { min-height:42px; padding:6px 16px; border:2px solid #a66c38; border-radius:999px; background:linear-gradient(#fffaf0,#f3dcaa); box-shadow:0 3px 0 #84522a; color:#5b3c1d; font-size:clamp(13px,1.3vw,17px); font-weight:900; }
+body[data-scr="farm"] .cropzone-screen .farm-workbench { padding-top:8px; border-top:2px solid #ead3a7; grid-template-columns:auto minmax(0,1fr); gap:12px; align-items:center; }
+body[data-scr="farm"] .cropzone-screen .ftools { gap:10px; padding:0; border:0; background:none; box-shadow:none; padding-right:12px; border-right:2px solid #d8b98a; border-radius:0; }
+body[data-scr="farm"] .cropzone-screen .ftool { width:clamp(62px,6.4vw,96px); height:clamp(58px,8vh,78px); min-height:0; flex-direction:column; justify-content:center; gap:2px; padding:4px; border:2px solid #c99a5f!important; border-radius:14px; background:linear-gradient(#fffdf6,#f8ebcf)!important; box-shadow:0 3px 0 #b07a43; color:#4f2f12; font-size:clamp(13px,1.25vw,17px); font-weight:900; }
+body[data-scr="farm"] .cropzone-screen .ftool span { font-size:clamp(22px,2.4vw,32px); height:auto; }
+body[data-scr="farm"] .cropzone-screen .ftool span svg, body[data-scr="farm"] .cropzone-screen .ftool .farm-can-art { width:clamp(24px,2.6vw,34px); height:clamp(24px,2.6vw,34px); }
+body[data-scr="farm"] .cropzone-screen .ftool.on { background:linear-gradient(#fff1b8,#ffd978)!important; border-color:#e0a43c!important; box-shadow:0 3px 0 #b07a2c,0 0 0 3px #ffe9a8; }
+body[data-scr="farm"] .cropzone-screen .fguide { min-height:48px; padding:8px 14px; border:2px solid #eedcb6; border-radius:14px; background:#fffdf6; color:#5b3c1d; font-size:clamp(13px,1.25vw,17px); font-weight:800; }
+body[data-scr="farm"] .cropzone-screen .cropzone-back { padding:8px 20px; border-width:3px; font-size:clamp(16px,1.7vw,22px); box-shadow:0 4px 0 #805027,inset 0 1px 0 #fff; }
+body[data-scr="farm"] .cropzone-screen .cropzone-sidebutton { padding:4px 4px 8px; }
+body[data-scr="farm"] .cropzone-screen .cropzone-sidebutton img { width:92%; max-height:150px; object-fit:contain; }
+body[data-scr="farm"] .cropzone-screen .fguide { display:block; line-height:1.45; }
+body[data-scr="farm"] .cropzone-screen .fguide .fbun { display:inline-block; vertical-align:middle; margin-right:4px; }
+/* 窄螢幕：仍是 A／B／C 三欄（對齊區名牌），每塊地改成 2×4 方格，格子才夠大給手指點 */
+@media(max-width:760px) {
+  body[data-scr="farm"] .cropzone-screen .fland { grid-template-columns:repeat(3,minmax(0,1fr))!important; gap:8px!important; }
+  body[data-scr="farm"] .cropzone-screen .bed:not(.lock) { height:auto; padding:4px!important; border-width:3px!important; }
+  body[data-scr="farm"] .cropzone-screen .bed:not(.lock) .bedg { height:auto; grid-template-columns:repeat(2,minmax(0,1fr))!important; grid-template-rows:none; gap:4px!important; padding:3px; }
+  body[data-scr="farm"] .cropzone-screen .bed:not(.lock) .plot { height:auto; aspect-ratio:1; }
+  body[data-scr="farm"] .cropzone-screen .bed.lock.next { height:auto; min-height:110px; border-radius:22px!important; }
+  body[data-scr="farm"] .cropzone-screen .bed.lock.next .lsign { flex-direction:column; align-items:center; gap:0; padding:4px 8px; border-radius:14px; }
+  body[data-scr="farm"] .cropzone-screen .bed.lock.next .lsign b, body[data-scr="farm"] .cropzone-screen .bed.lock.next .lsign small { font-size:12px; }
+  body[data-scr="farm"] .cropzone-screen .cropzone-zones { gap:8px; }
+  body[data-scr="farm"] .cropzone-screen .cropzone-zones>div { width:100%; }
+  body[data-scr="farm"] .cropzone-screen .cropzone-zones>div::after { display:none; }
+  body[data-scr="farm"] .cropzone-screen .cropzone-sidebutton img { max-height:60px; }
+  body[data-scr="farm"] .cropzone-screen .cropzone-controls { grid-template-columns:minmax(0,1fr); }
+  body[data-scr="farm"] .cropzone-screen .farm-workbench { grid-template-columns:minmax(0,1fr); }
+  body[data-scr="farm"] .cropzone-screen .ftools { border-right:0; padding-right:0; justify-content:center; flex-wrap:wrap; gap:6px; }
+  body[data-scr="farm"] .cropzone-screen .ftool { width:calc((100% - 30px) / 6); min-width:48px; }
+  body[data-scr="farm"] .cropzone-screen .fcursel { border-left:0; padding-left:0; }
+}
+
+/* ===== 作物種植區 v4（修正作物圖跑版，2026-12-23）=====
+   1) 每塊地固定 4 欄 × 2 列、每格等大；格子 position:relative + overflow:hidden
+   2) 所有成長階段的作物圖：格子內 85% 寬高、置中、object-fit:contain，不拉伸也不超出格子
+      （作物圖不再搬到 position:fixed 疊層，見 js/main.js FARM_PLANT_IN_CELL）
+   3) 新素材：assets/farm2/（背景、側欄插畫、A/B/C 區牌、擴建卡、耕作工具圖示） */
+body[data-scr="farm"] .farm.farm-refresh.cropzone-screen { background:url('../assets/farm2/bg.webp') center/cover no-repeat!important; }
+/* 區牌：整張插畫（字已在圖上） */
+body[data-scr="farm"] .cropzone-screen .cropzone-zones>div.zone2 { width:auto; height:clamp(40px,6.4vh,58px); padding:0; border:0; border-radius:0; background:none; box-shadow:none; }
+body[data-scr="farm"] .cropzone-screen .cropzone-zones>div.zone2::before, body[data-scr="farm"] .cropzone-screen .cropzone-zones>div.zone2::after { display:none; content:none; }
+body[data-scr="farm"] .cropzone-screen .cropzone-zones>div.zone2 img { display:block; width:auto; max-width:100%; height:100%; object-fit:contain; }
+/* 地塊：高度固定（隨視窗等比），4×2 等大格 */
+body[data-scr="farm"] .cropzone-screen .bed:not(.lock) { height:clamp(140px,24vh,240px); }
+body[data-scr="farm"] .cropzone-screen .bed:not(.lock) .bedg { height:100%; box-sizing:border-box; display:grid; grid-template-columns:repeat(4,minmax(0,1fr))!important; grid-template-rows:repeat(2,minmax(0,1fr))!important; }
+body[data-scr="farm"] .cropzone-screen .bed:not(.lock) .plot { position:relative; overflow:hidden; width:100%; height:100%; min-width:0; min-height:0; max-height:none; aspect-ratio:auto; box-sizing:border-box; }
+body[data-scr="farm"] .cropzone-screen .plot .farm-plot-art { position:absolute; inset:0; display:block; overflow:hidden; }
+body[data-scr="farm"] .cropzone-screen .plot .farm-plot-art>img, body[data-scr="farm"] .cropzone-screen .plot .farm-plot-art>svg {
+  position:absolute; left:7.5%; top:7.5%; right:auto; bottom:auto; width:85%!important; height:85%!important; max-width:85%!important; max-height:85%!important; margin:0;
+  object-fit:contain; object-position:center; translate:none; transform:none; transform-origin:center bottom; }
+body[data-scr="farm"] .cropzone-screen .plot .farm-pick-fx, body[data-scr="farm"] .cropzone-screen .plot .farm-seed-fx { max-width:85%; max-height:85%; }
+body[data-scr="farm"] .cropzone-screen .plot .farm-pick-fx img, body[data-scr="farm"] .cropzone-screen .plot .farm-seed-fx img, body[data-scr="farm"] .cropzone-screen .plot .farm-pick-fx svg { max-width:100%; max-height:100%; object-fit:contain; }
+.farm-plant-overlay { display:none!important; }
+/* 擴建卡：三欄同尺寸（同比例跟欄寬縮放），木牌上的字依實際等級蓋上去 */
+body[data-scr="farm"] .cropzone-screen .bed.lock.next { position:relative; display:block; width:100%; height:auto!important; min-height:0!important; aspect-ratio:289 / 97!important; padding:0!important; border:0!important; border-radius:0!important; background:none!important; box-shadow:none!important; overflow:visible; }
+body[data-scr="farm"] .cropzone-screen .bed.lock.next .lock-art { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
+body[data-scr="farm"] .cropzone-screen .bed.lock.next .lsign { position:absolute; left:22.5%; top:46%; width:57%; height:36%; box-sizing:border-box; display:flex; align-items:center; justify-content:center; gap:.4em; padding:0; transform:none; border:2px solid #8f5a2a; border-radius:12px; background:linear-gradient(#f3d7a0,#e4b97a); box-shadow:inset 0 1px 0 #fff3d4; }
+body[data-scr="farm"] .cropzone-screen .bed.lock.next .lsign b, body[data-scr="farm"] .cropzone-screen .bed.lock.next .lsign small { font-size:clamp(11px,1.35vw,20px); color:#4f2f12!important; line-height:1; white-space:nowrap; }
+/* 側欄插畫 */
+body[data-scr="farm"] .cropzone-screen .cropzone-sidebutton img { width:94%; max-height:140px; object-fit:contain; }
+/* 工具圖示 */
+body[data-scr="farm"] .cropzone-screen .ftool .ftool-img { display:block; width:clamp(26px,2.8vw,40px); height:clamp(26px,2.8vw,40px); object-fit:contain; }
+/* 當前選擇：種子圖固定在資訊欄的小框裡 */
+body[data-scr="farm"] .cropzone-screen .fcursel i { position:relative; overflow:hidden; width:44px; min-width:44px; height:44px; padding:0; }
+body[data-scr="farm"] .cropzone-screen .fcursel i>img, body[data-scr="farm"] .cropzone-screen .fcursel i>svg { position:static; width:85%!important; height:85%!important; object-fit:contain; }
+/* 窄螢幕／直立平板：A、B、C 改成上下排（每塊地仍是 4×2），區名改標在地塊左上角 */
+@media (max-width:760px),(orientation:portrait) and (max-width:1100px) {
+  body[data-scr="farm"] .cropzone-screen .cropzone-zones { display:none; }
+  body[data-scr="farm"] .cropzone-screen .cropzone-main { grid-template-rows:minmax(0,1fr) auto auto; }
+  body[data-scr="farm"] .cropzone-screen .fland { grid-template-columns:minmax(0,1fr)!important; gap:10px!important; }
+  body[data-scr="farm"] .cropzone-screen .fland>.bed { grid-column:1; grid-row:auto; order:calc(var(--bc) * 10 + var(--br)); }
+  body[data-scr="farm"] .cropzone-screen .bed:not(.lock) { height:auto; aspect-ratio:2 / 1.1; margin-top:12px; overflow:visible; }
+  body[data-scr="farm"] .cropzone-screen .bed[data-zone]::before { content:attr(data-zone); position:absolute; z-index:2; left:10px; top:-14px; padding:1px 12px; border:2px solid #93592b; border-radius:999px; background:linear-gradient(#fff1cc,#f0cf8a); color:#4f2f12; font-size:13px; font-weight:900; }
+  body[data-scr="farm"] .cropzone-screen .bed.lock.next { width:min(100%,360px); margin:0 auto; }
+  body[data-scr="farm"] .cropzone-screen .bed.lock.next .lsign { flex-direction:row; gap:.4em; padding:0; border-radius:12px; }
+  body[data-scr="farm"] .cropzone-screen .bed.lock.next .lsign b, body[data-scr="farm"] .cropzone-screen .bed.lock.next .lsign small { font-size:14px; }
+}
+
+/* ===== 作物種植區 v5（圖層／定位／捲動總整理，2026-12-23）=====
+   每格土地＝獨立容器（position:relative + isolation:isolate + overflow:hidden），格內圖層：
+   土地背景 0（格子本身）、土壤 1（空地坑洞）、作物 2、澆水／收成等效果 3、狀態提示 4。
+   .farm-plot-art 不設 z-index（不自成圖層），裡面的圖與效果直接用格子的圖層排序。
+   區名牌、土地、擴建卡都在 .cropzone-field-scroll 裡一起捲動；標題列與工具列是版面格線的獨立列，不覆蓋土地。 */
+body[data-scr="farm"] .cropzone-screen .cropzone-main { grid-template-rows:minmax(0,1fr) auto auto; }
+body[data-scr="farm"] .cropzone-screen .cropzone-field-scroll { position:relative; min-height:0; overflow:auto; overscroll-behavior:contain; }
+body[data-scr="farm"] .cropzone-screen .cropzone-field-scroll>.cropzone-zones { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(10px,1.6vw,26px); height:clamp(46px,6.8vh,62px); margin:0 0 10px; padding:0; }
+body[data-scr="farm"] .cropzone-screen .bed:not(.lock) .plot { position:relative; isolation:isolate; overflow:hidden; z-index:auto; }
+body[data-scr="farm"] .cropzone-screen .plot .farm-plot-art { position:absolute; inset:0; z-index:auto; margin:0; transform:none; translate:none; }
+body[data-scr="farm"] .cropzone-screen .plot .farm-plot-art>img, body[data-scr="farm"] .cropzone-screen .plot .farm-plot-art>svg { z-index:2; margin:0; }
+body[data-scr="farm"] .cropzone-screen .plot.farm-phase-empty .farm-plot-art>img, body[data-scr="farm"] .cropzone-screen .plot.farm-phase-empty .farm-plot-art>svg { z-index:1; }
+body[data-scr="farm"] .cropzone-screen .plot :is(.farm-water-fx,.farm-ripe-fx,.farm-pick-fx,.farm-seed-fx) { position:absolute; z-index:3; }
+body[data-scr="farm"] .cropzone-screen .plot :is(.pbub,.fsun,.fluck) { position:absolute; z-index:4; }
+@media (max-width:760px),(orientation:portrait) and (max-width:1100px) {
+  body[data-scr="farm"] .cropzone-screen .cropzone-field-scroll>.cropzone-zones { display:none; }
+}
+/* ----- 作物顯示尺寸（2026-12-23）：田格作物圖改用 assets/crop-fit/（已裁透明留白），依階段給不同的顯示框，
+   框＝格子內寬高的 --s，水平置中、底部對齊（離底 3%），object-fit:contain 保持比例；成熟約填滿 94%。 ----- */
+body[data-scr="farm"] .cropzone-screen .plot .farm-plot-art>img.cstage {
+  --s:88%; width:var(--s)!important; height:var(--s)!important; max-width:var(--s)!important; max-height:var(--s)!important;
+  left:calc((100% - var(--s)) / 2); right:auto; top:auto; bottom:3%; object-fit:contain; object-position:center bottom; transform-origin:center bottom; }
+body[data-scr="farm"] .cropzone-screen .plot.farm-phase-planted .farm-plot-art>img.cstage { --s:72%; }
+body[data-scr="farm"] .cropzone-screen .plot.farm-phase-watering .farm-plot-art>img.cstage { --s:76%; }
+body[data-scr="farm"] .cropzone-screen .plot.farm-phase-sprout .farm-plot-art>img.cstage { --s:82%; }
+body[data-scr="farm"] .cropzone-screen .plot.farm-phase-half .farm-plot-art>img.cstage { --s:96%; left:-4%; right:auto; width:108%!important; max-width:108%!important; }
+body[data-scr="farm"] .cropzone-screen .plot.farm-phase-ripe .farm-plot-art>img.cstage { --s:94%; }
+body[data-scr="farm"] .cropzone-screen .plot:is(.farm-phase-sprout,.farm-phase-half,.farm-phase-ripe) .farm-plot-art>img.cstage { animation:farm-grow-cell .7s ease-out both; }
+@keyframes farm-grow-cell { 0% { scale:.8; opacity:.7; } 70% { scale:1.02; opacity:1; } 100% { scale:1; } }
+html.am-off body[data-scr="farm"] .cropzone-screen .plot .farm-plot-art>img.cstage, html.rm body[data-scr="farm"] .cropzone-screen .plot .farm-plot-art>img.cstage { animation:none; }
+
+/* ----- 大型作物顯示（2026-12-23）：發芽／半熟／成熟改用 assets/crop-big/（只留植物本體＋一小截土），
+   圖框＝格子全寬、底部置中往上長；成熟框高 117%、寬 116%（左右各多 8%），可往上伸出約一個格距、左右伸進格縫 4px（兩格各占一半，不重疊），
+   其餘裁在格子內（clip-path 取代 overflow:hidden，保留成熟光暈在格外 4px）。
+   播種／澆水仍用 crop-fit 的土堆圖與原尺寸。 ----- */
+body[data-scr="farm"] .cropzone-screen .bed:not(.lock) .plot { overflow:visible; clip-path:inset(-17% -4px -4px -4px); }
+body[data-scr="farm"] .cropzone-screen .plot .farm-plot-art { overflow:visible; }
+body[data-scr="farm"] .cropzone-screen .plot:is(.farm-phase-sprout,.farm-phase-half,.farm-phase-ripe) .farm-plot-art>img.cstage {
+  --s:100%; left:0; right:0; bottom:2%; width:100%!important; max-width:100%!important; height:var(--s)!important; max-height:none!important;
+  object-fit:contain; object-position:center bottom; pointer-events:none;
+  -webkit-mask-image:linear-gradient(to top,transparent 0,#000 6%); mask-image:linear-gradient(to top,transparent 0,#000 6%); }
+body[data-scr="farm"] .cropzone-screen .plot.farm-phase-sprout .farm-plot-art>img.cstage { --s:66%; }
+body[data-scr="farm"] .cropzone-screen .plot.farm-phase-half .farm-plot-art>img.cstage { --s:88%; }
+body[data-scr="farm"] .cropzone-screen .plot.farm-phase-ripe .farm-plot-art>img.cstage { --s:117%; left:-8%; right:auto; width:116%!important; max-width:116%!important; }
+
+/* ===== 倉庫 v2（2026-12-23，openBarn → modal class barn2；圖：assets/barn2/）===== */
+.mbox.barn2 { width:min(1120px,94vw); max-width:none; max-height:calc(96vh - 50px); margin-top:50px; overflow:visible; display:flex; flex-direction:column; box-sizing:border-box;
+  padding:104px 22px 20px; border:10px solid #b9793c; border-radius:34px; background:linear-gradient(#fdf5e2,#f7e7c6); color:#4f2f12;
+  box-shadow:inset 0 0 0 3px #e9c48a, 0 0 0 3px #7c4a1f, 0 10px 0 #7c4a1f, 0 18px 40px rgba(60,35,10,.35); }
+.mbox.barn2 .x { top:-24px; right:-24px; width:62px; height:62px; border:0; border-radius:50%; background:url('../assets/barn2/close.webp') center/contain no-repeat; font-size:0; color:transparent; z-index:3; cursor:pointer; filter:drop-shadow(0 3px 2px rgba(0,0,0,.25)); }
+.mbox.barn2 .x:hover { transform:scale(1.06); }
+.barn2 .b2-sign { position:absolute; left:50%; top:-66px; width:min(300px,40%); translate:-50% 0; pointer-events:none; z-index:2; }
+.barn2 .b2-sign img { display:block; width:100%; height:auto; filter:drop-shadow(0 4px 3px rgba(60,35,10,.3)); }
+.barn2 .b2-h { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); margin:0; }
+.barn2 .b2-tabs { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(8px,1.4vw,18px); padding:0 clamp(0px,4vw,60px); }
+.barn2 .b2-tab, .barn2 .b2-cb { display:flex; align-items:center; justify-content:center; gap:.4em; font:inherit; font-weight:900; color:#5b3416; cursor:pointer;
+  border:3px solid #c99a5c; border-radius:18px; background:linear-gradient(#fff6e2,#f0d8a8); box-shadow:inset 0 2px 0 #fffaf0, 0 4px 0 #b3824a; }
+.barn2 .b2-tab { min-height:clamp(48px,7vh,66px); font-size:clamp(17px,2.1vw,28px); }
+.barn2 .b2-tab img { height:1.7em; width:auto; }
+.barn2 .b2-tab.on, .barn2 .b2-cb.on { border-color:#78a83a; background:linear-gradient(#f2fbd0,#bfe27a); box-shadow:inset 0 2px 0 #fbffe9, 0 4px 0 #6f9b31; color:#3e5a14; }
+.barn2 .b2-tab:active, .barn2 .b2-cb:active { translate:0 2px; }
+.barn2 .b2-body { flex:1; min-height:0; overflow:auto; margin-top:16px; display:grid; grid-template-columns:minmax(120px,.5fr) minmax(0,1.55fr) minmax(0,1fr); gap:14px; align-items:start; }
+.barn2 .b2-cat { position:sticky; top:0; display:flex; flex-direction:column; gap:10px; padding:12px 10px; border:2px solid #e6cf9f; border-radius:18px; background:#f9edd2; }
+.barn2 .b2-cath { align-self:center; padding:4px 22px; border:2px solid #a8692e; border-radius:999px; background:linear-gradient(#e7ac67,#c98a49); color:#fff8e8; font-weight:900; font-size:clamp(15px,1.5vw,20px); text-shadow:0 1px 0 #8a5321; }
+.barn2 .b2-cb { justify-content:flex-start; padding:6px 10px; font-size:clamp(14px,1.4vw,19px); border-radius:14px; }
+.barn2 .b2-cb img { height:1.8em; width:auto; }
+.barn2 .b2-mid { display:flex; flex-direction:column; gap:14px; min-width:0; }
+.barn2 .b2-sec { min-width:0; padding:12px 14px 14px; border:2px solid #ecd8ae; border-radius:18px; background:#fdf7e8; transition:box-shadow .2s; }
+.barn2 .b2-sec.on { box-shadow:0 0 0 3px #a8d26a; }
+.barn2 .b2-sec h3 { margin:0 0 10px; color:#5b3416; font-size:clamp(18px,1.8vw,24px); font-weight:900; }
+.barn2 .b2-coin { height:1.3em; width:auto; vertical-align:-.3em; margin-right:.2em; }
+.barn2 .b2-chips { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px; }
+.barn2 .b2-chip { display:flex; align-items:center; gap:3px; padding:2px 8px 2px 3px; border:2px solid #e3cfa8; border-radius:14px; background:#fff; font:inherit; color:#5b3416; cursor:pointer; }
+.barn2 .b2-chip.on { border-color:#78a83a; background:#eef8d6; }
+.barn2 .b2-card { display:grid; grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr); gap:6px 14px; align-items:center; padding:12px 14px; border:2px solid #ead6ad; border-radius:16px; background:#fffaf0; }
+.barn2 .b2-pic { display:flex; align-items:flex-end; justify-content:center; height:clamp(120px,22vh,190px); }
+.barn2 .b2-crop { max-width:100%; max-height:100%; object-fit:contain; filter:drop-shadow(0 4px 3px rgba(60,35,10,.18)); }
+.barn2 .b2-info { display:flex; flex-direction:column; align-items:center; gap:8px; }
+.barn2 .b2-name { font-size:clamp(20px,2.1vw,28px); font-weight:900; }
+.barn2 .b2-cnt { padding:0 20px; border-radius:999px; background:#f3e2bf; font-size:clamp(20px,2.2vw,30px); font-weight:900; }
+.barn2 .b2-price { font-size:clamp(14px,1.4vw,19px); font-weight:700; color:#5d4128; }
+.barn2 .b2-step { display:grid; grid-template-columns:auto minmax(3.2em,auto) auto; align-items:center; gap:8px; padding:4px; border:2px solid #ead6ad; border-radius:999px; background:#fff; }
+.barn2 .b2-step .wsv { text-align:center; font-size:clamp(20px,2.2vw,30px); font-weight:900; }
+.barn2 .b2-sb { width:clamp(38px,3.6vw,50px); height:clamp(38px,3.6vw,50px); border-radius:50%; border:2px solid #d9c3a0; background:linear-gradient(#fffaf0,#efe2c8); font:inherit; font-size:clamp(20px,2vw,28px); font-weight:900; color:#5b3416; cursor:pointer; }
+.barn2 .b2-sb.plus { border-color:#5f8f2a; background:linear-gradient(#9fd25a,#5f9a2a); color:#fff; }
+.barn2 .b2-foot { grid-column:1 / -1; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+.barn2 .b2-total { padding:6px 16px; border-radius:999px; background:#f6e7c4; font-size:clamp(15px,1.6vw,21px); font-weight:800; }
+.barn2 .b2-total b { font-size:1.2em; margin-right:.15em; }
+.barn2 .b2-sell { padding:0; border:0; background:none; cursor:pointer; }
+.barn2 .b2-sell img { display:block; height:clamp(44px,5.4vh,58px); width:auto; }
+.barn2 .b2-sell:hover img { filter:brightness(1.06); } .barn2 .b2-sell:active { translate:0 2px; }
+.barn2 #sellCf { grid-column:1 / -1; } .barn2 #sellCf:empty { display:none; }
+.barn2 .b2-empty { display:flex; flex-direction:column; align-items:center; gap:8px; padding:6px 0 4px; text-align:center; }
+.barn2 .b2-empty img { height:clamp(70px,12vh,110px); width:auto; }
+.barn2 .b2-empty p { margin:0; padding:6px 18px; border-radius:999px; background:#f3e2bf; font-weight:800; color:#4f2f12; }
+.barn2 .b2-seeds, .barn2 .b2-items { display:flex; flex-direction:column; gap:10px; }
+.barn2 .b2-seed, .barn2 .b2-item { display:flex; align-items:center; gap:12px; padding:10px 12px; border:2px solid #ead6ad; border-radius:16px; background:#fffaf0; }
+.barn2 .b2-seed b, .barn2 .b2-item b { display:block; font-size:clamp(16px,1.6vw,22px); font-weight:900; color:#4f2f12; }
+.barn2 .b2-item b i { font-style:normal; }
+.barn2 .b2-seed small, .barn2 .b2-item small { display:block; margin-top:2px; font-size:clamp(13px,1.25vw,17px); color:#6a5640; line-height:1.35; }
+.barn2 .b2-iic { flex:none; display:flex; align-items:center; justify-content:center; width:clamp(48px,5vw,72px); height:clamp(48px,5vw,72px); }
+.barn2 .b2-iic img { max-width:100%; max-height:100%; object-fit:contain; }
+.barn2 .b2-iic .bico { font-size:34px; }
+@media (max-width:760px) {
+  .mbox.barn2 { width:96vw; padding:74px 10px 12px; border-width:7px; border-radius:24px; margin-top:44px; }
+  .barn2 .b2-sign { top:-50px; width:min(210px,56%); }
+  .mbox.barn2 .x { top:-18px; right:-14px; width:48px; height:48px; }
+  .barn2 .b2-tabs { padding:0; gap:6px; } .barn2 .b2-tab { font-size:15px; border-radius:14px; min-height:44px; } .barn2 .b2-tab img { height:1.5em; }
+  .barn2 .b2-body { grid-template-columns:minmax(0,1fr); } .barn2 .b2-mid { display:contents; }
+  .barn2 .b2-cat { display:none; }
+  .barn2 .b2-sec:not(.on) { display:none; } .barn2 .b2-sec.on { box-shadow:none; }
+  .barn2 .b2-card { grid-template-columns:minmax(0,1fr); }
+}
+
+/* ===== 木屋廚房 v2（2026-12-23，openKitchen → modal class kitchen2；圖：assets/kitchen2/）===== */
+.mbox.kitchen2 { width:min(1120px,94vw); max-width:none; max-height:calc(97vh - 60px); margin-top:60px; overflow:visible; display:flex; flex-direction:column; gap:12px; box-sizing:border-box;
+  padding:122px 22px 18px; border:10px solid #a8662e; border-radius:30px; background:linear-gradient(#fdf3dd,#f6e3bd); color:#4f2f12;
+  box-shadow:inset 0 0 0 3px #e7b878, 0 0 0 3px #6f3f18, 0 10px 0 #6f3f18, 0 18px 40px rgba(50,25,5,.4); }
+.mbox.kitchen2.k2-snow::before { content:''; position:absolute; left:-12px; right:-12px; top:-18px; height:24px; z-index:1; pointer-events:none;
+  background:radial-gradient(14px 12px at 6% 70%,#fff 98%,transparent),radial-gradient(22px 15px at 19% 62%,#fff 98%,transparent),radial-gradient(18px 13px at 34% 70%,#fff 98%,transparent),radial-gradient(24px 16px at 66% 62%,#fff 98%,transparent),radial-gradient(18px 13px at 82% 68%,#fff 98%,transparent),radial-gradient(14px 12px at 95% 72%,#fff 98%,transparent),linear-gradient(transparent 58%,#fff 58%);
+  border-radius:0 0 12px 12px; filter:drop-shadow(0 2px 1px rgba(90,120,160,.45)); }
+.mbox.kitchen2 .x { top:-22px; right:-22px; width:60px; height:60px; border:0; border-radius:50%; background:url('../assets/kitchen2/close.webp') center/contain no-repeat; font-size:0; color:transparent; z-index:3; cursor:pointer; filter:drop-shadow(0 3px 2px rgba(0,0,0,.25)); }
+.mbox.kitchen2 .x:hover { transform:scale(1.06); }
+.kitchen2 .k2-sign { position:absolute; left:50%; top:-104px; width:min(340px,40%); translate:-50% 0; z-index:2; pointer-events:none; }
+.kitchen2 .k2-sign img { display:block; width:100%; height:auto; filter:drop-shadow(0 5px 4px rgba(50,25,5,.35)); }
+.kitchen2 .k2-sign h2 { position:absolute; left:22%; right:22%; top:52%; height:30%; margin:0; display:flex; align-items:center; justify-content:center; gap:.3em; white-space:nowrap;
+  font-size:clamp(17px,2.3vw,32px); font-weight:900; color:#5a3010; text-shadow:0 1px 0 #fff3d6; }
+.kitchen2 .k2-info { display:flex; align-items:center; flex-wrap:wrap; gap:10px 14px; padding:10px 16px; border:2px solid #e8cf9f; border-radius:18px; background:#fffaf0; box-shadow:inset 0 -2px 0 #f2e2bf; }
+.kitchen2 .k2-xp { flex:1 1 180px; display:flex; flex-direction:column; align-items:center; gap:4px; font-weight:800; }
+.kitchen2 .k2-bar { display:block; width:100%; height:14px; border:2px solid #b8956a; border-radius:999px; background:#efe3cb; overflow:hidden; }
+.kitchen2 .k2-bar>i { display:block; height:100%; border-radius:999px; background:linear-gradient(#8fd05a,#4f9a2a); }
+.kitchen2 .k2-cost { display:flex; align-items:center; gap:6px; font-weight:800; font-size:clamp(14px,1.5vw,19px); padding-left:14px; border-left:2px solid #e8cf9f; }
+.kitchen2 .k2-cost img { height:1.6em; width:auto; }
+.kitchen2 .k2-pill { padding:4px 14px; border:2px solid #e0c99a; border-radius:999px; background:#fff; font-weight:800; font-size:clamp(14px,1.5vw,19px); }
+.kitchen2 .k2-up { margin-left:auto; padding:8px 22px; border:2px solid #8ea888; border-radius:16px; background:linear-gradient(#c9d6c3,#9fb398); color:#f4f8f0; font:inherit; font-weight:900; font-size:clamp(15px,1.6vw,21px); cursor:pointer; box-shadow:0 3px 0 #7c9375; }
+.kitchen2 .k2-up.ready { border-color:#5f8f2a; background:linear-gradient(#9fd25a,#5f9a2a); box-shadow:0 3px 0 #487a1c; }
+.kitchen2 .k2-main { display:grid; grid-template-columns:minmax(0,2.05fr) minmax(0,1fr); gap:14px; min-height:0; flex:1; overflow:auto; }
+.kitchen2 .k2-scene { position:relative; min-height:clamp(280px,46vh,440px); border:3px solid #8a5426; border-radius:16px; overflow:hidden;
+  background:linear-gradient(transparent 82%,#9a6a3c 82%,#7c5130), repeating-linear-gradient(90deg,#a66f3e 0 46px,#93603a 46px 48px), #a66f3e;
+  box-shadow:inset 0 0 50px rgba(60,25,0,.35); }
+.kitchen2 .k2-scene::after { content:''; position:absolute; inset:0; pointer-events:none; background:radial-gradient(ellipse 45% 55% at 50% 52%,rgba(255,190,80,.35),transparent 70%); }
+.kitchen2 .k2-d { position:absolute; pointer-events:none; height:auto; }
+.kitchen2 .k2-window { left:0; bottom:5%; width:28%; }
+.kitchen2 .k2-spice { right:2%; top:4%; width:22%; }
+.kitchen2 .k2-uten { right:5%; top:30%; width:16%; }
+.kitchen2 .k2-plant { right:0; bottom:3%; width:21%; z-index:1; }
+.kitchen2 .k2-rug { position:absolute; left:22%; right:22%; bottom:3%; height:7%; border-radius:6px; background:repeating-linear-gradient(90deg,#d9534f 0 10px,#f6e6d6 10px 20px), #d9534f; opacity:.9; box-shadow:0 2px 0 #a03a35; }
+.kitchen2 .k2-stoves { position:absolute; left:27%; right:23%; top:3%; bottom:6%; display:grid; grid-template-columns:repeat(var(--n),minmax(0,1fr)); gap:6px; z-index:2; }
+.kitchen2 .k2-scene.multi .k2-stoves { left:17%; right:15%; top:12%; gap:2px; }
+.kitchen2 .k2-scene.multi .k2-window { width:22%; } .kitchen2 .k2-scene.multi .k2-plant { width:16%; } .kitchen2 .k2-scene.multi .k2-uten { width:13%; }
+.kitchen2 .k2-stove { position:relative; display:block; container-type:size; padding:0; border:0; background:none; cursor:pointer; min-width:0; font:inherit; color:#5a3010; }
+.kitchen2 .k2-ov { position:absolute; left:50%; bottom:0; translate:-50% 0; width:min(100cqw, calc(100cqh * 326 / 338)); aspect-ratio:326 / 338; }
+.kitchen2 .k2-oven { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; filter:drop-shadow(0 6px 6px rgba(40,15,0,.35)); }
+.kitchen2 .k2-plq { position:absolute; left:50%; top:60%; translate:-50% 0; min-width:48%; max-width:96%; box-sizing:border-box; padding:.25em .9em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  border:2px solid #9a6a33; border-radius:12px; background:linear-gradient(#fff1cf,#eed39a); font-weight:900; font-size:clamp(13px,1.6vw,22px); box-shadow:0 2px 0 #8a5a26; }
+.kitchen2 .k2-act { position:absolute; left:50%; top:76%; translate:-50% 0; min-width:70%; max-width:100%; box-sizing:border-box; padding:.3em .8em; white-space:nowrap;
+  border:3px solid #c08a2a; border-radius:999px; background:linear-gradient(#fff3c4,#f3c95a); font-weight:900; font-size:clamp(16px,2.2vw,32px); color:#5a3010; box-shadow:0 4px 0 #a8741f, 0 0 18px rgba(255,200,90,.6); }
+.kitchen2 .k2-act small { font-size:.8em; }
+.kitchen2 .k2-stove:hover .k2-act { filter:brightness(1.05); } .kitchen2 .k2-stove:active .k2-act { translate:-50% 2px; }
+.kitchen2 .k2-stove.done .k2-act { background:linear-gradient(#e6f8b8,#9fd25a); border-color:#5f8f2a; box-shadow:0 4px 0 #487a1c, 0 0 18px rgba(170,230,90,.7); animation:k2-pulse 1.2s ease-in-out infinite; }
+@keyframes k2-pulse { 50% { scale:1.05; } }
+.kitchen2 .k2-dish { position:absolute; left:50%; top:16%; translate:-50% 0; display:flex; padding:6px; border-radius:50%; background:rgba(255,250,235,.9); box-shadow:0 0 0 3px #e9c070, 0 4px 8px rgba(0,0,0,.25); }
+.kitchen2 .k2-dish img, .kitchen2 .k2-dish svg { width:clamp(34px,4.6vw,64px)!important; height:clamp(34px,4.6vw,64px)!important; object-fit:contain; }
+.kitchen2 .k2-scene.multi .k2-plq { font-size:clamp(11px,1.1vw,15px); } .kitchen2 .k2-scene.multi .k2-act { font-size:clamp(12px,1.4vw,18px); min-width:90%; }
+.kitchen2 .k2-stock { display:flex; flex-direction:column; align-items:center; gap:8px; padding:12px; border:2px solid #e8cf9f; border-radius:18px; background:#fffaf0; min-width:0; }
+.kitchen2 .k2-ribbon { position:relative; width:min(260px,100%); }
+.kitchen2 .k2-ribbon img { display:block; width:100%; height:auto; }
+.kitchen2 .k2-ribbon b { position:absolute; inset:18% 16% 34%; display:flex; align-items:center; justify-content:center; font-size:clamp(16px,1.8vw,24px); font-weight:900; color:#5a3010; }
+.kitchen2 .k2-empty { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; }
+.kitchen2 .k2-empty img { width:min(240px,90%); height:auto; }
+.kitchen2 .k2-empty p { margin:0; padding:6px 22px; border-top:2px solid #e0c99a; border-bottom:2px solid #e0c99a; font-weight:900; font-size:clamp(15px,1.6vw,21px); }
+.kitchen2 .k2-dishes { width:100%; display:flex; flex-direction:column; gap:8px; overflow:auto; }
+.kitchen2 .k2-dl { display:flex; align-items:center; gap:8px; padding:8px 10px; border:2px solid #ead6ad; border-radius:14px; background:#fff; }
+.kitchen2 .k2-dl>div { flex:1; min-width:0; } .kitchen2 .k2-dl b { display:block; font-weight:900; } .kitchen2 .k2-dl small { color:#6a5640; }
+.kitchen2 .k2-note { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:6px 16px; padding:8px 20px; border:3px solid #d6a74e; border-radius:999px; background:linear-gradient(#fff6d6,#f8e2a0); font-weight:900; font-size:clamp(14px,1.55vw,20px); color:#5a3010; }
+.kitchen2 .k2-note img { height:1.9em; width:auto; } .kitchen2 .k2-note i { width:2px; height:1.4em; background:#c9a05a; }
+@media (max-width:760px) {
+  .mbox.kitchen2 { width:96vw; padding:80px 10px 12px; border-width:7px; border-radius:22px; margin-top:56px; }
+  .kitchen2 .k2-sign { top:-70px; width:min(220px,60%); }
+  .mbox.kitchen2 .x { top:-18px; right:-14px; width:48px; height:48px; }
+  .kitchen2 .k2-cost { border-left:0; padding-left:0; } .kitchen2 .k2-up { margin-left:0; }
+  .kitchen2 .k2-main { grid-template-columns:minmax(0,1fr); }
+  .kitchen2 .k2-scene { min-height:300px; } .kitchen2 .k2-window { width:34%; } .kitchen2 .k2-stoves { left:20%; right:16%; }
+  .kitchen2 .k2-note i { display:none; }
+}

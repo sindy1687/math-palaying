@@ -315,7 +315,11 @@ function mbHomeBind() {
   const px = $('#mbPrevX'); if (px) px.onclick = () => mbPreviewExit();
   { // 裝飾層對齊 SVG 地圖「實際繪圖區」（viewBox letterbox 在元素內留白，% 座標要對齊圖稿而非元素框）
     const svg = document.querySelector('.village-glade-map'), box = document.querySelector('.mbmap-box'), host = svg && svg.closest('.full-scene');
-    if (svg && box && host) {
+    const bg = svg && svg.querySelector('.vil2-bg'); // 春日花園版：取景框會依螢幕裁切，改對齊整張背景圖（% 座標＝背景圖 1344×756 的比例）
+    if (bg && box && host) {
+      const r = bg.getBoundingClientRect(), c = host.getBoundingClientRect();
+      box.style.cssText = `left:${r.left - c.left}px;top:${r.top - c.top}px;width:${r.width}px;height:${r.height}px;`;
+    } else if (svg && box && host) {
       const r = svg.getBoundingClientRect(), c = host.getBoundingClientRect(), vb = (svg.getAttribute('viewBox') || '0 0 1 1').split(/\s+/).map(Number);
       const sc = Math.min(r.width / (vb[2] || 1), r.height / (vb[3] || 1)), w = (vb[2] || 1) * sc, h = (vb[3] || 1) * sc;
       box.style.cssText = `left:${r.left - c.left + (r.width - w) / 2}px;top:${r.top - c.top + (r.height - h) / 2}px;width:${w}px;height:${h}px;`;
@@ -327,6 +331,7 @@ function mbHomeBind() {
   });
   { const q = xqSt(), fb = document.querySelector('[data-mbres="fox"]'); // 阿楓：聖誕期間平時揮手小跑；通關後移到樹旁跳舞
     if (mbOpen() && fb) { if (q.done) fb.style.display = 'none'; else xqAnimify(fb.querySelector('img'), 'fox_walk'); } }
+  if (typeof vil2Mascots === 'function') vil2Mascots(); // 雪夜版村莊：阿楓／雪米換成新聖誕吉祥物圖
   const xb = $('#xqBun'); if (xb) xb.onclick = () => { sfx('tap'); const q = xqSt(); (q.on && !q.done) ? xqTalk('bunny') : xqSay('bunny', '「我在做舞會要掛的吊飾，平安夜一定要辦得漂漂亮亮！」'); };
   const xd = $('#xqDance'); if (xd) xd.onclick = () => { sfx('tap'); xqStory(); };
   const tm = $('#mbToMarket'); if (tm) tm.onclick = () => { sfx('page'); mbSceneGo('market'); };

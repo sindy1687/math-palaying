@@ -201,10 +201,11 @@ function goHome() { setTimeout(() => { if (typeof exBadge === 'function') { exBa
   const st = { badges: badgeCount(), avatar: ST.avatar || 'bunny',
     friends: STAGES.concat(G1_STAGES).filter(k => ST.badges[k]).map(k => AREAS[k].friend) };
   const wide = wideVillage.matches;
-  setScreen(`<div class="full-scene village-glade${wide ? ' village-glade-wide' : ''}${typeof mbOpen === 'function' && mbOpen() ? ' mbx' : ''}">${villageGladeSVG(st, wide)}${typeof mbHomeLayer === 'function' ? mbHomeLayer() : ''}</div><div class="vil-events" id="vilEvents" hidden></div><div class="village-task-wrap"><button class="village-task" id="villageTaskBtn" type="button" aria-label="今日任務 ${dailyProgress()}，查看任務"><span>⭐ 今日任務</span><b>${dailyProgress().replace('/', '／')}</b></button></div><div class="village-controls"><div class="floatTip"><span class="village-tip-copy">點選村莊中的建築或角色，查看內容</span><span class="village-tip-short">點建築或角色查看內容</span></div><button class="village-help-btn" id="villageHelpBtn" type="button" aria-label="村莊操作說明" aria-expanded="false" aria-controls="villageHelpPanel">？</button><div class="village-guide-banner hidden" id="villageGuideBanner"><span id="villageGuidePrompt" role="status" aria-live="polite"></span><button class="village-guide-skip" id="villageGuideSkip" type="button">略過引導</button></div><div class="village-help-panel hidden" id="villageHelpPanel"><b>村莊操作說明</b><ul><li>點公告牌：查看公告</li><li>點「我的小屋」：進入自己的小屋</li><li>點角色：查看角色資訊或互動</li></ul></div></div>`, 'home');
+  setScreen(`<div class="full-scene village-glade${wide ? ' village-glade-wide' : ''}${typeof vil2Active === 'function' && vil2Active(wide) ? ' village2' : ''}${typeof mbOpen === 'function' && mbOpen() ? ' mbx' : ''}">${villageGladeSVG(st, wide)}${typeof mbHomeLayer === 'function' ? mbHomeLayer() : ''}</div><div class="vil-events" id="vilEvents" hidden></div><div class="village-task-wrap"><button class="village-task" id="villageTaskBtn" type="button" aria-label="今日任務 ${dailyProgress()}，查看任務"><span>⭐ 今日任務</span><b>${dailyProgress().replace('/', '／')}</b></button></div><div class="village-controls"><div class="floatTip"><span class="village-tip-copy">點選村莊中的建築或角色，查看內容</span><span class="village-tip-short">點建築或角色查看內容</span></div><button class="village-help-btn" id="villageHelpBtn" type="button" aria-label="村莊操作說明" aria-expanded="false" aria-controls="villageHelpPanel">？</button><div class="village-guide-banner hidden" id="villageGuideBanner"><span id="villageGuidePrompt" role="status" aria-live="polite"></span><button class="village-guide-skip" id="villageGuideSkip" type="button">略過引導</button></div><div class="village-help-panel hidden" id="villageHelpPanel"><b>村莊操作說明</b><ul><li>點公告牌：查看公告</li><li>點「我的小屋」：進入自己的小屋</li><li>點角色：查看角色資訊或互動</li></ul></div></div>`, 'home');
   fitScene();
   bindHot({ 'hs-shop': () => openShop('F'), 'hs-pond': () => fishOpen(), 'hs-board': () => openBoard({ 1: 'bank1', 2: 'bank2' }[ST.grade || 4] || 'bank'), 'hs-me': openProfile,
     'hs-farm': goFarm, 'hs-ranch': goRanch, 'hs-nm': () => openNM('hub'), 'hs-kitchen': () => { sfx('tap'); openKitchen(); }, 'hs-store': goShop, 'hs-grocery': () => { sfx('tap'); goGrocery(); }, 'hs-workshop': () => { sfx('tap'); goWorkshop(); },
+    'hs-mbmarket': () => { if (typeof mbSceneGo === 'function') mbSceneGo('market'); },
     'hs-house': () => { if (ST.villageGuide === 'house') { ST.villageGuide = 'done'; save(); setVillageGuide(''); toast('引導完成！可按「？」查看操作說明'); } sfx('tap'); goHouse(); },
     'hs-go-world': goWorld, 'hs-ach': () => { sfx('ok'); openAchieve(); }, 'hs-map': () => { sfx('tap'); goWorld(); }, 'hs-map2': () => { sfx('tap'); goWorld(); }, 'hs-go-g4': () => goGrade(ST.grade || 4), 'hs-go-next': () => GMAP[ST.grade || 4] ? gOpen(ST.grade || 4, gNext(ST.grade || 4) || GMAP[ST.grade || 4].map[0]) : startTask(nextStage()) });
   $('#villageTaskBtn').addEventListener('click', () => { if (villageGuideActive()) { toast(document.body.dataset.villageGuide === 'board' ? '先點公告牌查看公告喔！' : '接著點村莊裡的「我的小屋」'); return; } sfx('tap'); openToday(); });
@@ -242,6 +243,15 @@ function goMarket() {
 }
 function fitScene() { const s = document.querySelector('.full-scene svg'); if (!s) return; const box = $('#screen'); if (window.__gedReady && SCREEN !== 'home' && s.dataset.vb) s.setAttribute('viewBox', s.dataset.vb);
   if (!s.dataset.vb) s.dataset.vb = s.getAttribute('viewBox'); const [x0, y0, W, H] = s.dataset.vb.split(' ').map(Number), ar = box.clientWidth / box.clientHeight;
+  /* 新版村莊：取景框一定包住建築區（svg data-cb＝背景圖上的 x0 y0 x1 y1），其餘盡量用背景鋪滿；
+     超出背景圖的部分露出容器的模糊背景 */
+  if (SCREEN === 'home' && s.classList.contains('village2-map') && ar > 0) {
+    const [c0, c1, c2, c3] = (s.dataset.cb || '60 130 1290 665').split(' ').map(Number);
+    const BW = 1344, BH = 756, CW = c2 - c0, CH = c3 - c1, CX = (c0 + c2) / 2, CY = (c1 + c3) / 2, cl = (v, a, b) => a > b ? (a + b) / 2 : Math.min(Math.max(v, a), b);
+    let vw, vh; if (ar >= BW / BH) { vw = BW; vh = Math.max(BW / ar, CH); vw = vh * ar; } else { vh = BH; vw = Math.max(BH * ar, CW); vh = vw / ar; }
+    const cx = cl(CX, vw / 2, BW - vw / 2), cy = cl(CY, vh / 2, BH - vh / 2);
+    s.setAttribute('viewBox', [cx - vw / 2, cy - vh / 2, vw, vh].map(v => +v.toFixed(1)).join(' ')); s.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+  }
   if (SCREEN === 'home' || SCREEN === 'grade') return;
   s.setAttribute('viewBox', s.dataset.vb); const r = ar / (W / H); s.setAttribute('preserveAspectRatio', r > 0.93 && r < 1.08 ? 'xMidYMid slice' : 'xMidYMid meet'); if (window.__gedReady) pcFit(); }
 let LAST_G = 4;
@@ -1987,7 +1997,9 @@ function farmPlotPhase(p, now, picked) {
 const farmCanArt = k => `<img class="farm-can-art" src="assets/farm-watering-can.webp" data-can-style="${CANS[k] ? k : 'basic'}" alt="" draggable="false">`;
 const canMax = F => ({ basic: 5, drop: 7, flower: 8, star: 10 })[F.can] || 5;
 const simg = (k, w) => { const d = SC_DIM[k]; return d ? `<svg class="pimg" viewBox="0 0 ${d.join(' ')}" style="width:${w}%"><use href="#sc-${k}"/></svg>` : ''; };
-const cstage = (crop, stage, h, cls = '') => `<img class="pimg cstage ${cls}" src="assets/crop-${crop}-${stage}.webp" style="--crop-stage-height:${h}%" alt="" draggable="false" onerror="if(this.src.includes('-ripe')){this.onerror=null;${SEEDIMG[crop] ? `this.src='assets/seed_packets/${SEEDIMG[crop]}'` : "this.style.display='none'"}}else{this.src='assets/crop-${crop}-ripe.webp'}">`;
+/* 發芽／半熟／成熟改用 assets/crop-big/（只留植物本體＋一點土，土堆已裁掉，讓植物在格子裡更大）；缺圖退回 crop-fit。
+   田格作物圖用 assets/crop-fit/（同名、已裁掉透明留白的版本）；缺該階段圖時改用 crop-fit 成熟圖，再不行退回原圖／種子包 */
+const cstage = (crop, stage, h, cls = '') => `<img class="pimg cstage ${cls}" src="assets/${/^(sprout|half|ripe)$/.test(stage) ? 'crop-big' : 'crop-fit'}/crop-${crop}-${stage}.webp" style="--crop-stage-height:${h}%" alt="" draggable="false" onerror="if(this.src.includes('/crop-big/')){this.src=this.src.includes('-ripe')?this.src.replace('/crop-big/','/crop-fit/'):'assets/crop-big/crop-${crop}-ripe.webp'}else if(this.src.includes('/crop-fit/')){this.src=this.src.includes('-ripe')?this.src.replace('/crop-fit/','/'):'assets/crop-fit/crop-${crop}-ripe.webp'}else if(this.src.includes('-ripe')){this.onerror=null;${SEEDIMG[crop] ? `this.src='assets/seed_packets/${SEEDIMG[crop]}'` : "this.style.display='none'"}}else{this.src='assets/crop-${crop}-ripe.webp'}">`;
 function farmStageArt(phase, crop = 'carrot', can = 'basic', pouring = false, seedDrop = false) {
   if (!CROPS[crop]) crop = 'carrot';
   if (phase === 'planted') return cstage(crop, 'seed', 88);
@@ -2895,33 +2907,46 @@ function stallTick() {
   if (sold) { ST.leaves += got; save(); }
   return { sold, got };
 }
+/* 即時料理（2026-12-23）：料理不再等待／倒數，選食譜按「立即烹飪」就完成。
+   舊存檔裡還在爐上的料理（K.stoves[i]＝{d,t0}）一律視為已完成：打開廚房時由 kitchenFlush 直接收進餐點庫存（經驗照舊每份 +12）。 */
+function kitchenFlush() {
+  const K = kitchenData(); let n = 0;
+  K.stoves.forEach((s, i) => { if (s && RECIPES[s.d]) { K.stoves[i] = null; K.dishes[s.d] = (K.dishes[s.d] || 0) + 1; K.made[s.d] = (K.made[s.d] || 0) + 1; K.xp += 12; n++; } else if (s) K.stoves[i] = null; });
+  if (n) { save(); toast(`🍲 爐上的 ${n} 份料理已完成，放進餐點庫存了！廚房經驗 +${12 * n}`); }
+  return n;
+}
 function cookStove(i) {
   const K = kitchenData(), s = K.stoves[i];
   if (!s) return recipePick(i);
   const r = RECIPES[s.d];
-  if (Date.now() - s.t0 < r.min * 60e3) { sfx('tap'); return toast(`${r.ic}${r.n}還要煮 ${fmtLeft(s.t0 + r.min * 60e3 - Date.now())}`); }
   K.stoves[i] = null; K.dishes[s.d] = (K.dishes[s.d] || 0) + 1; K.made[s.d] = (K.made[s.d] || 0) + 1; K.xp += 12;
   save(); sfx('ok'); openKitchen(); toast(`${r.ic} ${r.n}出爐了！廚房經驗 +12`);
 }
+let COOK_LOCK = false;
 function recipePick(i) {
-  RECIPE_BROWSER.selected = null;
+  RECIPE_BROWSER.selected = null; RECIPE_BROWSER.qty = 1;
   drawRecipePicker(i);
 }
+const recipeMax = k => Math.min(99, ...Object.entries(RECIPES[k].need).map(([m, n]) => Math.floor(matHave(m) / n)));
 function recipeCard(k) {
-  const K = kitchenData(), r = RECIPES[k], locked = K.lv < r.lv, can = Object.entries(r.need).every(([m, n]) => matHave(m) >= n);
+  const K = kitchenData(), r = RECIPES[k], locked = K.lv < r.lv, maxN = recipeMax(k);
+  const q = RECIPE_BROWSER.qty = Math.max(1, Math.min(Math.max(1, maxN), RECIPE_BROWSER.qty || 1)), can = !locked && maxN >= q;
+  const miss = Object.entries(r.need).filter(([m, n]) => matHave(m) < n * q).map(([m, n]) => `${matName(m)}×${n * q - matHave(m)}`);
   return `<div class="rcbook${locked ? ' rclocked' : ''}">
     <div class="rcpg l">
       <div class="rcframe">${dishIc(k, 116)}</div>
       <div class="rcname">${r.n}</div>
       <div class="rclv">${locked ? `🔒 廚房 Lv${r.lv} 開放` : `廚房 Lv${r.lv}`}</div>
-      <div class="rcmeta"><span><img src="assets/ui/rc/clock.webp" alt="">${r.min} 分鐘</span><span><img src="assets/ui/rc/leafcoin.svg" alt="">${dishSell(k)}</span></div>
+      <div class="rcmeta"><span>⚡ 即時完成</span><span><img src="assets/ui/rc/leafcoin.svg" alt="">${dishSell(k)}</span></div>
     </div>
     <div class="rcpg r">
       <div class="rch"><img src="assets/ui/rc/basket.webp" alt="">材料</div>
-      <ul class="rcneed">${Object.entries(r.need).map(([m, n]) => `<li>${matIcon(m, 18)} <span class="rcnm">${matName(m)}</span><span class="rcq">×${n}${matHave(m) < n ? `<em>（有${matHave(m)}）</em>` : ''}</span></li>`).join('')}</ul>
+      <ul class="rcneed">${Object.entries(r.need).map(([m, n]) => { const need = n * q, have = matHave(m), short = have < need; return `<li class="${short ? 'rcshort' : ''}">${matIcon(m, 18)} <span class="rcnm">${matName(m)}</span><span class="rcq">×${need}<em>（有${have}${short ? `・缺${need - have}` : ''}）</em></span></li>`; }).join('')}</ul>
       <div class="rch"><img src="assets/ui/rc/hat.webp" alt="">作法</div>
       <ol class="rcsteps">${r.steps.map(s => `<li>${s}</li>`).join('')}</ol>
-      ${locked ? `<div class="rclock">🔒 廚房 Lv${r.lv} 開放</div>` : `<button class="rcstart" data-cook="${k}" ${can ? '' : 'disabled'}>${can ? '開始製作' : '材料不足'}</button>`}
+      ${locked ? `<div class="rclock">🔒 廚房 Lv${r.lv} 開放</div>` : `<div class="rcbatch" aria-label="料理份數"><button type="button" class="rcqb" data-cq="-1" ${q <= 1 ? 'disabled' : ''} aria-label="減少">－</button><span class="rcqv" id="rcQty">${q}</span><button type="button" class="rcqb" data-cq="1" ${q >= Math.max(1, maxN) ? 'disabled' : ''} aria-label="增加">＋</button><button type="button" class="rcqb rcmax" data-cq="max" ${maxN < 1 ? 'disabled' : ''}>最大${maxN > 0 ? ` ${maxN}` : ''}</button></div>
+      ${miss.length ? `<p class="rcmiss">缺少材料：${miss.join('、')}</p>` : `<p class="rcgain">完成可得 ${q} 份・廚房經驗 +${12 * q}</p>`}
+      <button class="rcstart" data-cook="${k}" data-n="${q}" ${can ? '' : 'disabled'}>${can ? `立即烹飪 ×${q}` : '材料不足'}</button>`}
     </div>
   </div>`;
 }
@@ -2970,11 +2995,19 @@ function drawRecipePicker(i) {
   if ($('#recipeNext')) $('#recipeNext').onclick = () => { RECIPE_BROWSER.page++; drawRecipePicker(i); };
   if ($('#recipeListBack')) $('#recipeListBack').onclick = () => { RECIPE_BROWSER.selected = null; drawRecipePicker(i); };
   $('#kBack').onclick = openKitchen;
-  document.querySelectorAll('[data-cook]').forEach(b => b.onclick = () => { const k = b.dataset.cook, r = RECIPES[k];
-    if (!Object.entries(r.need).every(([m, n]) => matHave(m) >= n)) return;
-    Object.entries(r.need).forEach(([m, n]) => matTake(m, n));
-    kitchenData().stoves[i] = { d: k, t0: Date.now() };
-    save(); sfx('ok'); openKitchen(); toast(`${r.ic} ${r.n}開始烹煮，${r.min} 分鐘後出爐！`); });
+  document.querySelectorAll('[data-cq]').forEach(b => b.onclick = () => { const k = RECIPE_BROWSER.selected; if (!k) return; const mx = Math.max(1, recipeMax(k));
+    RECIPE_BROWSER.qty = b.dataset.cq === 'max' ? mx : Math.max(1, Math.min(mx, (RECIPE_BROWSER.qty || 1) + +b.dataset.cq)); sfx('tap'); drawRecipePicker(i); });
+  document.querySelectorAll('[data-cook]').forEach(b => b.onclick = () => {
+    if (COOK_LOCK || b.disabled) return;
+    COOK_LOCK = true; b.disabled = true; setTimeout(() => { COOK_LOCK = false; }, 500);
+    const k = b.dataset.cook, r = RECIPES[k], n = Math.floor(+b.dataset.n), K2 = kitchenData();
+    if (!r || !(n >= 1) || K2.lv < r.lv) return drawRecipePicker(i);
+    const short = Object.entries(r.need).filter(([m, c]) => matHave(m) < c * n);
+    if (short.length) { sfx('bad'); toast(`材料不足：${short.map(([m, c]) => `${matName(m)}缺${c * n - matHave(m)}`).join('、')}`); return drawRecipePicker(i); }
+    Object.entries(r.need).forEach(([m, c]) => matTake(m, c * n));
+    K2.dishes[k] = (K2.dishes[k] || 0) + n; K2.made[k] = (K2.made[k] || 0) + n; K2.xp += 12 * n;
+    save(); sfx('ok'); toast(`${r.ic} ${r.n} ×${n} 完成，放進餐點庫存了！廚房經驗 +${12 * n}`);
+    RECIPE_BROWSER.qty = 1; drawRecipePicker(i); });
 }
 function stallPut(d) {
   const K = kitchenData();
@@ -2989,22 +3022,40 @@ function kitchenUpgrade() {
   if (K.xp < N.xp) { sfx('bad'); return toast(`廚房經驗不足（${K.xp}／${N.xp}）`); }
   if (ST.leaves < N.cost) { sfx('bad'); return toast(`金幣不足（需要 ${N.cost.toLocaleString()} 🍃）`); }
   ST.leaves -= N.cost; K.lv++; kitchenData();
-  save(); sfx('lvup'); openKitchen(); toast(`🎉 廚房升到 Lv${K.lv}！爐位 ${klvAt(K.lv).stoves} 個`);
+  save(); sfx('lvup'); openKitchen(); toast(`🎉 廚房升到 Lv${K.lv}！可以解鎖更多食譜`);
 }
 function openKitchen() {
   shopTick();
   const K = kitchenData(), now = Date.now(), capped = K.lv >= KITCHEN_CAP, N = capped ? null : klvAt(K.lv + 1);
+  /* 木屋廚房（2026-12-23 改版，圖：assets/kitchen2/）：木牌標題＋資訊列（經驗條／升級費用／貨幣／升級鈕）＋左側爐灶場景＋右側餐點庫存＋底部說明。
+     爐位 1 個時是一座大爐灶；升級後有多個爐位時，場景裡並排多座爐灶，各自顯示料理圖與剩餘時間。點爐位、升級、上架的流程不變。 */
+  const multi = K.stoves.length > 1, K2 = 'assets/kitchen2/';
   const stoves = K.stoves.map((s, i) => {
-    if (!s) return `<button class="stove idle" data-stove="${i}"><img src="assets/anim/stove-idle.webp" alt=""><b>爐位 ${i + 1}</b><small>點我選食譜</small></button>`;
+    if (!s) return `<button type="button" class="k2-stove idle" data-stove="${i}"><span class="k2-ov"><img class="k2-oven" src="${K2}oven.webp" alt="" draggable="false"><span class="k2-plq">爐位 ${i + 1}</span><span class="k2-act">選擇食譜</span></span></button>`;
     const r = RECIPES[s.d], left = s.t0 + r.min * 60e3 - now, done = left <= 0;
-    return `<button class="stove ${done ? 'done' : 'busy'}" data-stove="${i}"><img src="assets/anim/stove.webp" alt=""><b>${dishIc(s.d, 20)} ${r.n}</b><small class="ktime" data-kt="${s.t0 + r.min * 60e3}">${done ? '出爐！點我收' : fmtLeft(left)}</small></button>`;
+    return `<button type="button" class="k2-stove ${done ? 'done' : 'busy'}" data-stove="${i}"><span class="k2-ov"><img class="k2-oven" src="${K2}oven.webp" alt="" draggable="false"><span class="k2-dish">${dishIc(s.d, 64)}</span><span class="k2-plq">爐位 ${i + 1}・${r.n}</span><span class="k2-act"><small class="ktime" data-kt="${s.t0 + r.min * 60e3}">${done ? '出爐！點我收' : fmtLeft(left)}</small></span></span></button>`;
   }).join('');
-  const dishRow = Object.keys(RECIPES).filter(d => K.dishes[d] > 0).map(d => `<div class="barni">${dishIc(d, 46)}<div><b>${RECIPES[d].n} × ${K.dishes[d]}</b><small>攤價 ${dishSell(d)} 🍃</small></div><button class="btn sm main" data-goshop="1">去商店上架</button></div>`).join('') || '<p class="mnote">還沒有煮好的餐點</p>';
-  modal(`<h2>🍲 木屋廚房 <small>Lv${K.lv}</small></h2>
-    <div class="khead">${capped ? '<span class="fstat">🏆 已達上限</span>' : `<button class="btn sm main" id="kUp">升級廚房 <small>經驗 ${Math.min(K.xp, N.xp)}／${N.xp}・金幣 ${N.cost.toLocaleString()}</small></button>`}<span class="fstat">🍃 <b id="kCoins">${ST.leaves.toLocaleString()}</b></span><span class="fstat">⭐ ${K.xp} EXP</span></div>
-    <h3>🔥 爐位（${K.stoves.length}）</h3><div class="stoves">${stoves}</div>
-    <h3>🍽️ 餐點庫存</h3><div class="barnl">${dishRow}</div>
-    <p class="mnote">攤價約為材料總值的 1.6 倍——煮熟再賣比生賣划算！餐點拿到村莊「森林雜貨舖」的販售分頁上架會自動賣出。</p>`, 'kitchen-m');
+  const dl = Object.keys(RECIPES).filter(d => K.dishes[d] > 0);
+  const dishRow = dl.length ? `<div class="k2-dishes">${dl.map(d => `<div class="k2-dl">${dishIc(d, 50)}<div><b>${RECIPES[d].n} × ${K.dishes[d]}</b><small>攤價 ${dishSell(d)} 🍃</small></div><button class="btn sm main" data-goshop="1">去商店上架</button></div>`).join('')}</div>`
+    : `<div class="k2-empty"><img src="${K2}plate.webp" alt="" draggable="false"><p>還沒有煮好的餐點</p></div>`;
+  const ready = !capped && K.xp >= N.xp && ST.leaves >= N.cost;
+  const snow = typeof mbOpen === 'function' && mbOpen();
+  modal(`<div class="k2-sign"><img src="${K2}sign.webp" alt="" draggable="false"><h2>木屋廚房 <span>Lv.${K.lv}</span></h2></div>
+    <div class="k2-info">
+      <div class="k2-xp"><span>${capped ? `經驗 ${K.xp}` : `經驗 ${Math.min(K.xp, N.xp)}/${N.xp}`}</span><i class="k2-bar"><i style="width:${capped ? 100 : Math.min(100, Math.round(K.xp / N.xp * 100))}%"></i></i></div>
+      <span class="k2-cost">${capped ? '🏆 已達最高等級' : `<img src="assets/barn2/coin.webp" alt="" draggable="false">升級需要金幣 ${N.cost.toLocaleString()}`}</span>
+      <span class="k2-pill">🍃 <b id="kCoins">${ST.leaves.toLocaleString()}</b></span><span class="k2-pill">⭐ ${K.xp} EXP</span>
+      ${capped ? '' : `<button type="button" class="k2-up${ready ? ' ready' : ''}" id="kUp">升級廚房</button>`}
+    </div>
+    <div class="k2-main">
+      <div class="k2-scene${multi ? ' multi' : ''}" style="--n:${K.stoves.length}">
+        <img class="k2-d k2-window" src="${K2}window.webp" alt="" draggable="false"><img class="k2-d k2-spice" src="${K2}spice1.webp" alt="" draggable="false">
+        <img class="k2-d k2-uten" src="${K2}utensils.webp" alt="" draggable="false"><img class="k2-d k2-plant" src="${K2}plant.webp" alt="" draggable="false"><i class="k2-rug"></i>
+        <div class="k2-stoves">${stoves}</div>
+      </div>
+      <div class="k2-stock"><div class="k2-ribbon"><img src="${K2}ribbon.webp" alt="" draggable="false"><b>餐點庫存</b></div>${dishRow}</div>
+    </div>
+    <div class="k2-note"><img src="${K2}pot.webp" alt="" draggable="false"><span>餐點售價約為材料總值的 1.6 倍</span><i></i><span>煮好的餐點可至森林雜貨舖上架販售</span></div>`, `kitchen-m kitchen2${snow ? ' k2-snow' : ''}`);
   if ($('#kUp')) $('#kUp').onclick = kitchenUpgrade;
   document.querySelectorAll('[data-stove]').forEach(b => b.onclick = () => cookStove(+b.dataset.stove));
   document.querySelectorAll('[data-goshop]').forEach(b => b.onclick = goShop);
@@ -3042,23 +3093,25 @@ function goFarm() {
     </div>
     <div class="cropzone-layout">
       <aside class="cropzone-sidebar" aria-label="農場功能">
-        <button class="cropzone-sidebutton" id="fWell" type="button"><img src="assets/ui/icon_well.webp" alt="" draggable="false"><span>水井取水</span></button>
-        <button class="cropzone-sidebutton" id="fSeedShop" type="button"><img src="assets/ui/icon_seedshop.webp" alt="" draggable="false"><span>種子商店</span></button>
-        <button class="cropzone-sidebutton" id="fBarn" type="button"><img src="assets/ui/icon_warehouse.webp" alt="" draggable="false"><span>倉庫</span></button>
-        <button class="cropzone-sidebutton" id="fCropBook" type="button"><img src="assets/ui/icon_cropbook.webp" alt="" draggable="false"><span>作物圖鑑</span></button>
+        <button class="cropzone-sidebutton" id="fWell" type="button"><img src="assets/farm2/side_well.webp" alt="" draggable="false"><span>水井取水</span></button>
+        <button class="cropzone-sidebutton" id="fSeedShop" type="button"><img src="assets/farm2/side_shop.webp" alt="" draggable="false"><span>種子商店</span></button>
+        <button class="cropzone-sidebutton" id="fBarn" type="button"><img src="assets/farm2/side_barn.webp" alt="" draggable="false"><span>倉庫</span></button>
+        <button class="cropzone-sidebutton" id="fCropBook" type="button"><img src="assets/farm2/side_book.webp" alt="" draggable="false"><span>作物圖鑑</span></button>
       </aside>
       <section class="cropzone-main" aria-label="作物田區">
-        <div class="cropzone-zones">
-          <div><img src="assets/ui/sign_zone_leaf.webp" alt="" draggable="false"><span>A區</span></div>
-          <div><img src="assets/ui/sign_zone_root.webp" alt="" draggable="false"><span>B區</span></div>
-          <div><img src="assets/ui/sign_zone_onion.webp" alt="" draggable="false"><span>C區</span></div>
+        <div class="cropzone-field-scroll">
+          <div class="cropzone-zones">
+            <div class="zone2"><img src="assets/farm2/zone_a.webp" alt="A區" draggable="false"></div>
+            <div class="zone2"><img src="assets/farm2/zone_b.webp" alt="B區" draggable="false"></div>
+            <div class="zone2"><img src="assets/farm2/zone_c.webp" alt="C區" draggable="false"></div>
+          </div>
+          <div class="fland" id="fLand" aria-label="耕作區"></div>
         </div>
-        <div class="cropzone-field-scroll"><div class="fland" id="fLand" aria-label="耕作區"></div></div>
         <div class="fdecos">${farmDecoHTML(F, 'l')}${farmDecoHTML(F, 'r')}<span class="mepack">${packImg('front', 'pk-fme')}${animal(ST.avatar || 'bunny', 0, 0, 0.5, { cls: '', me: 1 }).replace('<g transform="translate(0 0) scale(0.5)">', '<svg class="fme" viewBox="-70 -140 140 150"><g>') + '</svg>'}</span></div>
         <div class="cropzone-controls">
-          <div class="farm-seedbar" role="group" aria-label="種子操作"><button class="btn sm" id="fSeeds" aria-expanded="false">🌱 作物種子 <b id="fSeedN">0</b></button></div>
+          <div class="farm-seedbar" role="group" aria-label="種子操作"><button class="btn sm" id="fSeeds" aria-expanded="false">🌱 作物種子 <b id="fSeedN">0</b></button><span class="fcursel">當前選擇：<i id="fCurSel" aria-live="polite"></i></span></div>
           <div class="farm-seedl" id="fSeedList" hidden></div>
-          <div class="farm-workbench"><div class="ftools" role="group" aria-label="耕作工具">${[['seed', '🌱', '播種'], ['water', '💧', '澆水'], ['harv', '🧺', '摘取'], ['fert', '✨', '施肥'], ['boost', '🍀', '道具'], ['deco', '🪴', '布置']].map(([k, i, n]) => `<button class="ftool" data-ft="${k}"><span aria-hidden="true">${k === 'fert' ? `<svg viewBox="0 0 ${SC_DIM.fert.join(' ')}"><use href="#sc-fert"/></svg>` : k === 'water' ? farmCanArt(F.can) : i}</span>${n}</button>`).join('')}</div><div class="fguide" id="fGuide" aria-live="polite"></div></div>
+          <div class="farm-workbench"><div class="ftools" role="group" aria-label="耕作工具">${[['seed', '🌱', '播種'], ['water', '💧', '澆水'], ['harv', '🧺', '摘取'], ['fert', '✨', '施肥'], ['boost', '🍀', '道具'], ['deco', '🪴', '布置']].map(([k, i, n]) => `<button class="ftool" data-ft="${k}"><span aria-hidden="true">${k === 'water' ? farmCanArt(F.can) : `<img class="ftool-img" src="assets/farm2/tool_${k}.webp" alt="" draggable="false">`}</span>${n}</button>`).join('')}</div><div class="fguide" id="fGuide" aria-live="polite"></div></div>
           <div class="farm-bulkbar"><button class="btn sm main" id="fHarvAll">🧺 一鍵收成</button><button class="btn sm" id="fWaterAll">💧 一鍵澆水</button><button class="btn sm" id="fBarn2">🏠 倉庫</button></div>
         </div>
       </section>
@@ -3117,6 +3170,10 @@ function farmTools() {
     b.classList.toggle('on', active);
     if (b.dataset.ft !== 'deco') b.setAttribute('aria-pressed', String(active));
   });
+  const cs = $('#fCurSel'); // 種子資訊列「當前選擇」：選了種子顯示種子，選了工具顯示工具圖示
+  if (cs) { const tool = FMODE && document.querySelector(`[data-ft="${FMODE}"] span`);
+    cs.innerHTML = FSEL_SEED ? seedIcon(FSEL_SEED, 30) : tool ? tool.innerHTML : '<small>未選擇</small>';
+    cs.title = FSEL_SEED ? CROPS[FSEL_SEED].n : tool ? tool.parentElement.textContent.trim() : '未選擇'; }
   const g = $('#fGuide'); if (!g) return;
   g.innerHTML = F.tut < 4 ? `<span class="fbun">${scI('pet_bunny')}</span><b>兔兔管理員：</b>${TUT[F.tut]}` : FSEL_SEED ? `🌱 已選「${CROPS[FSEL_SEED].n}」：點空地播種（再點一次種子取消選取）` : FMODE ? { seed: '🌱 點一格空地播種', water: '💧 點剛播種的土地澆水', harv: '🧺 點成熟的作物採收', fert: '✨ 點成長中的作物施肥（縮短 20% 時間）', boost: '🍀 點作物選擇加速或幸運肥料' }[FMODE] : '👆 點土地：空地會播種、剛種下會澆水、成熟會採收。也可以先選耕作工具。';
   if ($('#fStall')) $('#fStall').onclick = () => openShop('FARM');
@@ -3142,6 +3199,7 @@ function farmPlantOverlayNode() {
   return overlay;
 }
 function positionFarmPlantOverlay() {
+  if (FARM_PLANT_IN_CELL) { const ov = $('#farmPlantOverlay'); if (ov) ov.remove(); return; } // 作物圖留在田格內，舊疊層整個移除
   const overlay = $('#farmPlantOverlay');
   if (!overlay) return;
   if (!$('.cropzone-screen')) { overlay.replaceChildren(); return; }
@@ -3169,7 +3227,11 @@ function scheduleFarmPlantOverlay() {
     positionFarmPlantOverlay();
   });
 }
+/* 作物圖一律留在自己的田格裡（CSS 以格子內 85% contain 置中），不再搬到全螢幕疊層：
+   疊層用 position:fixed 另算位置，視窗縮放／捲動時會跟格子脫節、蓋到別格或浮在畫面中央 */
+const FARM_PLANT_IN_CELL = true;
 function renderFarmPlantOverlay(plot, index, phase) {
+  if (FARM_PLANT_IN_CELL) { const ov = $('#farmPlantOverlay'); if (ov) ov.replaceChildren(); return; }
   const overlay = farmPlantOverlayNode();
   const old = overlay.querySelector(`[data-plot-index="${index}"]`);
   if (old) old.remove();
@@ -3186,9 +3248,11 @@ function drawLand() {
   const beds = F.plots.length / 8, maxBeds = flvAt(LAND_CAP_LV).plots / 8;
   if (land.dataset.beds !== String(beds)) {
     land.dataset.beds = String(beds);
+    /* 田區按 A／B／C 三欄排（第 bed 塊在第 bed%3 欄）；鎖住的地只顯示每一欄「下一塊」的擴建條件，排在該區正下方 */
+    const pos = bed => `--bc:${bed % 3 + 1};--br:${Math.floor(bed / 3) + 1}`;
     land.innerHTML = Array.from({ length: maxBeds }, (_, bed) => bed < beds
-      ? `<div class="bed"><div class="bedg">${bedIdx(bed).map(i => `<button class="plot" data-pl="${i}"></button>`).join('')}</div></div>`
-      : `<div class="bed lock"><img class="cropzone-lock-art" src="assets/ui/sign_locked_expand.webp" alt="" draggable="false"><span class="lsign"><b>LV${bedUnlockLv(bed)}</b><small>解鎖擴建</small></span></div>`).join('');
+      ? `<div class="bed" style="${pos(bed)}" data-zone="${'ABC'[bed % 3]}區"><div class="bedg">${bedIdx(bed).map(i => `<button class="plot" data-pl="${i}"></button>`).join('')}</div></div>`
+      : bed - 3 < beds ? `<div class="bed lock next" style="${pos(bed)}" aria-label="Lv.${bedUnlockLv(bed)} 解鎖擴建"><img class="lock-art" src="assets/farm2/lock_card.webp" alt="" draggable="false"><span class="lsign"><b>Lv.${bedUnlockLv(bed)}</b><small>解鎖擴建</small></span></div>` : '').join('');
     land.querySelectorAll('[data-pl]').forEach(button => button.onclick = () => plotTap(Number(button.dataset.pl)));
   }
   const now = Date.now();
@@ -3415,20 +3479,62 @@ function boostDone(idxs, b) {
   const done = idxs.map(j => { const q = farmData().plots[j]; return plotState(q) === 'ripe' ? '可收成' : fmtLeft(growLeft(q)); });
   toast(`${b.e} ${b.n}生效！${idxs.length > 1 ? `${idxs.length} 株各剩 ${done.join('、')}` : done[0] === '可收成' ? '作物立刻成熟了！' : `剩餘 ${done[0]}`}`);
 }
-function openBarn() {
+/* 倉庫（2026-12-23 改版）：木牌標題＋三個分頁（收成／種子包／作物道具）；寬螢幕三區同時顯示（分頁＝捲到該區並標亮），
+   窄螢幕只顯示目前分頁。販售流程不變：選數量 → 販售 → 確認販售。圖：assets/barn2/ */
+const BARN2_IC = { dew: 'assets/barn2/dew.webp', compost: 'assets/barn2/compost.webp', sun: 'assets/barn2/sun.webp' };
+let barnTab = 'harv', barnSel = '';
+function openBarn(tab) {
   const F = farmData(), ks = Object.keys(CROPS).filter(k => F.barn[k] > 0), sks = Object.keys(CROPS).filter(k => F.seeds[k] > 0), q = {};
-  const seedl = `<h3>🌱 種子包</h3>${sks.length ? `<div class="barnl">${sks.map(k => `<div class="barni">${seedIcon(k, 42)}<div><b>${CROPS[k].n}種子 × ${F.seeds[k]}</b><small>回農場點「播種」使用</small></div></div>`).join('')}</div>` : '<p class="mnote">沒有種子，到種子商店買吧！</p>'}`;
+  if (typeof tab === 'string' && /^(harv|seed|item)$/.test(tab)) barnTab = tab;
+  if (!ks.includes(barnSel)) barnSel = ks[0] || '';
   const bks = BOOSTS.filter(b => ST.items[b.id] > 0);
-  const bl = `<h3>🌱 作物道具</h3>${bks.length ? `<div class="barnl">${bks.map(b => `<div class="barni r${b.r}"><span class="bico">${BAGIC[b.id] ? `<img src="${bIcSrc(b.id)}" style="width:26px;height:26px;object-fit:contain" alt="">` : b.e}</span><div><b>${b.n} × ${ST.items[b.id]}</b><small>${boostDesc(b)}</small></div></div>`).join('')}</div>` : '<p class="mnote">還沒有作物道具，種子商店或數學關卡可以拿到！</p>'}`;
-  const render = () => modal(`<h2>🏠 倉庫</h2>${ks.length ? `<h3>🧺 收成</h3><div class="barnl">${ks.map(k => { const U = CROPS[k].u || '份'; q[k] = Math.min(q[k] || F.barn[k], F.barn[k]); return `<div class="barni">${cropIcon(k, 48)}<div><b>${CROPS[k].n} × ${F.barn[k]}</b><small>每${U} ${CROPS[k].sell} 金幣</small></div><div class="wst"><button class="btn sm" data-bq="${k}" data-d="-1">－</button><span class="wsv">${q[k]}</span><button class="btn sm main" data-bq="${k}" data-d="1">＋</button></div><button class="btn main" data-sell="${k}">販售</button></div>`; }).join('')}</div>` : '<p class="mnote">倉庫空空的，去採收作物吧！</p>'}<div id="sellCf"></div>${seedl}${bl}`);
-  render();
+  const TABS = [['harv', '收成', 'basket'], ['seed', '種子包', 'seedbag'], ['item', '作物道具', 'dew']];
+  const coin = '<img class="b2-coin" src="assets/barn2/coin.webp" alt="" draggable="false">';
+  const big = k => `<img class="b2-crop" src="assets/crop-big/crop-${k}-ripe.webp" alt="${CROPS[k].n}" draggable="false" onerror="this.onerror=null;this.src='assets/crop-${k}-ripe.webp'">`;
+  const harvHtml = () => {
+    if (!ks.length) return '<div class="b2-empty"><img src="assets/barn2/basket.webp" alt="" draggable="false"><p>倉庫空空的，去採收作物吧！</p></div>';
+    const k = barnSel, U = CROPS[k].u || '份'; q[k] = Math.max(1, Math.min(q[k] || F.barn[k], F.barn[k]));
+    return `${ks.length > 1 ? `<div class="b2-chips">${ks.map(c => `<button type="button" class="b2-chip${c === k ? ' on' : ''}" data-bsel="${c}" title="${CROPS[c].n}">${cropIcon(c, 36)}<b>${F.barn[c]}</b></button>`).join('')}</div>` : ''}
+      <div class="b2-card">
+        <div class="b2-pic">${big(k)}</div>
+        <div class="b2-info">
+          <div class="b2-name">${CROPS[k].n}</div><div class="b2-cnt">×${F.barn[k]}</div>
+          <div class="b2-price">${coin}每${U} ${CROPS[k].sell} 金幣</div>
+          <div class="b2-step"><button type="button" class="b2-sb" data-bq="${k}" data-d="-1" aria-label="減少">−</button><span class="wsv">${q[k]}</span><button type="button" class="b2-sb plus" data-bq="${k}" data-d="1" aria-label="增加">＋</button></div>
+        </div>
+        <div class="b2-foot"><div class="b2-total">合計：${coin}<b>${(q[k] * CROPS[k].sell).toLocaleString()}</b> 金幣</div><button type="button" class="b2-sell" data-sell="${k}"><img src="assets/barn2/sell.webp" alt="販售" draggable="false"></button></div>
+        <div id="sellCf"></div>
+      </div>`;
+  };
+  const seedHtml = () => sks.length ? `<div class="b2-seeds">${sks.map(k => `<div class="b2-seed">${seedIcon(k, 46)}<div><b>${CROPS[k].n}種子 × ${F.seeds[k]}</b><small>回農場點「播種」使用</small></div></div>`).join('')}</div>`
+    : '<div class="b2-empty"><img src="assets/barn2/seedbag.webp" alt="" draggable="false"><p>沒有種子，到種子商店買吧！</p></div>';
+  const itemIc = b => BARN2_IC[b.id] ? `<img src="${BARN2_IC[b.id]}" alt="" draggable="false">` : BAGIC[b.id] ? `<img src="${bIcSrc(b.id)}" alt="" draggable="false">` : `<span class="bico">${b.e}</span>`;
+  const itemHtml = () => bks.length ? `<div class="b2-items">${bks.map(b => `<div class="b2-item r${b.r}"><div class="b2-iic">${itemIc(b)}</div><div><b>${b.n} <i>×${ST.items[b.id]}</i></b><small>${boostDesc(b)}</small></div></div>`).join('')}</div>`
+    : '<div class="b2-empty"><img src="assets/barn2/dew.webp" alt="" draggable="false"><p>還沒有作物道具，種子商店或數學關卡可以拿到！</p></div>';
+  const sec = (id, t, body) => `<section class="b2-sec b2s-${id}${barnTab === id ? ' on' : ''}" data-sec="${id}"><h3>🌱 ${t}</h3>${body}</section>`;
+  const render = () => {
+    modal(`<div class="b2-sign"><img src="assets/barn2/sign.webp" alt="倉庫" draggable="false"></div><h2 class="b2-h">倉庫</h2>
+      <div class="b2-tabs" role="tablist">${TABS.map(([id, t, ic]) => `<button type="button" role="tab" aria-selected="${barnTab === id}" class="b2-tab${barnTab === id ? ' on' : ''}" data-btab="${id}"><img src="assets/barn2/${ic}.webp" alt="" draggable="false">${t}</button>`).join('')}</div>
+      <div class="b2-body" data-tab="${barnTab}">
+        <aside class="b2-cat"><div class="b2-cath">分類</div>${TABS.map(([id, t, ic]) => `<button type="button" class="b2-cb${barnTab === id ? ' on' : ''}" data-btab="${id}"><img src="assets/barn2/${ic}.webp" alt="" draggable="false">${t}</button>`).join('')}</aside>
+        <div class="b2-mid">${sec('harv', '收成', harvHtml())}${sec('seed', '種子包', seedHtml())}</div>
+        ${sec('item', '作物道具', itemHtml())}
+      </div>`, 'barn2');
+    bind();
+  };
   const bind = () => {
-    document.querySelectorAll('[data-bq]').forEach(b => b.onclick = () => { const k = b.dataset.bq; q[k] = Math.max(1, Math.min(F.barn[k], q[k] + +b.dataset.d)); sfx('tap'); render(); bind(); });
-    document.querySelectorAll('[data-sell]').forEach(b => b.onclick = () => { const k = b.dataset.sell, n = q[k], g = n * CROPS[k].sell, U = CROPS[k].u || '份';
+    document.querySelectorAll('#mbox [data-btab]').forEach(b => b.onclick = () => {
+      barnTab = b.dataset.btab; sfx('tap'); render();
+      const s = document.querySelector(`#mbox [data-sec="${barnTab}"]`); if (s && s.scrollIntoView) s.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    });
+    document.querySelectorAll('#mbox [data-bsel]').forEach(b => b.onclick = () => { barnSel = b.dataset.bsel; barnTab = 'harv'; sfx('tap'); render(); });
+    document.querySelectorAll('#mbox [data-bq]').forEach(b => b.onclick = () => { const k = b.dataset.bq; q[k] = Math.max(1, Math.min(F.barn[k], q[k] + +b.dataset.d)); sfx('tap'); render(); });
+    document.querySelectorAll('#mbox [data-sell]').forEach(b => b.onclick = () => { const k = b.dataset.sell, n = q[k], g = n * CROPS[k].sell, U = CROPS[k].u || '份';
       $('#sellCf').innerHTML = `<div class="ncf">販售 <b>${n}</b> ${U}${CROPS[k].n}，獲得 <b>${g}</b> 金幣<div class="row center"><button class="btn" id="slNo">取消</button><button class="btn main" id="slOk">✔ 確認販售</button></div></div>`;
       $('#slNo').onclick = () => { $('#sellCf').innerHTML = ''; };
       $('#slOk').onclick = () => { if (!(F.barn[k] >= n)) return render(); F.barn[k] -= n; ST.leaves += g; if (F.tut === 3) F.tut = 4; save(); hud(); sfx('buy'); toast(`💰 賣出 ${n} ${U}${CROPS[k].n}，獲得 ${g} 金幣！`); if (SCREEN === 'farm') goFarm(); openBarn(); }; });
-  }; bind();
+  };
+  render();
 }
 function openCropBook() {
   const entries = Object.entries(CROPS).map(([k, crop]) => {
@@ -4802,7 +4908,7 @@ function syPush(pid = PL.cur, why = 'auto') {
     if (!j) return syFail(st, pid, 'net', ops.length);
     if (j.ok && !(j.v >= 3)) { if (j.rec) lbMergeRec(j.rec); LBN.v = 2; return syFail(st, pid, 'old', ops.length); }
     if (!j.ok) return syFail(st, pid, String(j.err || 'server'), ops.length);
-    const homeBefore = syH(st.pageLay?.homeGlade_L ?? {});
+    const homeBefore = syH([st.pageLay?.homeGlade_L ?? {}, st.pageLay?.homeV2_L ?? {}]);
     // Record edits made while the request was in flight before accepting its reply.
     syScan(st);
     const done = new Set((j.acc || []).concat((j.rej || []).map(x => x.id)));
@@ -4818,7 +4924,7 @@ function syPush(pid = PL.cur, why = 'auto') {
     lbQDel(pid);
     if (pid === PL.cur) {
       try { hud(); xpHud(); } catch (e) {}
-      if (SCREEN === 'home' && homeBefore !== syH(st.pageLay?.homeGlade_L ?? {})) {
+      if (SCREEN === 'home' && homeBefore !== syH([st.pageLay?.homeGlade_L ?? {}, st.pageLay?.homeV2_L ?? {}])) {
         homeLayoutPending = true;
         gApply();
       }
@@ -5512,6 +5618,9 @@ PAGE_FIXED.homeGlade_L = {
   "1.0": {"dx":-4,"dy":-1},
   "1.1": {"dx":-1,"dy":-1},
 };
+/* 春日花園版村莊（寬螢幕，village2SVG）：SVG 內元件順序跟舊地圖不同，用自己的版面鑰匙；
+   SVG（0.0）與活動疊層（0.1，角色位置改由 CSS .village2 依新地圖擺）的舊調整都不沿用，避免舊序號套到新地圖上 */
+PAGE_FIXED.homeV2_L = Object.fromEntries(Object.entries(PAGE_FIXED.homeGlade_L).filter(([k]) => !/^0\.[01](\.|$)/.test(k)));
 
 const GSYNC = ['home', 'house', 'farm', 'market'];
 let GED = false, GSEL = null, GTGT = null, GUNDO = [], GDR = null, GPICK = false;
@@ -5520,7 +5629,7 @@ const gModalOn = () => { const m = document.getElementById('modal'); return !!(m
 const gRoot = () => gModalOn() ? document.getElementById('mbox') : gScr();
 function gPage() {
   if (gModalOn()) { const mb = document.getElementById('mbox'), h = mb.querySelector('h1,h2,h3,.shopT,.mt,b'); return 'm_' + ((h && h.textContent) || mb.className).replace(/[\s×]+/g, '').slice(0, 8) + '_L'; }
-  if (SCREEN === 'home') return 'homeGlade_L';
+  if (SCREEN === 'home') return document.querySelector('#screen .village2-map') ? 'homeV2_L' : 'homeGlade_L';
   if (SCREEN === 'world') return 'worldPicker_L';
   const s = SCREEN === 'grade' ? 'grade' + LAST_G : SCREEN === 'task' && typeof CUR !== 'undefined' && CUR && CUR.id ? 'task_' + CUR.id : (SCREEN || 'x');
   return s + '_L';
