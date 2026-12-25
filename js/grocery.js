@@ -179,7 +179,7 @@ const ordHave = it => Math.min(shopHave(it.t, it.k), it.n);
 const ordOk = o => o.items.every(it => shopHave(it.t, it.k) >= it.n);
 const ordClock = ms => { const s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return `${h}:${String(m).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
 
-function goOrdersClassic() {
+function goOrders() {
   if (!GS_LINE) GS_LINE = gsPick(GS_SAY.order);
   const B = ordBoard(), fx = ORD_FX, nw = ORD_NEW; ORD_FX = null; ORD_NEW = -1;
   const cards = ORD_TIERS.map((T, i) => {
@@ -209,50 +209,6 @@ function goOrdersClassic() {
     if (!document.querySelector('.gsm-order')) return clearInterval(OTIMER);
     let expired = false;
     document.querySelectorAll('.ordtime b').forEach(e => { const l = +e.dataset.exp - Date.now(); if (l <= 0) expired = true; else e.textContent = ordClock(l); });
-    if (expired) goOrders();
-  }, 1000);
-}
-
-/* 委託（設計稿版，2026-12-23）：寬螢幕用設計稿外框 assets/orders2/frame.webp（1310×933）；三張卡片橫排（綠／藍／金緞帶），
-   卡片內容（物品圖、持有／需求、取得方式、獎勵、剩餘時間、算算看 +5%、繳交）依原本委託資料動態產生。窄螢幕沿用 goOrdersClassic。 */
-const ORD_LABEL = ['日常委託', '進階委託', '高級委託'];
-const ORD_HINT_IC = { crop: '🌱', good: '🐾', dish: '🍳' };
-function goOrders() {
-  if (window.matchMedia && matchMedia('(max-width:760px)').matches) return goOrdersClassic();
-  if (!GS_LINE) GS_LINE = gsPick(GS_SAY.order);
-  const B = ordBoard(), fx = ORD_FX, nw = ORD_NEW; ORD_FX = null; ORD_NEW = -1;
-  const cards = ORD_TIERS.map((T, i) => {
-    const o = B[i], rib = `<b class="od-rib r${i}">${ORD_LABEL[i] || T.n}</b>`;
-    if (!o) return `${rib}<div class="od-card c${i} empty"><div class="od-emp"><img src="assets/orders2/bag.webp" alt="" draggable="false"><div><p>委託物品<b>—</b></p><p>需求數量<b>—</b></p></div></div>
-      <p class="od-hint">目前沒有可以接的${ORD_LABEL[i] || T.n}，先去種田、養動物或做料理吧！</p>
-      <div class="od-btns"><span class="od-calc off">算算看 +5%</span><span class="od-sub">繳交</span></div></div>`;
-    const ok = ordOk(o), miss = o.items.filter(it => shopHave(it.t, it.k) < it.n);
-    const rows = o.items.map(it => { const g = shopHave(it.t, it.k) >= it.n;
-      return `<li class="${g ? 'ok' : ''}"><span class="od-pic">${shopIcon(it.t, it.k, 64)}</span><b class="od-nm">${shopName(it.t, it.k)}</b><span class="od-q">${ordHave(it)}/${it.n}</span></li>`; }).join('');
-    const hint = ok ? '<p class="od-hint ok">✔ 物品都備齊了，可以繳交！</p>'
-      : `<p class="od-hint">${[...new Set(miss.map(it => it.t))].map(t => `<span>${ORD_HINT_IC[t]} ${ORD_HINT[t]}</span>`).join('')}</p>`;
-    return `${rib}<div class="od-card c${i} n${o.items.length}${i === nw ? ' new' : ''}" data-oi="${i}">
-      <ul class="od-items">${rows}</ul>${hint}
-      <div class="od-meta"><div class="od-rew"><img src="assets/orders2/coins.webp" alt="" draggable="false"><b>${ordPay(o).toLocaleString()}</b>${o.bonus ? '<em>含 +5%</em>' : ''}</div>
-      <div class="od-time"><img src="assets/orders2/stopw.webp" alt="剩餘時間" draggable="false"><b data-exp="${o.exp}">${ordClock(o.exp - Date.now())}</b></div></div>
-      <div class="od-btns">${o.bonus ? '<span class="od-calc done">✔ 已加 5%</span>' : `<button type="button" class="od-calc" data-omath="${i}">算算看 +5%</button>`}<button type="button" class="od-sub${ok ? ' ready' : ''}" data-osub="${i}" ${ok ? '' : 'disabled'} aria-label="繳交委託">繳交</button></div></div>`;
-  }).join('');
-  const celebrate = fx ? `<div class="ordfx"><img class="ordban" src="assets/orders/done.webp" alt="委託完成"><b class="ordpay">＋${fx.toLocaleString()} 葉子幣</b>${[0, 1, 2, 3, 4].map(n => `<img class="ordcoin c${n}" src="assets/orders/coins.webp" alt="">`).join('')}<img class="ordsp" src="assets/orders/spark.webp" alt=""></div>` : '';
-  modal(`<h2 class="od-h">森林雜貨舖・委託</h2>
-    <button type="button" class="od-owl" id="gsOwl" aria-label="貓頭鷹店長"></button><div class="od-bub"><span>${GS_LINE}</span></div>
-    <button type="button" class="od-tab t-buy" data-gm="buy" aria-label="購買"></button><button type="button" class="od-tab t-sell" data-gm="sell" aria-label="販售"></button><button type="button" class="od-tab t-order on" aria-pressed="true" aria-label="委託"></button>
-    <b class="od-leaf">葉子幣 <span id="odCoins">${ST.leaves.toLocaleString()}</span></b>
-    ${cards}${celebrate}`, 'grocery-m gsm-order orders2');
-  $('#mx').setAttribute('aria-label', '關閉');
-  gsBindModes(() => { GS_MOOD = 'wow'; GS_LINE = gsPick(GS_SAY.poke); sfx('tap'); goOrders(); });
-  document.querySelectorAll('[data-osub]').forEach(b => b.onclick = () => ordSubmit(+b.dataset.osub));
-  document.querySelectorAll('[data-omath]').forEach(b => b.onclick = () => { sfx('tap'); ordMath(+b.dataset.omath); });
-  if (fx) setTimeout(() => { const e = document.querySelector('.ordfx'); if (e) e.remove(); }, 2200);
-  clearInterval(OTIMER); OTIMER = setInterval(() => {
-    if (!document.querySelector('.orders2')) return clearInterval(OTIMER);
-    let expired = false;
-    document.querySelectorAll('.od-time b').forEach(e => { const l = +e.dataset.exp - Date.now(); if (l <= 0) expired = true; else e.textContent = ordClock(l); });
-    const c = $('#odCoins'); if (c) c.textContent = ST.leaves.toLocaleString();
     if (expired) goOrders();
   }, 1000);
 }

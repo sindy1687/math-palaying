@@ -450,7 +450,13 @@ function findPlayer_(P, B, A, u, allowNew) {
   return allowNew ? null : undefined;
 }
 /* 主要同步：註冊（第一次）＋存檔更新＋角色更新＋成績更新 */
+/* 主要同步外層：同步完成、放開鎖之後，再把葉子幣的變動轉給星語魔法學院（綁定的玩家才會） */
 function sync_(d, mode) {
+  const r = syncCore_(d, mode), x = r && r._xy; if (r) delete r._xy;
+  if (x && r.ok) { try { const a = xyAfter_(x.e, x.u); if (a) { r.led = a.led; r.xy = a.xy; } } catch (err) {} }
+  return r;
+}
+function syncCore_(d, mode) {
   const u = clean_(d.u, 40), k = String(d.k || '').slice(0, 64), dev = dev_(d), now = Date.now();
   if (!ID_RE.test(u)) return { ok: false, err: 'bad id' };
   if (!k || k.length < 12) return { ok: false, err: 'auth' };
@@ -470,14 +476,15 @@ function sync_(d, mode) {
       if (!o._server.L) o._server.L = L0_(B.rows[u] ? B.rows[u].x : 0);
       if (mode === 'load') { if (dirtyIdx) { sysWrite_('players.json', P); sysWrite_('leaderboard.json', B); sysWrite_('accounts.json', A); } return { ok: true, v: SY_V, ver: verSrv, save: o.data || {}, ft: o._server.ft, led: ledgerOut_(o._server.L), rec: B.rows[u] ? pubRow_(B.rows[u]) : null }; }
       /* 1) 帳本 */
-      const acc = [], rej = [], opl = o._server.opslog || (o._server.opslog = []);
+      const acc = [], rej = [], opl = o._server.opslog || (o._server.opslog = []), coin0 = o._server.L.coin;
       ops.forEach(op => { const r = applyOp_(o._server.L, op, now); if (r.ok) acc.push(op.id); else rej.push({ id: String(op && op.id || ''), why: r.why });
         if (!r.dup) opl.push({ t: now, id: String(op && op.id || '').slice(0, 40), k: String(op && op.k || '') + (op && op.c ? ':' + op.c : ''), key: String(op && op.key || '').slice(0, 60), v: Number(op && (op.d != null ? op.d : op.n)) || 0, res: r.ok ? 'ok' : r.why, dev: dev }); });
       if (opl.length > 300) o._server.opslog = opl.slice(-300);
+      const xyq = xyQueue_(o, coin0, now);   /* 綁定星語：這次葉子幣的變動排進待轉清單 */
       /* 2) 存檔合併 */
       const M = syMerge(o.data || {}, o._server.ft, inc, incFt), changed = JSON.stringify(M.save) !== JSON.stringify(o.data || {});
       o.data = M.save; o._server.ft = M.ft;
-      if (changed || acc.length || rej.length || first) { o._server.ver = verSrv + 1; try { bkAuto_(e, u, o); } catch (err) { logRows.push([new Date(), u, e.n, dev, '備份', '失敗', String(err).slice(0, 80), o._server.ver, 0]); } saveStore_(e, o, dev); }
+      if (changed || acc.length || rej.length || first || xyq) { o._server.ver = verSrv + 1; try { bkAuto_(e, u, o); } catch (err) { logRows.push([new Date(), u, e.n, dev, '備份', '失敗', String(err).slice(0, 80), o._server.ver, 0]); } saveStore_(e, o, dev); }
       /* 3) 玩家索引與排行榜 */
       const sv = o.data, nm = clean_(sv.name || d.n, 6) || e.n || '玩家';
       if (nm !== e.n) { e.n = nm; dirtyIdx = true; try { DriveApp.getFolderById(e.f).setName(folderName_(nm, u)); } catch (err) {} }
@@ -492,7 +499,7 @@ function sync_(d, mode) {
       if (rej.length) logRows.push([new Date(), u, nm, dev, mode, '部分拒絕', rej.slice(0, 5).map(x => x.why).join(','), o._server.ver, ops.length]);
       if (first) logRows.push([new Date(), u, nm, dev, isNew ? '註冊' : '搬到雲端硬碟', '成功', '', o._server.ver, ops.length]);
       const back = M.took || verIn !== verSrv || first;
-      return { ok: true, v: SY_V, ver: o._server.ver, acc: acc, rej: rej, led: ledgerOut_(o._server.L), save: back ? o.data : null, ft: back ? o._server.ft : null, rec: pubRow_(row), now: now };
+      return { ok: true, v: SY_V, ver: o._server.ver, acc: acc, rej: rej, led: ledgerOut_(o._server.L), save: back ? o.data : null, ft: back ? o._server.ft : null, rec: pubRow_(row), now: now, xy: xyPub_(o), _xy: xyDue_(o, u, now) ? { e: e, u: u } : null };
     } catch (err) {
       logRows.push([new Date(), u, '', dev, mode, '錯誤', String(err).slice(0, 80), '', ops.length]);
       return { ok: false, err: String(err).indexOf('toolarge') >= 0 ? 'toolarge' : 'server', msg: String(err).slice(0, 120) };
@@ -686,6 +693,7 @@ function route_(action, d) {
     if (/^t?nm/.test(String(action || ''))) return nm_(action, d);
     if (action === 'ann') return { ok: true, list: (sysRead_('announcements.json', { list: [] }).list || []) };
     if (action === 'hsend' || action === 'hinbox') return soc_(action, d);
+    if (action === 'xylink' || action === 'xypull' || action === 'xyfind') return xy_(action, d);
   } catch (err) { return { ok: false, err: 'server', msg: String(err).slice(0, 120) }; }
   return null;
 }
@@ -1227,3 +1235,88 @@ function cx_(action, p, k) {
 function cxAssign_(v) { const s = String(v || 'all'); if (s === 'all' || !s) return 'all'; try { const a = JSON.parse(s); return Array.isArray(a) ? a : 'all'; } catch (e) { return 'all'; } }
 function cxFor_(v, u) { const a = cxAssign_(v); return a === 'all' || a.indexOf(u) >= 0; }
 function cxMeta_(v) { try { const m = JSON.parse(String(v || '{}')); return { limit: Number(m.limit) || 0, start: Number(m.start) || 0, end: Number(m.end) || 0, showScore: m.showScore !== false, tag: String(m.tag || '') }; } catch (e) { return { limit: 0, start: 0, end: 0, showScore: true, tag: '' }; } }
+
+/* ================= 星語跨站世界（2026/12/25 追加：和星語魔法學院共用帳號；葉子幣＝星語金幣） =================
+ * ・學生在遊戲裡點「⭐ 星語」→ 輸入星語帳號、密碼 → 這裡轉給星語雲端比對（密碼不存），星語發的綁定憑證只存在這位玩家的
+ *   save.json 的 _server 裡（不會傳給學生的裝置，也不會出現在備份或匯出的檔案）。
+ * ・第一次綁定：這個角色原本的葉子幣加進星語金幣（只會一次），之後兩邊是同一個餘額，以星語雲端為準。
+ * ・之後每次同步：伺服器把葉子幣的變動（每筆有編號，重送不會重複算）轉給星語，再把星語的金幣數量寫回帳本；
+ *   在星語花掉或賺到的金幣，最慢約 1 分鐘會出現在這裡。星語雲端連不上時先記在待轉清單，下次再送，不會遺失。
+ * ・換新裝置：在登入畫面按「⭐ 用星語帳號登入」，星語雲端確認密碼後，用這個角色原本的登入碼登入。
+ * ★ 第一次加上這段後：在 Apps Script 上方選函式「星語連線測試」→「執行」，照畫面允許「連接外部服務」，再部署新版本。 */
+const XY_URL = 'https://script.google.com/macros/s/AKfycbwHLQ4Fehg_ZfncftW52UHGmAPKC4tpR5IXRUmwAtgJvEJ04OGW8y3gND90jQQApfr1pg/exec';
+const XY_PULL = 60000, XY_SEND = 50;
+function xyPost_(body) {
+  const r = UrlFetchApp.fetch(XY_URL, { method: 'post', contentType: 'application/json', payload: JSON.stringify(body), muteHttpExceptions: true, followRedirects: true });
+  let j = null; try { j = JSON.parse(r.getContentText()); } catch (e) {}
+  if (!j || typeof j !== 'object') throw new Error('星語雲端沒有回應（' + r.getResponseCode() + '）');
+  return j;
+}
+const xySum_ = q => (q || []).reduce((a, x) => a + (Number(x.d) || 0), 0);
+const xyId_ = now => 'm' + now.toString(36) + Utilities.getUuid().replace(/-/g, '').slice(0, 10);
+/* 給星語老師看的學習摘要（只用來顯示，星語不會換成任何獎勵） */
+function xySumm_(o) { const L = o._server.L || {}, st = syStars(o.data); return { xp: Number(L.xp) || 0, st: st.stars, cl: st.clears, bd: syBadges(o.data), g: Number(o.data && o.data.grade) || 0 }; }
+function xyPub_(o) { const X = o._server.xy; if (X) return { u: X.u, err: X.err || '', n: (X.q || []).length }; const F = o._server.xyOff; return F ? { off: F.u } : null; }
+/* 同步時：帳本裡葉子幣變了多少，就排一筆待轉 */
+function xyQueue_(o, coin0, now) { const X = o._server.xy; if (!X || !o._server.L) return false; const dm = o._server.L.coin - coin0; if (!dm) return false; (X.q = X.q || []).push({ id: xyId_(now), d: dm }); return true; }
+/* 有待轉的、或超過 1 分鐘沒問星語，就要連線 */
+function xyDue_(o, u, now) { const X = o._server.xy; if (!X) return false; if ((X.q || []).length) return true; let t = 0; try { t = Number(CacheService.getScriptCache().get('xypt_' + u)) || 0; } catch (e) {} return now - t > XY_PULL; }
+/* 放開鎖之後才連星語（不讓全班卡在等待）；回來後再拿鎖寫回。星語錢包的時間比上次舊的回覆不採用（避免先後顛倒） */
+function xyAfter_(e, u) {
+  const o0 = saveLoad_(e, u), X0 = o0._server.xy; if (!X0) return null;
+  try { CacheService.getScriptCache().put('xypt_' + u, String(Date.now()), 21600); } catch (er) {}
+  let r; try { r = xyPost_({ action: 'xwSync', world: 'math', wid: u, username: X0.u, token: X0.tok, ops: (X0.q || []).slice(0, XY_SEND).map(x => ({ id: x.id, d: x.d })), wcode: e.code || '', wname: e.n || '', sum: xySumm_(o0) }); }
+  catch (er) { r = { success: false, message: String(er.message || er).slice(0, 100) }; }
+  const out = lockOr_(() => {
+    const o = saveLoad_(e, u), X = o._server.xy, L = o._server.L; if (!X || X.tok !== X0.tok || !L) return { led: L ? ledgerOut_(L) : null, xy: xyPub_(o) };
+    if (r.unlinked) {   /* 星語那邊解除綁定了：還沒轉過去的葉子幣留在這裡，之後重新綁同一個帳號時會補送 */
+      o._server.xyOff = { u: X.u, coin: L.coin - xySum_(X.q), t: Date.now() }; delete o._server.xy; saveStore_(e, o, 'xingyu');
+      logs_([[new Date(), u, e.n, 'xingyu', '星語綁定', '已解除', String(r.message || '').slice(0, 80), o._server.ver, 0]]);
+      return { led: ledgerOut_(L), xy: xyPub_(o) };
+    }
+    if (!r.success) { const m = String(r.message || '星語雲端錯誤').slice(0, 100); if (X.err !== m) { X.err = m; saveStore_(e, o, 'xingyu'); } return { led: ledgerOut_(L), xy: xyPub_(o) }; }
+    if ((Number(r.at) || 0) < (X.sat || 0)) return { led: ledgerOut_(L), xy: xyPub_(o) };
+    const done = {}; (r.done || []).forEach(id => done[id] = 1);
+    const n0 = (X.q || []).length, c0 = L.coin, e0 = X.err;
+    X.q = (X.q || []).filter(x => !done[x.id]); X.sat = Number(r.at) || 0; X.err = ''; X.coin = Math.max(0, Number(r.coin) || 0);
+    L.coin = Math.max(0, Math.min(COIN_MAX, X.coin + xySum_(X.q)));
+    if (X.q.length !== n0 || L.coin !== c0 || e0) saveStore_(e, o, 'xingyu');
+    return { led: ledgerOut_(L), xy: xyPub_(o) };
+  });
+  return out && out.ok === false ? null : out;
+}
+function xy_(action, d) {
+  if (action === 'xyfind') {   /* 新裝置：用星語帳號找回這個角色的登入碼 */
+    let j; try { j = xyPost_({ action: 'xwFind', world: 'math', username: String(d.xu || '').trim().slice(0, 30), password: String(d.xp || '').slice(0, 100) }); } catch (er) { return { ok: false, err: 'net' }; }
+    return j.success ? { ok: true, code: String(j.wcode || ''), n: String(j.wname || '') } : { ok: false, err: 'xy', msg: String(j.message || '').slice(0, 150) };
+  }
+  const u = clean_(d.u, 40), k = String(d.k || '').slice(0, 64);
+  if (!ID_RE.test(u)) return { ok: false, err: 'bad id' };
+  const e = sysRead_('players.json', PL0()).players[u]; if (!e) return { ok: false, err: 'norow' };
+  const o0 = saveLoad_(e, u); if (!k || !o0._server.keys.length || !keyOkS_(o0, k, u)) return { ok: false, err: 'auth' };
+  if (!o0._server.L) return { ok: false, err: 'norow' };
+  if (action === 'xypull') {
+    if (!o0._server.xy) return { ok: true, xy: xyPub_(o0), led: ledgerOut_(o0._server.L) };
+    const a = xyAfter_(e, u); return a ? Object.assign({ ok: true }, a) : { ok: false, err: 'busy' };
+  }
+  /* xylink：綁定 */
+  if (o0._server.xy) return { ok: false, err: 'linked', xy: xyPub_(o0) };
+  const sent = o0._server.L.coin;
+  let j; try { j = xyPost_({ action: 'xwLink', world: 'math', wid: u, username: String(d.xu || '').trim().slice(0, 30), password: String(d.xp || '').slice(0, 100), leaves: sent, wname: e.n || '', wcode: e.code || '', sum: xySumm_(o0) }); }
+  catch (er) { return { ok: false, err: 'net' }; }
+  if (!j.success) return { ok: false, err: 'xy', msg: String(j.message || '').slice(0, 150) };
+  return lockOr_(() => {
+    const o = saveLoad_(e, u), L = o._server.L, now = Date.now();
+    if (o._server.xy) return { ok: false, err: 'linked', xy: xyPub_(o) };
+    /* 帶入後到現在之間又變動的葉子幣、或上次解除綁定後在這裡賺的葉子幣，排進待轉清單補送 */
+    const F = o._server.xyOff, base = j.first ? sent : (F && F.u === j.name ? F.coin : null), delta = base == null ? 0 : L.coin - base;
+    const X = { u: String(j.name), tok: String(j.token), q: [], sat: Number(j.at) || 0, coin: Math.max(0, Number(j.coin) || 0), t: now, err: '' };
+    if (delta) X.q.push({ id: xyId_(now), d: delta });
+    L.coin = Math.max(0, Math.min(COIN_MAX, X.coin + delta));
+    o._server.xy = X; delete o._server.xyOff; o._server.ver = (o._server.ver || 0) + 1; saveStore_(e, o, 'xingyu');
+    logs_([[new Date(), u, e.n, 'xingyu', '綁定星語', '成功', '星語帳號 ' + X.u + (j.first ? '，帶入葉子幣 ' + sent : ''), o._server.ver, 0]]);
+    return { ok: true, xy: xyPub_(o), led: ledgerOut_(L), first: !!j.first, imported: Number(j.imported) || 0 };
+  });
+}
+/** 老師手動執行一次：允許「連接外部服務」並確認連得到星語雲端 */
+function 星語連線測試() { const j = xyPost_({ action: 'ping' }); Logger.log('星語雲端有回應：' + JSON.stringify(j).slice(0, 200)); }

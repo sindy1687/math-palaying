@@ -14,3 +14,6 @@ desktop.ini
 
 # 無頭 Chrome 驗證的截圖與暫存 profile
 tools/results/
+
+# 從 GitHub 下載解壓縮的舊版副本（不是網站的一部分）
+math-palaying-main/
