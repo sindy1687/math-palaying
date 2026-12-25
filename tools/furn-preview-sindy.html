@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>森林小屋・家具動畫預覽</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "PingFang TC", "Microsoft JhengHei", sans-serif;
+    background: linear-gradient(160deg, #1e3a2a 0%, #2d4a33 55%, #243d2e 100%);
+    min-height: 100vh; color: #f3ecd8; padding: 24px 16px 60px;
+  }
+  header { max-width: 1100px; margin: 0 auto 18px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  h1 { font-size: 26px; letter-spacing: 2px; }
+  .sub { opacity: .75; font-size: 13px; }
+  .btns { margin-left: auto; display: flex; gap: 8px; }
+  .btn {
+    border: 2px solid #e8d8a8; background: #4a3b24; color: #ffe9b0;
+    border-radius: 999px; padding: 8px 18px; font-size: 15px; cursor: pointer;
+    transition: transform .12s, background .2s;
+  }
+  .btn:hover { transform: translateY(-2px); }
+  .btn.on { background: #c98f2e; color: #2b1d08; border-color: #ffd977; }
+  .room { max-width: 1100px; margin: 26px auto 0; }
+  .room h2 { font-size: 19px; margin-bottom: 10px; color: #ffe9b0; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px; }
+  .card {
+    background: rgba(255, 250, 235, .08); border: 2px solid rgba(255, 240, 200, .25);
+    border-radius: 18px; padding: 14px 10px 12px; text-align: center;
+    transition: transform .15s, border-color .2s, box-shadow .2s; user-select: none;
+  }
+  .card:hover { transform: translateY(-3px); border-color: #ffe9b0; }
+  .card.playing { border-color: #ffd977; box-shadow: 0 0 18px rgba(255, 214, 110, .35); background: rgba(255, 240, 200, .14); }
+  .card img { width: 100%; max-width: 200px; height: 170px; object-fit: contain; pointer-events: none; }
+  .card .nm { font-size: 16px; margin-top: 8px; }
+  .card .act { font-size: 12px; opacity: .65; margin-top: 2px; }
+  .card .st { font-size: 12px; margin-top: 6px; color: #ffd977; min-height: 16px; }
+  .ctl { display: flex; justify-content: center; gap: 8px; margin-top: 8px; }
+  .ctl button {
+    border: 1.5px solid rgba(255,240,200,.4); background: rgba(0,0,0,.25); color: #ffe9b0;
+    width: 38px; height: 30px; border-radius: 9px; font-size: 15px; cursor: pointer;
+    transition: background .15s, transform .12s;
+  }
+  .ctl button:hover { background: rgba(255,220,140,.25); transform: translateY(-1px); }
+  .ctl .pb { width: 58px; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>🪄 森林小屋・家具動畫預覽</h1>
+    <div class="sub">◀ ▶ 旋轉看四面・▶ 播放動畫＋音效・背景音樂可單獨開關</div>
+  </div>
+  <div class="btns">
+    <button class="btn" id="bgmBtn">🎵 背景音樂</button>
+    <button class="btn" id="allBtn">▶ 全部播放</button>
+  </div>
+</header>
+<div id="rooms"></div>
+<script>
+const FURN = [
+  { room: '🛋️ 客廳', items: [
+    { id: 'mushlamp',  n: '蘑菇燈', a: '亮起' },
+    { id: 'rocker',    n: '木搖椅', a: '前後搖' },
+    { id: 'fireplace', n: '壁爐',   a: '火焰跳動' },
+  ]},
+  { room: '🌙 臥室', items: [
+    { id: 'quiltbed',  n: '拼布床', a: '棉被掀起' },
+    { id: 'wardrobe',  n: '木衣櫃', a: '櫃門開合' },
+    { id: 'moonclock', n: '月亮鐘', a: '鐘擺搖動' },
+  ]},
+  { room: '🍳 廚房', items: [
+    { id: 'kettle', n: '銅水壺',  a: '冒蒸氣' },
+    { id: 'oven',   n: '石烤爐',  a: '開門' },
+    { id: 'drawer', n: '抽屜木櫃', a: '抽屜拉開' },
+  ]},
+  { room: '🌷 花園', items: [
+    { id: 'flowerbox', n: '木花盆',  a: '開花' },
+    { id: 'fountain',  n: '石噴泉',  a: '流水' },
+    { id: 'birdhouse', n: '吊掛鳥屋', a: '搖擺' },
+  ]},
+  { room: '📚 魔法書房', items: [
+    { id: 'bookcase',    n: '木書櫃', a: '書本滑出' },
+    { id: 'globe',       n: '地球儀', a: '轉動' },
+    { id: 'herbcabinet', n: '藥草櫃', a: '櫃門開合' },
+  ]},
+  { room: '🧁 甜點店・展示區', items: [
+    { id: 'cupcakecab',  n: '杯子蛋糕櫃', a: '櫃門開門', p: 1 },
+    { id: 'displaycase', n: '玻璃展示櫃', a: '櫃門滑動', p: 1 },
+    { id: 'cookieshelf', n: '餅乾架',     a: '下櫃開門', p: 1 },
+  ]},
+  { room: '💰 甜點店・結帳區', items: [
+    { id: 'cashier',       n: '收銀台',   a: '吐出收據', p: 1 },
+    { id: 'islandcounter', n: '甜點中島', a: '抽屜拉開', p: 1 },
+    { id: 'candycart',     n: '糖果推車', a: '遮棚掀動', p: 1 },
+  ]},
+  { room: '🍽️ 甜點店・用餐區', items: [
+    { id: 'roundtable', n: '圓桌',     a: '桌布飄動', p: 1 },
+    { id: 'heartchair', n: '愛心椅',   a: '坐墊下陷', p: 1 },
+    { id: 'menusign',   n: '菜單立牌', a: '立牌傾斜', p: 1 },
+  ]},
+  { room: '🍬 甜點店・甜點區', items: [
+    { id: 'gumball',   n: '糖果機',   a: '轉柄',     p: 1 },
+    { id: 'cookiejar', n: '餅乾罐櫃', a: '櫃門開門', p: 1 },
+    { id: 'teacart',   n: '茶點推車', a: '托盤拉出', p: 1 },
+  ]},
+  { room: '🪴 甜點店・裝飾區', items: [
+    { id: 'floorlamp', n: '落地燈',   a: '燈亮起',   p: 1 },
+    { id: 'plantpot',  n: '盆栽',     a: '葉片擺動', p: 1 },
+    { id: 'shopsign',  n: '甜點店招牌', a: '招牌搖擺', p: 1 },
+  ]},
+];
+const FMODE = {};            // id -> 'pose'（兩姿勢）或 'frames'（四幀動畫）
+FURN.forEach(r => r.items.forEach(it => FMODE[it.id] = it.p ? 'pose' : 'frames'));
+const SRC = id => `../assets/furn/${id}`;
+const ANIM = [1, 2, 3, 4, 3, 2];      // 動畫 ping-pong 循環
+const FPS = 5;
+const VIEWNAMES = ['正面', '背面', '左側', '右側'];
+const playing = new Map();            // id -> {timer, sfx}
+const view = new Map();               // id -> 1..4
+
+/* ---------- WebAudio 音效 ---------- */
+let AC = null;
+const ac = () => AC || (AC = new (window.AudioContext || window.webkitAudioContext)());
+function noiseBuf(dur = 1) {
+  const b = ac().createBuffer(1, ac().sampleRate * dur, ac().sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  return b;
+}
+const G = v => { const g = ac().createGain(); g.gain.value = v; return g; };
+function env(g, t0, a, peak, d) { g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(peak, t0 + a); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d); }
+function beep(type, f0, f1, dur, peak = .12, when = 0) {
+  const t = ac().currentTime + when, o = ac().createOscillator(), g = G(0);
+  o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+  env(g, t, .01, peak, dur); o.connect(g).connect(ac().destination); o.start(t); o.stop(t + dur + .05);
+}
+function hiss(dur, cutoff, peak = .08, when = 0, type = 'highpass') {
+  const t = ac().currentTime + when, s = ac().createBufferSource(), f = ac().createBiquadFilter(), g = G(0);
+  s.buffer = noiseBuf(dur); f.type = type; f.frequency.value = cutoff;
+  env(g, t, .03, peak, dur); s.connect(f).connect(g).connect(ac().destination); s.start(t); s.stop(t + dur);
+}
+function creak(dur = .4, base = 180, when = 0) {
+  const t = ac().currentTime + when, o = ac().createOscillator(), g = G(0), l = ac().createOscillator(), lg = G(0);
+  o.type = 'sawtooth'; o.frequency.value = base;
+  l.type = 'sine'; l.frequency.value = 7; lg.gain.value = base * .3;
+  l.connect(lg).connect(o.frequency); env(g, t, .06, .06, dur);
+  o.connect(g).connect(ac().destination); o.start(t); l.start(t); o.stop(t + dur); l.stop(t + dur);
+}
+const SFX = {
+  kettle:    () => { hiss(1.0, 4000, .05); beep('sine', 2200, 2600, .9, .03, .1); },
+  oven:      () => { creak(.5, 140); creak(.4, 160, .7); },
+  drawer:    () => { hiss(.45, 900, .1, 0, 'bandpass'); beep('triangle', 90, 70, .1, .08, .45); },
+  flowerbox: () => { [660, 880, 990, 1320].forEach((f, i) => beep('sine', f, f * 1.02, .25, .07, i * .22)); },
+  fountain:  () => { hiss(1.1, 1200, .07, 0, 'lowpass'); for (let i = 0; i < 5; i++) beep('sine', 700 + Math.random() * 500, 900, .08, .025, i * .2); },
+  birdhouse: () => { creak(.3, 220); creak(.3, 200, .5); beep('sine', 2100, 2800, .12, .05, 1.0); beep('sine', 2400, 3000, .1, .04, 1.15); },
+  mushlamp:  () => { beep('sine', 120, 110, 1.1, .07); beep('sine', 180, 165, 1.1, .04, .05); },
+  rocker:    () => { creak(.45, 150); creak(.45, 135, .6); },
+  fireplace: () => { for (let i = 0; i < 7; i++) hiss(.05, 2500 + Math.random() * 1500, .06, Math.random() * 1.1); hiss(1.15, 500, .05, 0, 'lowpass'); },
+  quiltbed:  () => { hiss(.5, 800, .07, 0, 'bandpass'); hiss(.4, 900, .05, .65, 'bandpass'); },
+  wardrobe:  () => { creak(.55, 120); beep('triangle', 100, 85, .08, .05, .58); },
+  moonclock: () => { for (let i = 0; i < 4; i++) beep('square', i % 2 ? 700 : 900, i % 2 ? 700 : 900, .03, .05, i * .3); },
+  bookcase:  () => { hiss(.5, 1600, .06, 0, 'bandpass'); beep('triangle', 160, 120, .1, .07, .5); },
+  globe:     () => { hiss(.7, 600, .06, 0, 'lowpass'); beep('sine', 300, 480, .6, .04, .05); },
+  herbcabinet: () => { creak(.5, 130); beep('sine', 1800, 1600, .15, .05, .6); beep('sine', 2100, 1900, .12, .04, .75); },
+  cupcakecab:  () => { creak(.45, 150); beep('triangle', 120, 100, .08, .05, .5); },
+  displaycase: () => { hiss(.5, 2400, .05, 0, 'bandpass'); beep('sine', 1900, 1700, .1, .04, .5); },
+  cookieshelf: () => { creak(.5, 140); creak(.35, 160, .6); },
+  cashier:     () => { for (let i = 0; i < 4; i++) hiss(.04, 3000, .05, i * .1); beep('sine', 1200, 1150, .15, .05, .5); },
+  islandcounter: () => { hiss(.45, 900, .1, 0, 'bandpass'); beep('triangle', 90, 70, .1, .08, .45); },
+  candycart:   () => { hiss(.4, 1000, .08, 0, 'bandpass'); hiss(.4, 1000, .08, .55, 'bandpass'); },
+  roundtable:  () => { hiss(.5, 700, .07, 0, 'bandpass'); hiss(.4, 800, .05, .6, 'bandpass'); },
+  heartchair:  () => { beep('sine', 200, 150, .25, .07); hiss(.3, 600, .04, .1, 'lowpass'); },
+  menusign:    () => { creak(.3, 170); beep('triangle', 95, 80, .08, .05, .35); },
+  gumball:     () => { creak(.4, 200); for (let i = 0; i < 3; i++) beep('sine', 500 + Math.random() * 300, 400, .08, .05, .45 + i * .15); },
+  cookiejar:   () => { creak(.45, 150); beep('sine', 1600, 1500, .12, .05, .5); },
+  teacart:     () => { hiss(.4, 1100, .07, 0, 'bandpass'); beep('triangle', 140, 110, .1, .06, .42); },
+  floorlamp:   () => { beep('sine', 130, 120, 1.0, .07); beep('sine', 195, 180, 1.0, .04, .05); },
+  plantpot:    () => { hiss(.7, 5000, .035); hiss(.6, 4500, .03, .5); },
+  shopsign:    () => { creak(.35, 190); creak(.35, 175, .55); beep('sine', 1500, 1450, .1, .03, 1.0); },
+};
+
+/* ---------- 背景音樂 ---------- */
+let bgmOn = false, bgmTimer = null, bgmStep = 0;
+const MELODY = [0, 4, 7, 12, 7, 4, 9, 7, 5, 4, 2, 0, 4, 7, 12, 14];
+const BASE = 523.25, NOTE = s => BASE * Math.pow(2, s / 12);
+function bgmTick() {
+  const s = MELODY[bgmStep % MELODY.length];
+  beep('triangle', NOTE(s), NOTE(s), .5, .045);
+  if (bgmStep % 4 === 0) beep('sine', NOTE(s) / 2, NOTE(s) / 2, .8, .03);
+  bgmStep++;
+}
+function bgmToggle() {
+  bgmOn = !bgmOn;
+  document.getElementById('bgmBtn').classList.toggle('on', bgmOn);
+  if (bgmOn) { ac(); bgmTick(); bgmTimer = setInterval(bgmTick, 420); }
+  else clearInterval(bgmTimer);
+}
+
+/* ---------- 顯示控制 ---------- */
+const imgOf = id => document.querySelector(`[data-id="${id}"] img`);
+function showView(id) {
+  const v = view.get(id) || 1;
+  imgOf(id).src = FMODE[id] === 'pose' ? `${SRC(id)}-v${v}-1.webp` : `${SRC(id)}-v${v}.webp`;
+  const card = document.querySelector(`[data-id="${id}"]`);
+  card.querySelector('.st').textContent = VIEWNAMES[v - 1];
+}
+function rotate(id, dir) {
+  if (playing.has(id)) return;
+  view.set(id, ((view.get(id) || 1) + dir + 3) % 4 + 1);
+  showView(id);
+}
+function toggle(id) {
+  if (playing.has(id)) return stop(id);
+  const card = document.querySelector(`[data-id="${id}"]`);
+  const state = { fi: 0 };
+  if (FMODE[id] === 'pose') {
+    const v = view.get(id) || 1;
+    state.timer = setInterval(() => {
+      imgOf(id).src = `${SRC(id)}-v${v}-${state.fi % 2 + 1}.webp`; state.fi++;
+    }, 550);
+  } else {
+    state.timer = setInterval(() => {
+      imgOf(id).src = `${SRC(id)}-${ANIM[state.fi % ANIM.length]}.webp`; state.fi++;
+    }, 1000 / FPS);
+  }
+  state.sfx = setInterval(() => (SFX[id] || (() => {}))(), 1200);
+  (SFX[id] || (() => {}))();
+  playing.set(id, state);
+  card.classList.add('playing');
+  card.querySelector('.pb').textContent = '⏸';
+  card.querySelector('.st').textContent = '▶ 播放中';
+}
+function stop(id) {
+  const s = playing.get(id); if (!s) return;
+  clearInterval(s.timer); clearInterval(s.sfx); playing.delete(id);
+  const card = document.querySelector(`[data-id="${id}"]`);
+  if (card) {
+    card.classList.remove('playing');
+    card.querySelector('.pb').textContent = '▶';
+    showView(id);
+  }
+}
+
+/* ---------- 建立畫面 ---------- */
+const rooms = document.getElementById('rooms');
+FURN.forEach(r => {
+  const sec = document.createElement('section'); sec.className = 'room';
+  sec.innerHTML = `<h2>${r.room}</h2><div class="grid">${r.items.map(it =>
+    `<div class="card" data-id="${it.id}">
+       <img src="${SRC(it.id)}-v1.webp" alt="${it.n}" draggable="false">
+       <div class="nm">${it.n}</div><div class="act">${it.a}</div>
+       <div class="ctl">
+         <button data-rot="-1" aria-label="左轉">◀</button>
+         <button class="pb" data-play aria-label="播放動畫">▶</button>
+         <button data-rot="1" aria-label="右轉">▶</button>
+       </div>
+       <div class="st">正面</div>
+     </div>`).join('')}</div>`;
+  rooms.appendChild(sec);
+});
+document.querySelectorAll('.card img').forEach(im => {
+  const id = im.closest('.card').dataset.id;
+  im.src = FMODE[id] === 'pose' ? `${SRC(id)}-v1-1.webp` : im.src;
+});
+document.querySelectorAll('.card').forEach(c => {
+  const id = c.dataset.id; view.set(id, 1);
+  c.querySelectorAll('[data-rot]').forEach(b => b.onclick = () => rotate(id, +b.dataset.rot));
+  c.querySelector('[data-play]').onclick = () => { ac(); toggle(id); };
+});
+document.getElementById('bgmBtn').onclick = bgmToggle;
+let allOn = false;
+document.getElementById('allBtn').onclick = () => {
+  ac(); allOn = !allOn;
+  document.getElementById('allBtn').classList.toggle('on', allOn);
+  document.getElementById('allBtn').textContent = allOn ? '⏸ 全部停止' : '▶ 全部播放';
+  document.querySelectorAll('.card').forEach(c => {
+    const on = playing.has(c.dataset.id);
+    if (allOn && !on) toggle(c.dataset.id);
+    if (!allOn && on) stop(c.dataset.id);
+  });
+};
+</script>
+</body>
+</html>
