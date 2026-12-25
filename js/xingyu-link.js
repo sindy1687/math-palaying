@@ -78,7 +78,7 @@
         msg('綁定中…'); const j = await postOnly({ action: 'xylink', u: ST.uid, k: ST.lbKey, xu, xp }); pw.value = '';
         go.disabled = false;
         if (!j) { msg('⚠️ 連不上雲端，請確認有網路後再試。'); sfx('bad'); return; }
-        if (!j.ok) { msg(j.err === 'xy' ? '⚠️ ' + (j.msg || '星語雲端拒絕了') : j.err === 'net' ? '⚠️ 數學世界的雲端連不上星語雲端，請老師確認已按「星語連線測試」允許連線。' : j.err === 'linked' ? '這個角色已經綁定星語帳號了。' : j.err === 'auth' ? '⚠️ 這個角色的金鑰和雲端不符，請用原本建立角色的裝置。' : j.err === 'norow' ? '⚠️ 雲端還沒有這個角色的資料，請先連上網路玩一下，再來綁定。' : '⚠️ 雲端服務需要更新到最新版，才能綁定星語帳號（請告訴老師）。'); if (j.xy) takeXy(j.xy); sfx('bad'); return; }
+        if (!j.ok) { msg(j.err === 'xy' ? '⚠️ ' + (j.msg || '星語雲端拒絕了') : j.err === 'net' ? '⚠️ 數學世界的雲端連不上星語雲端，請老師確認已按「星語連線測試」允許連線。' : j.err === 'linked' ? '這個角色已經綁定星語帳號了。' : j.err === 'auth' ? '⚠️ 這個角色的金鑰和雲端不符，請用原本建立角色的裝置。' : j.err === 'norow' ? '⚠️ 雲端還沒有這個角色的資料，請先連上網路玩一下，再來綁定。' : '⚠️ 雲端服務需要更新到最新版，才能綁定星語帳號（請告訴老師）。原因：' + (j.err === 'no name' ? '數學世界的雲端還是舊版本，沒有綁定功能' : j.msg || j.err || '數學世界的雲端不認得綁定動作')); if (j.xy) takeXy(j.xy); sfx('bad'); return; }
         takeXy(j.xy); takeLed(j); sfx('win'); xyLoop();
         toast(j.first ? `⭐ 綁定成功！帶入 ${(+j.imported || 0).toLocaleString()} 葉子幣，現在共有 ${(+ST.leaves || 0).toLocaleString()}` : '⭐ 綁定成功！葉子幣和星語金幣已經共用');
         xyPanel();
@@ -99,7 +99,7 @@
       const xu = document.getElementById('xlU').value.trim(), xp = pw.value; if (!xu || !xp) { msg('請輸入星語帳號和密碼'); return; }
       go.disabled = true; msg('登入中…');
       const f = await postOnly({ action: 'xyfind', xu, xp }); pw.value = '';
-      if (!f || !f.ok || !f.code) { go.disabled = false; msg(!f ? '⚠️ 連不上雲端，請確認有網路。' : f.err === 'xy' ? '⚠️ ' + (f.msg || '星語帳號或密碼錯誤') : f.err === 'net' ? '⚠️ 雲端暫時連不上星語，請稍後再試。' : '⚠️ 雲端服務需要更新到最新版（請告訴老師）。'); sfx('bad'); return; }
+      if (!f || !f.ok || !f.code) { go.disabled = false; msg(!f ? '⚠️ 連不上雲端，請確認有網路。' : f.err === 'xy' ? '⚠️ ' + (f.msg || '星語帳號或密碼錯誤') : f.err === 'net' ? '⚠️ 雲端暫時連不上星語，請稍後再試。' : '⚠️ 雲端服務需要更新到最新版（請告訴老師）。原因：' + (f.err === 'no name' ? '數學世界的雲端還是舊版本，沒有星語登入功能' : f.msg || f.err || '數學世界的雲端不認得這個動作')); sfx('bad'); return; }
       const j = await gasSend({ action: 'claim', code: f.code });
       go.disabled = false;
       if (!j || !j.ok || !j.u || !j.k) { msg(!j ? '⚠️ 連不上雲端，請確認有網路。' : '⚠️ 找不到這個角色的登入資料，請請老師幫忙。'); sfx('bad'); return; }
